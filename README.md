@@ -101,7 +101,7 @@ FallbackFonts.Typefaces = [SKTypeface.FromStream(await FileSystem.OpenAppPackage
 | Radars | `ClamRadarChartView` with `GridShape` (polygon or circle), `LevelCount`, `Minimum` and `Maximum`, and `RadarSeries` with `Thickness` and `FillOpacity` |
 | Heatmaps | `ClamHeatmapView` as a matrix or a calendar, the Grafana Oranges scale or a `ColorScale` of your own, `CellGap` and a color scale legend |
 | State timelines | `ClamStateTimelineView` with Grafana value mappings (`ValueMappings`) and `Thresholds`, and the panel options of Grafana: `MergeValues`, `ShowValue`, `AlignValue`, `RowHeight`, `FillOpacity` and `LineWidth` |
-| Thresholds | `Thresholds` with `ThresholdsMode` lines, bands or colored series, reference lines and bands as annotations |
+| Thresholds | `Thresholds` on either value axis with `ThresholdsMode` lines, bands or colored series, reference lines and bands as annotations |
 | Tiles and gauges | `ColorMode` of a KPI tile from a quiet value to a tinted background, basic and segmented gauges, values in the bar color or the text color, threshold markers around radial bars, `BarGlow` for glowing rings, `AlertAnimationEnabled` for a critical value |
 | Labels | Legend as a list or a table with last, minimum, maximum and mean, sortable by a header, data labels, tooltip and axis labels, with a format, a converter or a delegate |
 | Size | `Density` thins the axes, the legend and the labels as the chart gets smaller |

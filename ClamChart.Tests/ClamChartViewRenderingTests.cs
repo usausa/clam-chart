@@ -688,6 +688,61 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
+    public void ThresholdLinesOfTheSecondaryAxisFollowItsScale()
+    {
+        // Arrange
+        using var labeled = DualAxisChart(ChartThresholdsMode.Lines, [new ChartThreshold { Value = 33, Color = Colors.Lime }, new ChartThreshold { Value = 6.6, Color = Colors.Red, Label = "Limit", YAxis = ChartAxisTarget.Secondary }]);
+        using var plain = DualAxisChart(ChartThresholdsMode.Lines, [new ChartThreshold { Value = 33, Color = Colors.Lime }, new ChartThreshold { Value = 6.6, Color = Colors.Red, YAxis = ChartAxisTarget.Secondary }]);
+
+        // Act
+        using var labeledBitmap = labeled.Paint(360, 240);
+        using var plainBitmap = plain.Paint(360, 240);
+
+        // Assert
+        var layout = labeled.ChartLayout;
+        var x = layout.PlotBounds.X + 5;
+        var y = (float)layout.SecondaryYAxis.ToPixel(6.6);
+        Assert.Equal(Lime.WithAlpha(178), GetPixel(labeledBitmap, x, layout.YAxis.ToPixel(33)));
+        Assert.Equal(Red.WithAlpha(178), GetPixel(labeledBitmap, x, y));
+        var area = SKRect.Create((float)layout.PlotBounds.Right - 60, y - 16, 60, 14);
+        Assert.True(CountPixels(labeledBitmap, area, IsRed) > 10);
+        Assert.Equal(0, CountPixels(plainBitmap, area, IsRed));
+    }
+
+    [Fact]
+    public void ThresholdBandsOfTheSecondaryAxisFollowItsScale()
+    {
+        // Arrange
+        using var view = DualAxisChart(ChartThresholdsMode.Bands, [new ChartThreshold { Color = Colors.Lime, YAxis = ChartAxisTarget.Secondary }, new ChartThreshold { Value = 5, Color = Colors.Red, YAxis = ChartAxisTarget.Secondary }]);
+        view.YAxis = new NumericAxis { GridLinesVisible = false };
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var x = layout.PlotBounds.X + 2;
+        Assert.Equal(Lime.WithAlpha(38), GetPixel(bitmap, x, layout.SecondaryYAxis.ToPixel(2.5)));
+        Assert.Equal(Red.WithAlpha(38), GetPixel(bitmap, x, layout.SecondaryYAxis.ToPixel(7.5)));
+    }
+
+    [Fact]
+    public void ColorSeriesPaintsEachSeriesByTheThresholdsOfItsAxis()
+    {
+        // Arrange
+        using var view = DualAxisChart(ChartThresholdsMode.ColorSeries, [new ChartThreshold { Color = Colors.Lime, YAxis = ChartAxisTarget.Secondary }, new ChartThreshold { Value = 5, Color = Colors.Red, YAxis = ChartAxisTarget.Secondary }]);
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal(Red, GetPixel(bitmap, layout.XAxis.ToPixel(0.25), layout.SecondaryYAxis.ToPixel(7.5)));
+        Assert.Equal(Lime, GetPixel(bitmap, layout.XAxis.ToPixel(0.75), layout.SecondaryYAxis.ToPixel(2.5)));
+        Assert.Equal(new SKColor(0, 0, 255), GetPixel(bitmap, layout.XAxis.ToPixel(0.75), layout.YAxis.ToPixel(75)));
+    }
+
+    [Fact]
     public void ThresholdBandsTintEachRegionBehindTheSeries()
     {
         // Arrange
@@ -1129,6 +1184,16 @@ public sealed class ClamChartViewRenderingTests
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 0, 100 } });
         view.Thresholds = [new ChartThreshold { Color = Colors.Lime }, new ChartThreshold { Value = 33, Color = Colors.Red, Label = label }];
         view.ThresholdsMode = ChartThresholdsMode.Lines;
+        return view;
+    }
+
+    private static TestClamChartView DualAxisChart(ChartThresholdsMode mode, List<ChartThreshold> thresholds)
+    {
+        var view = new TestClamChartView();
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 0, 100 }, Color = Colors.Blue });
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 10, 0 }, YAxis = ChartAxisTarget.Secondary, Color = Colors.Gray });
+        view.Thresholds = thresholds;
+        view.ThresholdsMode = mode;
         return view;
     }
 

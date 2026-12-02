@@ -248,15 +248,17 @@ Tracking ends when the finger is released, a second finger touches, the finger l
 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
-| `Thresholds` | `IList<ChartThreshold>` | empty `ObservableCollection<ChartThreshold>` | ✓ | Thresholds compared with the values on the primary value axis, not included in the automatic range; `null` throws `ArgumentNullException` |
+| `Thresholds` | `IList<ChartThreshold>` | empty `ObservableCollection<ChartThreshold>` | ✓ | Thresholds compared with the values on the value axis of their `YAxis`, not included in the automatic range; `null` throws `ArgumentNullException` |
 | `ThresholdsMode` | `ChartThresholdsMode` | `None` | ✓ | How the thresholds are shown, as flags |
 | `Annotations` | `IList<ChartAnnotation>` | empty `ObservableCollection<ChartAnnotation>` | ✓ | Reference lines and bands (see [Annotations](#-annotations)); an annotation belongs to one chart, and adding it to another throws `InvalidOperationException`; `null` throws `ArgumentNullException` |
 
 | `ThresholdsMode` flag | Drawing |
 |---|---|
 | `Lines` | A dashed line (`10,10`) of 2 DIP in the threshold color at 70% at each threshold but the base, with its `Label` above the right end |
-| `Bands` | Each step up to the next threshold filled with its color at 15%, under the series |
-| `ColorSeries` | Lines and areas on the primary value axis are colored by the region of their values with hard edges; bars, markers, scatter points and tooltip dots take the color of the threshold at their value, and the legend keeps the series colors |
+| `Bands` | Each step up to the next threshold of the same axis filled with its color at 15%, under the series |
+| `ColorSeries` | Lines and areas are colored by the region of their values among the thresholds of their own value axis with hard edges; bars, markers, scatter points and tooltip dots take the color of the threshold at their value; a series whose axis has no thresholds and the legend keep the series colors |
+
+Each threshold is drawn on the scale of the value axis of its `YAxis`, and `Secondary` without a second axis uses the primary one, as annotations do.  
 
 Changes of a notifying list of thresholds are followed while the chart is attached, and so are changes of the properties of a `ChartThreshold` in it, since `ChartThreshold` is an `Element` whose properties are bindable.  
 
@@ -707,6 +709,7 @@ The value counts up from the shown value when it changes, and counting allocates
 | `Color` | `Color?` | `null` | Color of the state; `null` uses the color of `Level` |
 | `Level` | `ChartThresholdLevel` | `None` | Level of the state, which chooses the status color and the icon |
 | `Label` | `string?` | `null` | Text above the right end of the threshold line of `ClamChartView` in `Lines` mode |
+| `YAxis` | `ChartAxisTarget` | `Primary` | Value axis of `ClamChartView` the threshold is compared with; the other views ignore it |
 
 The threshold with the largest `Value` at or below the value applies, and the later one wins a tie.  
 Changes of a notifying list are followed, and so are changes of the properties of a `ChartThreshold` in it, since `ChartThreshold` is an `Element` whose properties are bindable.  
@@ -1523,7 +1526,7 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | | `Touch` | Starts at once |
 | `ChartTrackingGroupMode` | `Crosshair` | A following chart draws the line and the markers |
 | | `Tooltip` | A following chart also draws its tooltip |
-| `ChartAxisTarget` | `Primary`, `Secondary` | Value axis of a series |
+| `ChartAxisTarget` | `Primary`, `Secondary` | Value axis of a series, an annotation or a threshold |
 | `ChartAxisPosition` | `Auto` | Y on the left and X at the bottom |
 | | `Opposite` | The other side |
 | `ChartTickAlignment` | `AlignToPrimary` | Secondary ticks at the primary ticks |

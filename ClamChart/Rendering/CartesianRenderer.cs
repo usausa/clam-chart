@@ -503,7 +503,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             }
             else
             {
-                DrawThresholdRegions(canvas, coloring, path, glowPaint, color, glowAlpha, style, inflate);
+                DrawThresholdRegions(canvas, coloring, line.YAxis, path, glowPaint, color, glowAlpha, style, inflate);
             }
         }
 
@@ -516,7 +516,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         }
         else
         {
-            DrawThresholdRegions(canvas, coloring, path, paint, color, alpha, style, inflate);
+            DrawThresholdRegions(canvas, coloring, line.YAxis, path, paint, color, alpha, style, inflate);
         }
 
         bool IsPoint(int index) => Single.IsFinite(along[index]) && Single.IsFinite(across[index]);
@@ -590,7 +590,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         var paint = paints.Fill(fill);
         if (coloring is not null)
         {
-            DrawThresholdRegions(canvas, coloring, path, paint, baseColor, alpha * opacity, style, inflate);
+            DrawThresholdRegions(canvas, coloring, area.YAxis, path, paint, baseColor, alpha * opacity, style, inflate);
             return;
         }
 
@@ -639,7 +639,7 @@ internal sealed partial class CartesianRenderer : IDisposable
                 continue;
             }
 
-            var barColor = coloring ? GetThresholdColor(layout, style, values[i], color) : values[i] < 0 ? negative : color;
+            var barColor = coloring ? GetThresholdColor(layout, style, item.YAxis, values[i], color) : values[i] < 0 ? negative : color;
             DrawBar(canvas, shape, radius, paints.Fill(ChartColor.Fade(barColor, alpha)));
         }
     }

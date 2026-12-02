@@ -47,7 +47,8 @@ internal sealed class CartesianLayout : IDisposable
     private readonly List<(int Last, int Minimum, int Maximum)> labelPoints = [];
     private readonly List<DataLabel> dataLabels = [];
     private readonly List<CartesianAnnotation> annotations = [];
-    private readonly List<ChartThreshold> thresholds = [];
+    private readonly List<ChartThreshold> primaryThresholds = [];
+    private readonly List<ChartThreshold> secondaryThresholds = [];
     private readonly CategoryMerger categories = new();
     private readonly StackCalculator stacks = new();
     private TimeLabelPrecision? timePrecision;
@@ -92,8 +93,6 @@ internal sealed class CartesianLayout : IDisposable
 
     public IReadOnlyList<CartesianAnnotation> Annotations => annotations;
 
-    public IReadOnlyList<ChartThreshold> Thresholds => thresholds;
-
     public void Dispose()
     {
         foreach (var geometry in geometries)
@@ -107,6 +106,8 @@ internal sealed class CartesianLayout : IDisposable
 
     public AxisLayout GetValueAxis(ChartAxisTarget target) =>
         (target == ChartAxisTarget.Secondary) && HasSecondaryAxis ? SecondaryYAxis : YAxis;
+
+    public IReadOnlyList<ChartThreshold> GetThresholds(ChartAxisTarget target) => GetThresholdList(target);
 
     public ChartLegendSortKey? GetLegendSortKey(int column) =>
         (column >= 0) && (column < legendHeaderKeys.Count) ? legendHeaderKeys[column] : null;
@@ -811,9 +812,13 @@ internal sealed class CartesianLayout : IDisposable
         }
     }
 
+    private List<ChartThreshold> GetThresholdList(ChartAxisTarget target) =>
+        (target == ChartAxisTarget.Secondary) && HasSecondaryAxis ? secondaryThresholds : primaryThresholds;
+
     private void PrepareThresholds(IList<ChartThreshold>? source)
     {
-        thresholds.Clear();
+        primaryThresholds.Clear();
+        secondaryThresholds.Clear();
         if (source is null)
         {
             return;
@@ -823,6 +828,7 @@ internal sealed class CartesianLayout : IDisposable
         for (var i = 0; i < source.Count; i++)
         {
             var item = source[i];
+            var thresholds = GetThresholdList(item.YAxis);
             var index = thresholds.Count;
             while ((index > 0) && (thresholds[index - 1].Value > item.Value))
             {

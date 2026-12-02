@@ -1077,7 +1077,31 @@ public sealed class CartesianLayoutTests
         using var layout = Update(set, Exact with { Thresholds = [critical, warning, good, serious] });
 
         // Assert
-        Assert.Equal([good, warning, serious, critical], layout.Thresholds);
+        Assert.Equal([good, warning, serious, critical], layout.GetThresholds(ChartAxisTarget.Primary));
+    }
+
+    [Fact]
+    public void ThresholdsOfTheSecondaryAxisAreKeptApartOnlyWithThatAxis()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddValues(ChartSeriesKind.Line, [10, 30]);
+        set.AddValues(ChartSeriesKind.Line, [50, 90], axis: ChartAxisTarget.Secondary);
+        var primary = new ChartThreshold { Value = 20, Level = ChartThresholdLevel.Warning };
+        var secondary = new ChartThreshold { Value = 80, Level = ChartThresholdLevel.Critical, YAxis = ChartAxisTarget.Secondary };
+        var options = Exact with { Thresholds = [secondary, primary] };
+
+        // Act
+        using var single = Update(set, options);
+        using var dual = Update(set, options with { SecondaryYAxis = Exact.YAxis });
+
+        // Assert
+        Assert.Equal([primary, secondary], single.GetThresholds(ChartAxisTarget.Primary));
+        Assert.Equal([primary, secondary], single.GetThresholds(ChartAxisTarget.Secondary));
+        Assert.Equal([primary], dual.GetThresholds(ChartAxisTarget.Primary));
+        Assert.Equal([secondary], dual.GetThresholds(ChartAxisTarget.Secondary));
+        Assert.Equal(30, dual.YAxis.Scale.Maximum);
+        Assert.Equal(90, dual.SecondaryYAxis.Scale.Maximum);
     }
 
     [Fact]

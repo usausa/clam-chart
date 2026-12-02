@@ -219,9 +219,30 @@ public sealed class ClamChartViewTests
         Assert.Equal(100, first);
         Assert.Equal(200, second);
         Assert.Equal(30, view.ChartLayout.YAxis.Scale.Maximum);
-        Assert.Single(view.ChartLayout.Thresholds);
+        Assert.Single(view.ChartLayout.GetThresholds(ChartAxisTarget.Primary));
         Assert.Empty(view.ChartLayout.Annotations);
         Assert.Null(line.Parent);
+    }
+
+    [Fact]
+    public void ChangingTheAxisOfAThresholdMovesItToThatAxis()
+    {
+        // Arrange
+        using var view = Chart(new LineSeries { ItemsSource = new List<double> { 10, 30 } }, new LineSeries { ItemsSource = new List<double> { 50, 90 }, YAxis = ChartAxisTarget.Secondary });
+        view.OnAttached();
+        var threshold = new ChartThreshold { Value = 80, Level = ChartThresholdLevel.Critical };
+        view.Thresholds.Add(threshold);
+        Paint(view);
+        var before = view.ChartLayout.GetThresholds(ChartAxisTarget.Secondary).ToArray();
+
+        // Act
+        threshold.YAxis = ChartAxisTarget.Secondary;
+        Paint(view);
+
+        // Assert
+        Assert.Empty(before);
+        Assert.Empty(view.ChartLayout.GetThresholds(ChartAxisTarget.Primary));
+        Assert.Same(threshold, Assert.Single(view.ChartLayout.GetThresholds(ChartAxisTarget.Secondary)));
     }
 
     [Fact]

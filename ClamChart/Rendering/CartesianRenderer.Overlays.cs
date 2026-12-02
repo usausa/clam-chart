@@ -39,13 +39,13 @@ internal sealed partial class CartesianRenderer
     private static bool HasMode(CartesianRenderState state, ChartThresholdsMode mode) => (state.ThresholdsMode & mode) != 0;
 
     private static bool IsColoring(CartesianLayout layout, CartesianRenderState state, ChartAxisTarget target) =>
-        HasMode(state, ChartThresholdsMode.ColorSeries) && (layout.Thresholds.Count > 0) && (layout.GetValueAxis(target) == layout.YAxis);
+        HasMode(state, ChartThresholdsMode.ColorSeries) && (layout.GetThresholds(target).Count > 0);
 
-    private static SKColor GetThresholdColor(CartesianLayout layout, ChartStyle style, double value, SKColor color) =>
-        ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(layout.Thresholds, value), style)?.ToSKColor() ?? color;
+    private static SKColor GetThresholdColor(CartesianLayout layout, ChartStyle style, ChartAxisTarget target, double value, SKColor color) =>
+        ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(layout.GetThresholds(target), value), style)?.ToSKColor() ?? color;
 
     private static SKColor GetPointColor(CartesianLayout layout, CartesianRenderState state, ChartStyle style, ChartAxisTarget target, double value, SKColor color) =>
-        IsColoring(layout, state, target) ? GetThresholdColor(layout, style, value, color) : color;
+        IsColoring(layout, state, target) ? GetThresholdColor(layout, style, target, value, color) : color;
 
     private static float ToSpanPixel(AxisLayout axis, double value)
     {
@@ -77,16 +77,10 @@ internal sealed partial class CartesianRenderer
         canvas.ClipRect(SKRect.Create((float)plot.X, (float)plot.Y, (float)plot.Width, (float)plot.Height));
         if (HasMode(state, ChartThresholdsMode.Bands))
         {
-            var thresholds = layout.Thresholds;
-            for (var i = 0; i < thresholds.Count; i++)
+            DrawThresholdBands(canvas, layout, ChartAxisTarget.Primary, style);
+            if (layout.HasSecondaryAxis)
             {
-                if (ThresholdResolver.GetColor(thresholds[i], style) is not { } color)
-                {
-                    continue;
-                }
-
-                var to = i + 1 < thresholds.Count ? thresholds[i + 1].Value : Double.PositiveInfinity;
-                canvas.DrawRect(GetSpanRect(layout.YAxis, plot, thresholds[i].Value, to, 0), paints.Fill(ChartColor.Fade(color.ToSKColor(), BandOpacity)));
+                DrawThresholdBands(canvas, layout, ChartAxisTarget.Secondary, style);
             }
         }
 
@@ -108,6 +102,22 @@ internal sealed partial class CartesianRenderer
         canvas.Restore();
     }
 
+    private void DrawThresholdBands(SKCanvas canvas, CartesianLayout layout, ChartAxisTarget target, ChartStyle style)
+    {
+        var axis = layout.GetValueAxis(target);
+        var thresholds = layout.GetThresholds(target);
+        for (var i = 0; i < thresholds.Count; i++)
+        {
+            if (ThresholdResolver.GetColor(thresholds[i], style) is not { } color)
+            {
+                continue;
+            }
+
+            var to = i + 1 < thresholds.Count ? thresholds[i + 1].Value : Double.PositiveInfinity;
+            canvas.DrawRect(GetSpanRect(axis, layout.PlotBounds, thresholds[i].Value, to, 0), paints.Fill(ChartColor.Fade(color.ToSKColor(), BandOpacity)));
+        }
+    }
+
     private void DrawThresholdLines(SKCanvas canvas, CartesianLayout layout, CartesianRenderState state, ChartStyle style)
     {
         if (!HasMode(state, ChartThresholdsMode.Lines))
@@ -115,8 +125,17 @@ internal sealed partial class CartesianRenderer
             return;
         }
 
-        var axis = layout.YAxis;
-        var thresholds = layout.Thresholds;
+        DrawThresholdLines(canvas, layout, ChartAxisTarget.Primary, style);
+        if (layout.HasSecondaryAxis)
+        {
+            DrawThresholdLines(canvas, layout, ChartAxisTarget.Secondary, style);
+        }
+    }
+
+    private void DrawThresholdLines(SKCanvas canvas, CartesianLayout layout, ChartAxisTarget target, ChartStyle style)
+    {
+        var axis = layout.GetValueAxis(target);
+        var thresholds = layout.GetThresholds(target);
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var i = 0; i < thresholds.Count; i++)
         {
@@ -160,17 +179,10 @@ internal sealed partial class CartesianRenderer
     {
         if (HasMode(state, ChartThresholdsMode.Lines))
         {
-            var thresholds = layout.Thresholds;
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var i = 0; i < thresholds.Count; i++)
+            DrawThresholdLabels(canvas, layout, ChartAxisTarget.Primary, style);
+            if (layout.HasSecondaryAxis)
             {
-                var threshold = thresholds[i];
-                if (String.IsNullOrEmpty(threshold.Label) || !Double.IsFinite(threshold.Value) || !layout.YAxis.IsDisplayed(threshold.Value) || (ThresholdResolver.GetColor(threshold, style) is not { } color))
-                {
-                    continue;
-                }
-
-                DrawLineLabel(canvas, layout, layout.YAxis, threshold.Value, threshold.Label, color.ToSKColor(), style);
+                DrawThresholdLabels(canvas, layout, ChartAxisTarget.Secondary, style);
             }
         }
 
@@ -194,6 +206,23 @@ internal sealed partial class CartesianRenderer
             {
                 DrawLineLabel(canvas, layout, axis, annotation.From, source.Label, (source.Color ?? style.SecondaryTextColor).ToSKColor(), style);
             }
+        }
+    }
+
+    private void DrawThresholdLabels(SKCanvas canvas, CartesianLayout layout, ChartAxisTarget target, ChartStyle style)
+    {
+        var axis = layout.GetValueAxis(target);
+        var thresholds = layout.GetThresholds(target);
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < thresholds.Count; i++)
+        {
+            var threshold = thresholds[i];
+            if (String.IsNullOrEmpty(threshold.Label) || !Double.IsFinite(threshold.Value) || !axis.IsDisplayed(threshold.Value) || (ThresholdResolver.GetColor(threshold, style) is not { } color))
+            {
+                continue;
+            }
+
+            DrawLineLabel(canvas, layout, axis, threshold.Value, threshold.Label, color.ToSKColor(), style);
         }
     }
 
@@ -229,10 +258,10 @@ internal sealed partial class CartesianRenderer
         DrawText(canvas, label, bounds, size, bounds.Width, color, style);
     }
 
-    private static void DrawThresholdRegions(SKCanvas canvas, CartesianLayout layout, SKPath path, SKPaint paint, SKColor color, double alpha, ChartStyle style, float inflate)
+    private static void DrawThresholdRegions(SKCanvas canvas, CartesianLayout layout, ChartAxisTarget target, SKPath path, SKPaint paint, SKColor color, double alpha, ChartStyle style, float inflate)
     {
-        var thresholds = layout.Thresholds;
-        var axis = layout.YAxis;
+        var thresholds = layout.GetThresholds(target);
+        var axis = layout.GetValueAxis(target);
         var plot = layout.PlotBounds;
         var first = Double.IsNegativeInfinity(thresholds[0].Value) ? 1 : 0;
         var regionColor = first == 1 ? ThresholdResolver.GetColor(thresholds[0], style)?.ToSKColor() ?? color : color;
@@ -291,7 +320,7 @@ internal sealed partial class CartesianRenderer
                 continue;
             }
 
-            var pointColor = coloring ? GetThresholdColor(layout, style, values[i], color) : color;
+            var pointColor = coloring ? GetThresholdColor(layout, style, scatter.YAxis, values[i], color) : color;
             var pointRadius = bubbles ? (float)sizes[i] * scale / 2 : radius;
             DrawScatterPoint(canvas, LinePathBuilder.ToPoint(along[i], across[i], horizontal), pointRadius, scatter.MarkerShape, ChartColor.Fade(pointColor, alpha * fill), ChartColor.Fade(pointColor, alpha));
         }
