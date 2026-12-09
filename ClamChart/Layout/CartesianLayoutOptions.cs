@@ -30,8 +30,6 @@ internal sealed record CartesianLayoutOptions
 
     public ChartDataLabelsMode DataLabelsMode { get; init; }
 
-    public bool LastMarkerOnly { get; init; }
-
     public bool GlowEnabled { get; init; }
 
     public double LiveIndicatorExtent { get; init; }

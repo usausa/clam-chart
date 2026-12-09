@@ -223,10 +223,10 @@ internal sealed partial class SparklineRenderer : IDisposable
             var runTangents = tangents.AsSpan(start, end - start);
             if (smooth)
             {
-                LinePathBuilder.ComputeTangents(runAlong, runAcross, runTangents);
+                LinePathBuilder.ComputeTangents(runAlong, runAcross, runTangents, false);
             }
 
-            LinePathBuilder.AddLine(builder, runAlong, runAcross, runTangents, interpolation, false);
+            LinePathBuilder.AddLine(builder, runAlong, runAcross, runTangents, interpolation, false, false);
             drawn = true;
             first = first < 0 ? start : first;
             last = end - 1;
@@ -279,7 +279,7 @@ internal sealed partial class SparklineRenderer : IDisposable
         }
 
         var builder = paints.Path;
-        LinePathBuilder.AddLine(builder, along.AsSpan(end - 1, 2), across.AsSpan(end - 1, 2), tangents.AsSpan(end - 1, 2), smooth ? ChartLineInterpolation.Smooth : ChartLineInterpolation.Linear, false);
+        LinePathBuilder.AddLine(builder, along.AsSpan(end - 1, 2), across.AsSpan(end - 1, 2), tangents.AsSpan(end - 1, 2), smooth ? ChartLineInterpolation.Smooth : ChartLineInterpolation.Linear, false, false);
         using var path = builder.Detach();
         if (coloring is null)
         {
@@ -325,10 +325,10 @@ internal sealed partial class SparklineRenderer : IDisposable
                 var runTangents = tangents.AsSpan(start, end - start);
                 if (smooth)
                 {
-                    LinePathBuilder.ComputeTangents(runAlong, runAcross, runTangents);
+                    LinePathBuilder.ComputeTangents(runAlong, runAcross, runTangents, false);
                 }
 
-                LinePathBuilder.AddLine(builder, runAlong, runAcross, runTangents, interpolation, false);
+                LinePathBuilder.AddLine(builder, runAlong, runAcross, runTangents, interpolation, false, false);
                 builder.LineTo(runAlong[^1], bottom);
                 builder.LineTo(runAlong[0], bottom);
                 builder.Close();

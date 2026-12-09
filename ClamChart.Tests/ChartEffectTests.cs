@@ -175,6 +175,26 @@ public sealed class ChartEffectTests
         Assert.Equal(Lime, GetPixel(bitmap, x, y + 3));
     }
 
+    [Fact]
+    public void LiveIndicatorSkipsALastPointOutsideThePlot()
+    {
+        // Arrange
+        var driver = new TestAnimationDriver();
+        using var view = Live(true, driver);
+        ((LineSeries)view.Series[0]).ItemsSource = new List<double> { 2, 4, 30 };
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 10, GridLinesVisible = false };
+        using var first = view.Paint(360, 240);
+
+        // Act
+        driver.Frame(Effect, 0.25);
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var (x, _) = LastPoint(view);
+        Assert.True(view.ChartLayout.PlotBounds.Y > 7);
+        Assert.Equal(0, GetPixel(bitmap, x - 6, 6).Alpha);
+    }
+
     [Theory]
     [InlineData(ChartOrientation.Vertical, 0, 0, 348, 240)]
     [InlineData(ChartOrientation.Horizontal, 0, 0, 360, 228)]
@@ -689,7 +709,7 @@ public sealed class ChartEffectTests
     private static TestClamChartView Glowing(double radius, int count = 2)
     {
         var view = new TestClamChartView { YAxis = new NumericAxis { GridLinesVisible = false } };
-        view.Series.Add(new LineSeries { ItemsSource = Enumerable.Repeat(5d, count).ToList(), Color = Colors.Lime, MarkerMode = ChartMarkerMode.None, GlowRadius = radius });
+        view.Series.Add(new LineSeries { ItemsSource = Enumerable.Repeat(5d, count).ToList(), Color = Colors.Lime, ShowMarkers = ChartVisibilityMode.Never, GlowRadius = radius });
         return view;
     }
 
@@ -701,7 +721,7 @@ public sealed class ChartEffectTests
             view.AnimationDriver = driver;
         }
 
-        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 4, 3 }, Color = Colors.Lime, MarkerMode = ChartMarkerMode.None, LiveIndicatorVisible = visible });
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 4, 3 }, Color = Colors.Lime, ShowMarkers = ChartVisibilityMode.Never, LiveIndicatorVisible = visible });
         return view;
     }
 

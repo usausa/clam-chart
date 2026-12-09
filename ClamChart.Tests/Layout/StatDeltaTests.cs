@@ -69,7 +69,7 @@ public sealed class StatDeltaTests
     {
         // Act
         var percent = Create(100.04, 100);
-        var absolute = Create(10.001, 10, mode: ChartDeltaMode.Absolute);
+        var absolute = Create(10, 10, mode: ChartDeltaMode.Absolute);
 
         // Assert
         Assert.Equal("0.0%", percent.Text);
@@ -77,6 +77,19 @@ public sealed class StatDeltaTests
         Assert.Equal(StatDeltaTone.Neutral, percent.Tone);
         Assert.Equal("0", absolute.Text);
         Assert.Equal(0, absolute.Direction);
+        Assert.Equal(StatDeltaTone.Neutral, absolute.Tone);
+    }
+
+    [Fact]
+    public void SmallAbsoluteChangesKeepTheirSign()
+    {
+        // Act
+        var delta = Create(10.001, 10, mode: ChartDeltaMode.Absolute);
+
+        // Assert
+        Assert.Equal("+0.001", delta.Text);
+        Assert.Equal(1, delta.Direction);
+        Assert.Equal(StatDeltaTone.Good, delta.Tone);
     }
 
     [Fact]

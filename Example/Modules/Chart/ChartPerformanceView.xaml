@@ -75,7 +75,7 @@
                                 Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
                                 FrameRendered="OnFrameRendered">
                 <clam:AreaSeries ItemsSource="{Binding Requests}"
-                                 MarkerMode="None" Title="リクエスト" />
+                                 ShowMarkers="Never" Title="リクエスト" />
             </clam:ClamChartView>
             <clam:ClamBarGaugeView x:Name="StorageGauge"
                                    Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"

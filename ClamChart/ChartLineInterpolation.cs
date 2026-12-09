@@ -4,6 +4,6 @@ public enum ChartLineInterpolation
 {
     Linear,
     Smooth,
-    Step,
+    StepAfter,
     StepBefore
 }

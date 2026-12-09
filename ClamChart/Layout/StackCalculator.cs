@@ -15,6 +15,10 @@ internal sealed class StackCalculator : IDisposable
     private int[] positivePoint = [];
     private int[] negativeSeries = [];
     private int[] negativePoint = [];
+    private int[] positiveTopSeries = [];
+    private int[] positiveTopPoint = [];
+    private int[] negativeTopSeries = [];
+    private int[] negativeTopPoint = [];
 
     public int BarSlotCount { get; private set; }
 
@@ -66,6 +70,7 @@ internal sealed class StackCalculator : IDisposable
         var values = geometry.Value;
         var outer = geometry.Outer;
         var baseline = series.Kind == ChartSeriesKind.Area ? series.BaselineValue ?? 0 : 0;
+        geometry.BelowSeries.Fill(-1);
         for (var i = 0; i < end.Length; i++)
         {
             var value = y[i];
@@ -78,6 +83,7 @@ internal sealed class StackCalculator : IDisposable
 
     private static void FillRange(ReadOnlySpan<double> high, ReadOnlySpan<double> low, SeriesGeometry geometry)
     {
+        geometry.BelowSeries.Fill(-1);
         var start = geometry.Start;
         var end = geometry.End;
         var values = geometry.Value;
@@ -172,6 +178,8 @@ internal sealed class StackCalculator : IDisposable
         var end = geometry.End;
         var values = geometry.Value;
         var outer = geometry.Outer;
+        var belowSeries = geometry.BelowSeries;
+        var belowIndex = geometry.BelowIndex;
         for (var i = 0; i < x.Length; i++)
         {
             outer[i] = false;
@@ -195,6 +203,10 @@ internal sealed class StackCalculator : IDisposable
                 start[i] = positive[slot];
                 positive[slot] += value;
                 end[i] = positive[slot];
+                belowSeries[i] = positiveTopSeries[slot];
+                belowIndex[i] = positiveTopPoint[slot];
+                positiveTopSeries[slot] = seriesIndex;
+                positiveTopPoint[slot] = i;
                 if (value > 0)
                 {
                     positiveSeries[slot] = seriesIndex;
@@ -211,6 +223,10 @@ internal sealed class StackCalculator : IDisposable
                 start[i] = negative[slot];
                 negative[slot] += value;
                 end[i] = negative[slot];
+                belowSeries[i] = negativeTopSeries[slot];
+                belowIndex[i] = negativeTopPoint[slot];
+                negativeTopSeries[slot] = seriesIndex;
+                negativeTopPoint[slot] = i;
                 negativeSeries[slot] = seriesIndex;
                 negativePoint[slot] = i;
             }
@@ -274,6 +290,10 @@ internal sealed class StackCalculator : IDisposable
             positivePoint = DataSnapshot.Rent<int>(count);
             negativeSeries = DataSnapshot.Rent<int>(count);
             negativePoint = DataSnapshot.Rent<int>(count);
+            positiveTopSeries = DataSnapshot.Rent<int>(count);
+            positiveTopPoint = DataSnapshot.Rent<int>(count);
+            negativeTopSeries = DataSnapshot.Rent<int>(count);
+            negativeTopPoint = DataSnapshot.Rent<int>(count);
         }
 
         Array.Clear(positive, 0, count);
@@ -282,6 +302,8 @@ internal sealed class StackCalculator : IDisposable
         Array.Clear(negativeTotal, 0, count);
         Array.Fill(positiveSeries, -1, 0, count);
         Array.Fill(negativeSeries, -1, 0, count);
+        Array.Fill(positiveTopSeries, -1, 0, count);
+        Array.Fill(negativeTopSeries, -1, 0, count);
     }
 
     private void Release()
@@ -294,6 +316,10 @@ internal sealed class StackCalculator : IDisposable
         DataSnapshot.Return(positivePoint);
         DataSnapshot.Return(negativeSeries);
         DataSnapshot.Return(negativePoint);
+        DataSnapshot.Return(positiveTopSeries);
+        DataSnapshot.Return(positiveTopPoint);
+        DataSnapshot.Return(negativeTopSeries);
+        DataSnapshot.Return(negativeTopPoint);
         positive = [];
         negative = [];
         positiveTotal = [];
@@ -302,5 +328,9 @@ internal sealed class StackCalculator : IDisposable
         positivePoint = [];
         negativeSeries = [];
         negativePoint = [];
+        positiveTopSeries = [];
+        positiveTopPoint = [];
+        negativeTopSeries = [];
+        negativeTopPoint = [];
     }
 }

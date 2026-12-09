@@ -119,7 +119,6 @@ public partial class ClamChartView
                 ChartDensity.Compact when DataLabelsMode != ChartDataLabelsMode.None => ChartDataLabelsMode.Last,
                 _ => ChartDataLabelsMode.None
             },
-            LastMarkerOnly = !full,
             GlowEnabled = visible,
             LiveIndicatorExtent = GetLiveIndicatorExtent(),
             Annotations = layoutAnnotations,

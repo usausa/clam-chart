@@ -201,10 +201,10 @@ public static partial class ChartDrawing
             var runTangents = tangents.AsSpan(start, end - start);
             if (interpolation == ChartLineInterpolation.Smooth)
             {
-                LinePathBuilder.ComputeTangents(runAlong, runAcross, runTangents);
+                LinePathBuilder.ComputeTangents(runAlong, runAcross, runTangents, false);
             }
 
-            LinePathBuilder.AddLine(builder, runAlong, runAcross, runTangents, interpolation, false);
+            LinePathBuilder.AddLine(builder, runAlong, runAcross, runTangents, interpolation, false, false);
             if (!Single.IsNaN(baseline))
             {
                 builder.LineTo(runAlong[^1], baseline);

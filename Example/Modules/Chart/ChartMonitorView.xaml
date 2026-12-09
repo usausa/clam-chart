@@ -63,21 +63,21 @@
                                                   GridLineColor="{StaticResource BoardLineColor}" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu0" ValueFormat="{}{0:N1}%" YKey="cpu0" />
+                                             ShowMarkers="Never" Title="cpu0" ValueFormat="{}{0:N1}%" YKey="cpu0" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu1" ValueFormat="{}{0:N1}%" YKey="cpu1" />
+                                             ShowMarkers="Never" Title="cpu1" ValueFormat="{}{0:N1}%" YKey="cpu1" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu2" ValueFormat="{}{0:N1}%" YKey="cpu2" />
+                                             ShowMarkers="Never" Title="cpu2" ValueFormat="{}{0:N1}%" YKey="cpu2" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu3" ValueFormat="{}{0:N1}%" YKey="cpu3" />
+                                             ShowMarkers="Never" Title="cpu3" ValueFormat="{}{0:N1}%" YKey="cpu3" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu4" ValueFormat="{}{0:N1}%" YKey="cpu4" />
+                                             ShowMarkers="Never" Title="cpu4" ValueFormat="{}{0:N1}%" YKey="cpu4" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu5" ValueFormat="{}{0:N1}%" YKey="cpu5" />
+                                             ShowMarkers="Never" Title="cpu5" ValueFormat="{}{0:N1}%" YKey="cpu5" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu6" ValueFormat="{}{0:N1}%" YKey="cpu6" />
+                                             ShowMarkers="Never" Title="cpu6" ValueFormat="{}{0:N1}%" YKey="cpu6" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="cpu7" ValueFormat="{}{0:N1}%" YKey="cpu7" />
+                                             ShowMarkers="Never" Title="cpu7" ValueFormat="{}{0:N1}%" YKey="cpu7" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -102,13 +102,13 @@
                                                   GridLineColor="{StaticResource BoardLineColor}" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="Package" ValueFormat="{}{0:N0} °C" YKey="package" />
+                                             ShowMarkers="Never" Title="Package" ValueFormat="{}{0:N0} °C" YKey="package" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="Core 0" ValueFormat="{}{0:N0} °C" YKey="core0" />
+                                             ShowMarkers="Never" Title="Core 0" ValueFormat="{}{0:N0} °C" YKey="core0" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="Core 1" ValueFormat="{}{0:N0} °C" YKey="core1" />
+                                             ShowMarkers="Never" Title="Core 1" ValueFormat="{}{0:N0} °C" YKey="core1" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             MarkerMode="None" Title="PCH" ValueFormat="{}{0:N0} °C" YKey="pch" />
+                                             ShowMarkers="Never" Title="PCH" ValueFormat="{}{0:N0} °C" YKey="pch" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -133,10 +133,10 @@
                                                   GridLineColor="{StaticResource BoardLineColor}" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             LiveIndicatorVisible="True" MarkerMode="None" Title="wlan0 rx" ValueFormat="{}{0:N1} KB/s"
+                                             LiveIndicatorVisible="True" ShowMarkers="Never" Title="wlan0 rx" ValueFormat="{}{0:N1} KB/s"
                                              YKey="rx" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             LiveIndicatorVisible="True" MarkerMode="None" Title="wlan0 tx" ValueFormat="{}{0:N1} KB/s"
+                                             LiveIndicatorVisible="True" ShowMarkers="Never" Title="wlan0 tx" ValueFormat="{}{0:N1} KB/s"
                                              YKey="tx" />
                         </clam:ClamChartView>
                     </Grid>

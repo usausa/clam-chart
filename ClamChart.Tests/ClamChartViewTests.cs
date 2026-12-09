@@ -335,7 +335,6 @@ public sealed class ClamChartViewTests
         Assert.Single(layout.Legend.Items);
         Assert.Equal(1, layout.Legend.OverflowCount);
         Assert.Equal([(0, 11), (1, 11)], layout.DataLabels.Select(static x => (x.SeriesIndex, x.Index)));
-        Assert.True(layout.LastMarkerOnly);
     }
 
     [Fact]
@@ -365,7 +364,6 @@ public sealed class ClamChartViewTests
 
         // Assert
         Assert.Empty(view.ChartLayout.DataLabels);
-        Assert.True(view.ChartLayout.LastMarkerOnly);
     }
 
     [Fact]

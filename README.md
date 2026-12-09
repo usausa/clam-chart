@@ -93,7 +93,7 @@ FallbackFonts.Typefaces = [SKTypeface.FromStream(await FileSystem.OpenAppPackage
 |---|---|
 | Theme | Bindable properties on the views, the axes and the series, themed with a MAUI `Style`; the `ClamChartThemes` dictionary carries the light and dark values, with an overlay theme for photos and maps. `FillMode` switches every fill between one color and a gradient |
 | Colors | `Palette` of eight colors in a fixed order, the Material, Grafana and single-hue palettes, `Color` of a series, `ColorKey` of a slice |
-| Lines | `Thickness`, `Interpolation` (`Linear`, `Smooth`, `Step`, `StepBefore`), `DashPattern`, `MarkerMode`, `MarkerShape`, `GlowRadius`, `LiveIndicatorVisible` for a pulsing last point |
+| Lines | `Thickness`, `Interpolation` (`Linear`, `Smooth`, `StepAfter`, `StepBefore`), `DashPattern`, `ShowMarkers`, `MarkerShape`, `GlowRadius`, `LiveIndicatorVisible` for a pulsing last point |
 | Areas | `FillOpacity`, `BaselineValue`, `StackGroup` |
 | Bars | `CornerRadius`, `MaxBarWidth`, `BarWidthRatio`, `NegativeColor`, `StackGroup`, `TrackVisible` for a progress track, `Orientation` for horizontal bars, `RangeBarSeries` from a low to a high value |
 | Points | `ScatterSeries` with `MarkerShape` and `FillOpacity`, `BubbleSeries` sized by a value between `MinBubbleSize` and `MaxBubbleSize`, from 0 or from the smallest value (`SizeIncludesZero`) |

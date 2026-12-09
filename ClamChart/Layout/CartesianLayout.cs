@@ -87,8 +87,6 @@ internal sealed class CartesianLayout : IDisposable
 
     public double DataLabelHeight { get; private set; }
 
-    public bool LastMarkerOnly { get; private set; }
-
     public bool GlowEnabled { get; private set; }
 
     public IReadOnlyList<CartesianAnnotation> Annotations => annotations;
@@ -127,7 +125,6 @@ internal sealed class CartesianLayout : IDisposable
     {
         timePrecision = null;
         Orientation = options.Orientation;
-        LastMarkerOnly = options.LastMarkerOnly;
         GlowEnabled = options.GlowEnabled;
         Bounds = new ChartRect(padding.Left, padding.Top, Math.Max(0, width - padding.HorizontalThickness), Math.Max(0, height - padding.VerticalThickness));
         HasSecondaryAxis = options.SecondaryYAxis is not null;
@@ -912,7 +909,7 @@ internal sealed class CartesianLayout : IDisposable
         {
             var value = interpolation switch
             {
-                ChartLineInterpolation.Step => value0,
+                ChartLineInterpolation.StepAfter => value0,
                 ChartLineInterpolation.StepBefore => value1,
                 _ => value0 + ((value1 - value0) * (edge - x0) / (x1 - x0))
             };

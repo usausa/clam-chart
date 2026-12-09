@@ -59,7 +59,7 @@
                             <clam:NumericAxis Minimum="0" Maximum="100" />
                         </clam:ClamChartView.YAxis>
                         <clam:AreaSeries ItemsSource="{Binding Signal}"
-                                         GlowRadius="6" LiveIndicatorVisible="True" MarkerMode="None" Title="signal" />
+                                         GlowRadius="6" LiveIndicatorVisible="True" ShowMarkers="Never" Title="signal" />
                     </clam:ClamChartView>
                 </Border>
                 <Border Style="{StaticResource StatBorder}">

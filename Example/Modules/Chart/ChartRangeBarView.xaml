@@ -60,7 +60,7 @@
                                                  TrackVisible="{Binding TrackVisible}"
                                                  ValueFormat="{}{0:0}°" />
                             <clam:LineSeries ItemsSource="{Binding Year}"
-                                             MarkerMode="None" Title="平均" ValueFormat="{}{0:0.0}°" YKey="average" />
+                                             ShowMarkers="Never" Title="平均" ValueFormat="{}{0:0.0}°" YKey="average" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>

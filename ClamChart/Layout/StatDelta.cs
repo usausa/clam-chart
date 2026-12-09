@@ -8,8 +8,6 @@ internal readonly record struct StatDelta(string? Text, int Direction, StatDelta
 {
     private const string PercentFormat = "P1";
 
-    private const double ZeroThreshold = 0.005;
-
     public bool IsVisible => Text is not null;
 
     public static StatDelta Create(double value, double? previous, double? delta, ChartDeltaMode mode, ChartTextFormat format, bool increaseIsGood, CultureInfo culture)
@@ -40,12 +38,8 @@ internal readonly record struct StatDelta(string? Text, int Direction, StatDelta
         return baseline != 0 ? (value - baseline) / Math.Abs(baseline) : null;
     }
 
-    private static int GetDisplayedSign(double amount, ChartDeltaMode mode)
-    {
-        var magnitude = mode == ChartDeltaMode.Percent ? Math.Round(Math.Abs(amount) * 100, 1, MidpointRounding.AwayFromZero) : Math.Abs(amount);
-        var zero = mode == ChartDeltaMode.Percent ? magnitude == 0 : magnitude < ZeroThreshold;
-        return zero ? 0 : Math.Sign(amount);
-    }
+    private static int GetDisplayedSign(double amount, ChartDeltaMode mode) =>
+        (mode == ChartDeltaMode.Percent) && (Math.Round(Math.Abs(amount) * 100, 1, MidpointRounding.AwayFromZero) == 0) ? 0 : Math.Sign(amount);
 
     private static string FormatDefault(double amount, int direction, ChartDeltaMode mode, CultureInfo culture)
     {

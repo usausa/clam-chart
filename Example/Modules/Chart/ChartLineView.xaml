@@ -110,11 +110,11 @@
                             <Button Grid.Column="2"
                                     Style="{StaticResource SheetButton}"
                                     Command="{Binding SelectInterpolationCommand}"
-                                    CommandParameter="{x:Static clam:ChartLineInterpolation.Step}"
+                                    CommandParameter="{x:Static clam:ChartLineInterpolation.StepAfter}"
                                     Text="階段">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLineInterpolation.Step}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.StepAfter}"
                                                  Binding="{Binding Interpolation}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />

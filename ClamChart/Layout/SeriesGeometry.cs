@@ -10,6 +10,8 @@ internal sealed class SeriesGeometry : IDisposable
     private double[] value = [];
     private double[] size = [];
     private bool[] outer = [];
+    private int[] belowSeries = [];
+    private int[] belowIndex = [];
 
     public int Count { get; private set; }
 
@@ -41,6 +43,10 @@ internal sealed class SeriesGeometry : IDisposable
 
     public Span<bool> Outer => outer.AsSpan(0, Count);
 
+    public Span<int> BelowSeries => belowSeries.AsSpan(0, Count);
+
+    public Span<int> BelowIndex => belowIndex.AsSpan(0, Count);
+
     public void Dispose()
     {
         Release();
@@ -58,6 +64,8 @@ internal sealed class SeriesGeometry : IDisposable
             value = DataSnapshot.Rent<double>(count);
             size = DataSnapshot.Rent<double>(count);
             outer = DataSnapshot.Rent<bool>(count);
+            belowSeries = DataSnapshot.Rent<int>(count);
+            belowIndex = DataSnapshot.Rent<int>(count);
         }
 
         Count = count;
@@ -114,11 +122,15 @@ internal sealed class SeriesGeometry : IDisposable
         DataSnapshot.Return(value);
         DataSnapshot.Return(size);
         DataSnapshot.Return(outer);
+        DataSnapshot.Return(belowSeries);
+        DataSnapshot.Return(belowIndex);
         x = [];
         start = [];
         end = [];
         value = [];
         size = [];
         outer = [];
+        belowSeries = [];
+        belowIndex = [];
     }
 }

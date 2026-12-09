@@ -65,7 +65,7 @@
                                 <clam:NumericAxis Minimum="0" />
                             </clam:ClamChartView.YAxis>
                             <clam:AreaSeries ItemsSource="{Binding Requests}"
-                                             LiveIndicatorVisible="True" MarkerMode="None" Title="リクエスト" ValueFormat="{}{0:N1} 件/秒" />
+                                             LiveIndicatorVisible="True" ShowMarkers="Never" Title="リクエスト" ValueFormat="{}{0:N1} 件/秒" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>

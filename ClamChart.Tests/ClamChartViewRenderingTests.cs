@@ -539,6 +539,29 @@ public sealed class ClamChartViewRenderingTests
         Assert.True(CountPixels(bitmap, SKRect.Create((float)plot.Right - 40, y + offset, 40, height), IsInk) > 0);
     }
 
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(200, false, true)]
+    [InlineData(200, true, false)]
+    public void LineLabelsKeepClearOnlyOfWhatIsDrawnAtThePoint(int count, bool live, bool close)
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.Density = ChartDensity.Full;
+        view.DataLabelsMode = ChartDataLabelsMode.Last;
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 10, GridLinesVisible = false };
+        view.Series.Add(new LineSeries { ItemsSource = Enumerable.Repeat(5d, count).ToList(), LiveIndicatorVisible = live });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var plot = layout.PlotBounds;
+        var y = (float)layout.YAxis.ToPixel(5);
+        Assert.Equal(close, CountPixels(bitmap, SKRect.Create((float)plot.Right - 40, y - 10, 40, 3), IsInk) > 0);
+    }
+
     [Fact]
     public void SelectionDimsTheOtherBars()
     {
@@ -939,7 +962,7 @@ public sealed class ClamChartViewRenderingTests
         using var view = new TestClamChartView();
         view.Density = ChartDensity.Full;
         view.YAxis = new NumericAxis { GridLinesVisible = false };
-        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 5, 5, 5 }, Color = Colors.Lime, MarkerMode = ChartMarkerMode.All, MarkerShape = shape });
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 5, 5, 5 }, Color = Colors.Lime, ShowMarkers = ChartVisibilityMode.Always, MarkerShape = shape });
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -961,7 +984,7 @@ public sealed class ClamChartViewRenderingTests
         // Arrange
         using var view = new TestClamChartView();
         view.Density = ChartDensity.Full;
-        view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 5, 5, 5 }, FillOpacity = 1, MarkerMode = ChartMarkerMode.All, MarkerShape = shape });
+        view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 5, 5, 5 }, FillOpacity = 1, ShowMarkers = ChartVisibilityMode.Always, MarkerShape = shape });
 
         // Act
         using var bitmap = view.Paint(360, 240);

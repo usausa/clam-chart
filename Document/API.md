@@ -84,7 +84,7 @@ A touch that moves 6 DIP or more is not a tap and a second finger cancels the to
 |---|---|---|
 | `Full` | Wider than 320 DIP and taller than 200 DIP | Axes, axis titles, legend, data labels, selection and trackball |
 | `Compact` | 320 DIP wide or less, or 200 DIP high or less | Up to 3 labels on the value axis and the two ends of the X axis, no axis titles, a legend only when `LegendVisible` is `true`, data labels up to `Last` |
-| `Minimal` | 160 DIP wide or less, or 96 DIP high or less | Data only, the last point marker and a whole-chart tap; a pie keeps the donut and the center value |
+| `Minimal` | 160 DIP wide or less, or 96 DIP high or less | Data only and a whole-chart tap; a pie keeps the donut and the center value |
 
 The boundaries are `CompactSize` and `MinimalSize`.  
 Explicit settings such as `MaxLabelCount` and `LegendVisible = true` take precedence over the density.  
@@ -291,6 +291,7 @@ Adding or removing series and changing `Orientation` switch at once.
 
 Series of the same kind (bar or area), the same value axis and the same `StackGroup` stack at the same X.  
 Positive values stack up from 0 and negative values down from 0, and `Percent` scales each side to its own total.  
+The bottom of a stacked area follows the line of the series right below in its shape, so the series of a stack meet whatever their `Interpolation`; a segment whose ends lie on points of the series below that are not next to each other, or whose bottom is held at the edge of the plot, takes the shape of its own series.  
 Hidden series and missing points are left out, and segments are separated by `SegmentGap`.  
 Each stack and each unstacked bar takes an equal slot of the group, which is the category width times `BarWidthRatio`, and bars narrowed by `MaxBarWidth` are centered in the column.  
 
@@ -328,16 +329,17 @@ A series beyond the palette is drawn with `OtherColor` and reported once through
 | `Thickness` | `double` | `2` | ✓ | Line width |
 | `Interpolation` | `ChartLineInterpolation` | `Linear` | ✓ | Shape between the points |
 | `DashPattern` | `DoubleCollection?` | `null` | ✓ | Dashes in multiples of the line width (`4,3`), as `StrokeDashArray` |
-| `MarkerMode` | `ChartMarkerMode` | `Auto` | ✓ | Points that get a marker |
+| `ShowMarkers` | `ChartVisibilityMode` | `Auto` | ✓ | Points that get a marker |
 | `MarkerSize` | `double` | `8` | ✓ | Marker diameter |
 | `MarkerShape` | `ChartMarkerShape` | `Circle` | ✓ | Shape of the markers, the selected point, the trackball point and the live dot |
 | `GlowRadius` | `double` | `0` | ✓ | Spread of a soft glow under the line, 0 or more; `0` draws none |
 | `LiveIndicatorVisible` | `bool` | `false` | ✓ | Draws a dot on the last point and two rings that grow from it every 1.8 seconds |
 
-A marker is cut out of the line by `MarkerKnockout`, which is really transparent, and points clipped by the plot get no marker.  
+`ShowMarkers` `Auto` marks every point while the visible points are on average at least 2 × (3 + 2 × `Thickness`) DIP apart, as `auto` of Grafana, and otherwise only a point that has a gap or the end of the data on both sides; gaps in the plot count toward the spacing. `Always` marks every point and `Never` none, in every density. The selected point gets a marker whatever `ShowMarkers` is, and data labels keep clear of a marker or the live dot only where one is drawn.  
+A marker is cut out of the line by `MarkerKnockout`, which is really transparent, and points clipped by the plot get no marker. Markers of one series that overlap do not cut each other, and the cut-out goes around them together.  
 The cut-out follows the shape, and a diamond is the square turned by 45 degrees; the legend and the tooltip keep dots.  
 The glow is 1.8 times the line width in the line color at 55%, blurred with a standard deviation of half of `GlowRadius`. It follows dashes and threshold colors, stays in the plot, and is left out in `Minimal` density and for series of more than 500 points.  
-The live dot has the size and the cut-out of a marker, even with `MarkerMode` `None`, and the rings grow in its color from the marker radius to three times it while fading from 45%. The plot keeps the ring radius from the edge of the view on the side where X ends (the right, or the bottom of a horizontal chart), so the rings are not cut there. With the animations off only the dot is drawn.  
+The live dot has the size and the cut-out of a marker and is drawn when the last point has no marker, and the rings grow in its color from the marker radius to three times it while fading from 45%. The plot keeps the ring radius from the edge of the view on the side where X ends (the right, or the bottom of a horizontal chart), so the rings are not cut there. With the animations off only the dot is drawn.  
 
 ### AreaSeries
 
@@ -693,7 +695,7 @@ The value counts up from the shown value when it changes, and counting allocates
 | Vertical | Title, value and difference stacked from the top left, and a bottom trend in the rest |
 | Horizontal | Title at the top left, the value and the unit at the top right, and the difference under the value; `Auto` uses it when the width is at least 2.5 times the height |
 | Fitting | The value takes the largest size up to `ValueFontSize` in 0.5 DIP steps. A short height drops the bottom trend and then the difference before the value goes below `MinValueFontSize`, and a short width drops the unit. After that the value shrinks below the minimum down to 6 DIP and is not drawn under it, so numbers are never truncated |
-| Difference | Nothing is shown when `Percent` mode has a base of 0. With the default format, a difference that rounds to zero is neutral (`SecondaryTextColor`, no arrow); others get a vector arrow in `PositiveTextColor` or `NegativeTextColor` |
+| Difference | Nothing is shown when `Percent` mode has a base of 0. With the default format, a difference that rounds to zero is neutral (`SecondaryTextColor`, no arrow), which in `Absolute` mode means exactly zero because the compact format writes no other value as 0; others get a vector arrow in `PositiveTextColor` or `NegativeTextColor` |
 | Trend | A line of 1 DIP in the tile color (`Fill`, then the threshold color even with `None`, then the first palette color) over a fill of the same color at 20%; on a filled background, the line is the tile color brightened by 40% over a flat white fill at 40% that `FillMode` does not turn into a gradient, as in the Grafana stat panel. `Bottom` keeps at least 16 DIP under the text, `Right` takes the right 40% of the content, and `Background` fills the bottom 60% of the tile edge to edge, as in the Grafana stat panel with `graphMode` set to `area`. `TrendFadeEnabled` fades that background trend from the middle of its area to nothing at the top |
 | Colors | `None` draws the text in ink colors. `Value` writes the value, the unit and the trend in the tile color. `Indicator` adds a 4 DIP band in the state color at the left edge, and `Background` tints the tile with the state color at 15%, or, with `FillMode` set to `Gradient`, fills the tile at 120° from the tile color shifted by +8° in hue and -15 in lightness to -8° and -5, each multiplied by `GradientStrength`. Text on the gradient is `#202226` when the brightness of the tile color is above 180 and `#F7F8FA` otherwise |
 | State icon | With a color mode, the level of the threshold puts a vector icon before the title: `Good` ✓, `Warning` ▲, `Serious` ◆ and `Critical` ● |
@@ -1416,8 +1418,8 @@ Every number and date shown as text has three levels of format, as in the other 
 | 2 | `XxxConverter` | `IValueConverter?` | ✓ |
 | 3 | `XxxFormat` | `string?`: composite when it contains `{` (`{0:N0} kWh`), otherwise a format string (`N0`) | ✓ |
 
-The default number format is compact: under 10,000 the value is shown with group separators and up to two decimals (`1,284`, `0.25`), and from 10,000 it is rounded to three significant digits with `K`, `M`, `B` or `T` (`12.9K`, `4.2M`, `1.25B`).  
-Separators follow `Culture` and the suffixes stay in English.  
+The default number format is compact: a value below 0.000001 is written with an exponent (`1.23e-7`), one below 1 with three significant digits without trailing zeros (`0.00457`), one under 10,000 with group separators and up to two decimals (`1,284`), and from 10,000 it is rounded to three significant digits with `K`, `M`, `B` or `T` (`12.9K`, `4.2M`, `1.25B`).  
+Separators follow `Culture`, and the suffixes and the `e` of the exponent stay in English.  
 
 ## 📣 Event arguments
 
@@ -1536,12 +1538,9 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | `ChartLabelPlacement` | `BetweenTicks` | Each category centered in its band |
 | | `OnTicks` | Categories on the ticks from edge to edge |
 | `ChartLineInterpolation` | `Linear` | Straight lines |
-| | `Smooth` | Monotone cubic curve that does not overshoot the data |
-| | `Step` | Keeps the value until the next point |
+| | `Smooth` | Monotone cubic curve as `smooth` of Grafana: it does not overshoot the data, is flat where the slope turns, takes the slope of one side at the ends and next to a gap, and is straight between two points and where X does not grow |
+| | `StepAfter` | Keeps the value until the next point |
 | | `StepBefore` | Moves to the next value first and keeps it until the next point |
-| `ChartMarkerMode` | `Auto` | The last point and the selected point |
-| | `None` | No markers |
-| | `All` | Every point |
 | `ChartFillMode` | `Solid` | One color |
 | | `Gradient` | A gradient; areas and sparkline areas fade to nothing at the baseline and bars keep 40% there, bar gauges, rings and KPI tiles use the shades of their own color |
 | `ChartEmptyPointMode` | `Gap` | Breaks the line and skips the point |
@@ -1603,7 +1602,7 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | | `Circle` | Rings as circles |
 | `ChartHeatmapLayoutMode` | `Matrix` | Rows and columns from the data |
 | | `Calendar` | One column per week and one row per day of the week |
-| `ChartVisibilityMode` | `Auto` | Shown where it fits |
+| `ChartVisibilityMode` | `Auto` | Shown where it fits; markers where the points are far enough apart and on isolated points |
 | | `Always`, `Never` | Always or never shown |
 | `ChartValueAlignment` | `Left`, `Center`, `Right` | Alignment of a text |
 

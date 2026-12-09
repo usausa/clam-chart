@@ -885,7 +885,7 @@ public sealed class CartesianLayoutTests
         using var set = new TestSeriesSet();
         set.AddPoints(ChartSeriesKind.Line, [(0, 0), (10, 10), (20, 0)]);
         using var linear = Update(set, FixedXRange(5, 15));
-        set.Replace(0, set[0] with { Interpolation = ChartLineInterpolation.Step });
+        set.Replace(0, set[0] with { Interpolation = ChartLineInterpolation.StepAfter });
 
         // Act
         using var step = Update(set, FixedXRange(5, 15));
@@ -903,7 +903,7 @@ public sealed class CartesianLayoutTests
         // Arrange
         using var set = new TestSeriesSet();
         set.AddPoints(ChartSeriesKind.Line, [(0, 0), (10, 10), (20, 30), (30, 0)]);
-        set.Replace(0, set[0] with { Interpolation = ChartLineInterpolation.Step });
+        set.Replace(0, set[0] with { Interpolation = ChartLineInterpolation.StepAfter });
         using var after = Update(set, FixedXRange(15, 25));
         set.Replace(0, set[0] with { Interpolation = ChartLineInterpolation.StepBefore });
 

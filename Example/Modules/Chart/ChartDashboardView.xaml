@@ -78,7 +78,7 @@
                             <clam:ClamChartView Grid.Row="1"
                                                 ContentPadding="0" TrackballMode="LongPress">
                                 <clam:AreaSeries ItemsSource="{Binding Requests}"
-                                                 MarkerMode="None" Title="リクエスト" ValueFormat="{}{0:N0} 件" />
+                                                 ShowMarkers="Never" Title="リクエスト" ValueFormat="{}{0:N0} 件" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -151,7 +151,7 @@
                                 <clam:LineSeries ItemsSource="{Binding Heart}"
                                                  Color="{AppThemeBinding Light=#E02F44,
                                                                          Dark=#F2495C}"
-                                                 Interpolation="Smooth" MarkerMode="None" Title="心拍" ValueFormat="{}{0:N0} bpm" />
+                                                 Interpolation="Smooth" ShowMarkers="Never" Title="心拍" ValueFormat="{}{0:N0} bpm" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -186,7 +186,7 @@
                                 <clam:AreaSeries ItemsSource="{Binding Balances}"
                                                  Color="{AppThemeBinding Light=#A352CC,
                                                                          Dark=#B877D9}"
-                                                 MarkerMode="None" Title="残高" ValueFormat="{}{0:N0} 円" />
+                                                 ShowMarkers="Never" Title="残高" ValueFormat="{}{0:N0} 円" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
