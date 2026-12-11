@@ -292,8 +292,12 @@ public partial class ClamHeatmapView : ChartViewBase
         return text.Build();
     }
 
-    private static bool ValidateColorScale(object? value, string name) =>
-        (value is not IReadOnlyList<Color> colors) || (colors.Count >= 2) ? true : throw new ArgumentOutOfRangeException(name, value, "The list must have two or more colors.");
+    private static bool ValidateColorScale(object? value, string name) => value switch
+    {
+        null => throw new ArgumentNullException(name),
+        IReadOnlyList<Color> { Count: < 2 } => throw new ArgumentOutOfRangeException(name, value, "The list must have two or more colors."),
+        _ => true
+    };
 
     private static void OnDataPropertyChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ClamHeatmapView)bindable).InvalidateData();

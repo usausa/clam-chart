@@ -321,7 +321,7 @@ public partial class ClamChartView
         }
 
         var item = layoutSeries[seriesIndex];
-        var axis = ChartLayout.GetValueAxis(item.Axis).Options;
+        var axis = ChartLayout.GetValueAxis(item.Axis);
         var culture = Culture ?? CultureInfo.CurrentCulture;
         var value = CartesianLayout.FormatValue(item.Data.Y[index], item, axis, false, culture);
         if (item.Kind == ChartSeriesKind.RangeBar)

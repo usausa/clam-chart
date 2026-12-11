@@ -274,7 +274,7 @@ public partial class ClamSparklineView : ChartViewBase
             ChartDiagnostics.Warn("The sparkline Maximum is not greater than Minimum, so the automatic range is used.");
         }
 
-        core.CompleteTransition(captured, ResolveEntrance(), ResolveAnimationLength(AnimationDuration));
+        core.CompleteTransition(captured, ResolveEntrance(), ResolveEntranceLength(AnimationDuration), ResolveAnimationLength(AnimationDuration));
     }
 
     internal override void Render(SKCanvas canvas, float width, float height)

@@ -124,6 +124,25 @@ public sealed class ClamRadialBarViewRenderingTests
     }
 
     [Fact]
+    public void GradientsFollowAChangeOfTheStatusColors()
+    {
+        // Arrange
+        using var view = Ring(100);
+        view.FillMode = ChartFillMode.Gradient;
+        view.Thresholds.Add(new ChartThreshold { Level = ChartThresholdLevel.Good });
+        view.Thresholds.Add(new ChartThreshold { Value = 60, Level = ChartThresholdLevel.Warning });
+        using var before = view.Paint(300, 300);
+
+        // Act
+        view.GoodColor = Colors.Blue;
+        using var after = view.Paint(300, 300);
+
+        // Assert
+        Assert.Equal(Good, GetPixel(before, 2), ColorComparer.Loose);
+        Assert.Equal(new SKColor(0, 0, 255), GetPixel(after, 2), ColorComparer.Loose);
+    }
+
+    [Fact]
     public void OneColorGradientsGetLighterTowardTheStartInLight()
     {
         // Arrange
@@ -268,22 +287,20 @@ public sealed class ClamRadialBarViewRenderingTests
     public void FramesDoNotAllocate(ChartRadialBarMode mode, ChartFillMode fill, ChartCapStyle cap, bool glow)
     {
         // Arrange
-        using var view = new TestClamRadialBarView
-        {
-            AnimationDriver = new TestAnimationDriver(),
-            ItemsSource = new List<ChartEntry> { new("Move", 120), new("Exercise", 58), new("Stand", 31, Maximum: 50) },
-            EntranceAnimation = ChartEntranceAnimation.None,
-            DisplayMode = mode,
-            FillMode = fill,
-            CapStyle = cap,
-            BarGlow = glow,
-            ThresholdMarkersVisible = true,
-            OverflowMode = ChartOverflowMode.Wrap,
-            LegendVisible = true,
-            LegendValueMode = ChartLegendValueMode.Percent,
-            SelectionMode = ChartSelectionMode.Item,
-            SelectedIndex = 1
-        };
+        using var view = new TestClamRadialBarView();
+        view.AnimationDriver = new TestAnimationDriver();
+        view.ItemsSource = new List<ChartEntry> { new("Move", 120), new("Exercise", 58), new("Stand", 31, Maximum: 50) };
+        view.EntranceAnimation = ChartEntranceAnimation.None;
+        view.DisplayMode = mode;
+        view.FillMode = fill;
+        view.CapStyle = cap;
+        view.BarGlow = glow;
+        view.ThresholdMarkersVisible = true;
+        view.OverflowMode = ChartOverflowMode.Wrap;
+        view.LegendVisible = true;
+        view.LegendValueMode = ChartLegendValueMode.Percent;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.SelectedIndex = 1;
         view.Thresholds.Add(new ChartThreshold { Level = ChartThresholdLevel.Good });
         view.Thresholds.Add(new ChartThreshold { Value = 60, Level = ChartThresholdLevel.Warning });
         using var bitmap = view.Paint(400, 240);
@@ -292,13 +309,7 @@ public sealed class ClamRadialBarViewRenderingTests
         view.Render(canvas, 400, 240);
 
         // Act
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            for (var i = 0; i < 4; i++)
-            {
-                view.Render(canvas, 400, 240);
-            }
-        });
+        var allocated = MeasureFrames(view, canvas);
 
         // Assert
         Assert.Equal(0, allocated);
@@ -386,6 +397,17 @@ public sealed class ClamRadialBarViewRenderingTests
         }
 
         return count;
+    }
+
+    private static long MeasureFrames(TestClamRadialBarView view, SKCanvas canvas)
+    {
+        return ChartAllocation.Measure(() =>
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                view.Render(canvas, 400, 240);
+            }
+        });
     }
 
     private sealed class ColorComparer : IEqualityComparer<SKColor>

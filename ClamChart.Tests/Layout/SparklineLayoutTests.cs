@@ -47,10 +47,15 @@ public sealed class SparklineLayoutTests
     {
         // Act
         var layout = Layout([5, 5, 5]);
+        var zero = Layout([0, 0]);
+        var large = Layout([2e16, 2e16]);
 
         // Assert
-        Assert.Equal(4, layout.Scale.Minimum);
-        Assert.Equal(6, layout.Scale.Maximum);
+        Assert.Equal(4.5, layout.Scale.Minimum);
+        Assert.Equal(5.5, layout.Scale.Maximum);
+        Assert.Equal((-1d, 1d), (zero.Scale.Minimum, zero.Scale.Maximum));
+        Assert.Equal((1.8e16, 2.2e16), (large.Scale.Minimum, large.Scale.Maximum));
+        Assert.Equal(large.Plot.Y + (large.Plot.Height / 2), large.ToY(2e16, large.Scale), 6);
     }
 
     [Fact]
@@ -88,8 +93,8 @@ public sealed class SparklineLayoutTests
 
         // Assert
         Assert.Equal(100, above.Scale.Minimum);
-        Assert.Equal(101, above.Scale.Maximum);
-        Assert.Equal(-101, below.Scale.Minimum);
+        Assert.Equal(110, above.Scale.Maximum);
+        Assert.Equal(-110, below.Scale.Minimum);
         Assert.Equal(-100, below.Scale.Maximum);
     }
 

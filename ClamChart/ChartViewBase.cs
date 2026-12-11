@@ -16,7 +16,7 @@ using SkiaSharp.Views.Maui.Controls;
 public abstract partial class ChartViewBase : SKCanvasView, IDisposable
 {
     public static readonly BindableProperty DensityProperty = BindableProperty.Create(nameof(Density), typeof(ChartDensity), typeof(ChartViewBase), ChartDensity.Auto, propertyChanged: OnLayoutInputChanged);
-    public static readonly BindableProperty PaletteProperty = BindableProperty.Create(nameof(Palette), typeof(IReadOnlyList<Color>), typeof(ChartViewBase), ChartPalettes.DefaultLight, propertyChanged: OnStyleRenderChanged);
+    public static readonly BindableProperty PaletteProperty = BindableProperty.Create(nameof(Palette), typeof(IReadOnlyList<Color>), typeof(ChartViewBase), ChartPalettes.DefaultLight, validateValue: static (_, value) => ValidatePalette(value, nameof(Palette)), propertyChanged: OnStyleRenderChanged);
     public static readonly BindableProperty ContentPaddingProperty = BindableProperty.Create(nameof(ContentPadding), typeof(Thickness?), typeof(ChartViewBase), validateValue: static (_, value) => ValidatePadding(value, nameof(ContentPadding)), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty CultureProperty = BindableProperty.Create(nameof(Culture), typeof(CultureInfo), typeof(ChartViewBase), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty EmptyTextProperty = BindableProperty.Create(nameof(EmptyText), typeof(string), typeof(ChartViewBase), propertyChanged: OnRenderInputChanged);
@@ -488,6 +488,9 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
 
     internal static bool ValidatePadding(object? value, string name) =>
         ((value is not Thickness padding) || (IsNonNegative(padding.Left) && IsNonNegative(padding.Top) && IsNonNegative(padding.Right) && IsNonNegative(padding.Bottom))) ? true : throw new ArgumentOutOfRangeException(name, value, "Each side must be a finite value of zero or more.");
+
+    private static bool ValidatePalette(object? value, string name) =>
+        value is not null ? true : throw new ArgumentNullException(name);
 
     private static bool IsNonNegative(double value) => Double.IsFinite(value) && (value >= 0);
 }

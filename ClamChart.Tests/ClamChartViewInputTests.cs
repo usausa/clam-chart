@@ -530,6 +530,26 @@ public sealed class ClamChartViewInputTests
     }
 
     [Fact]
+    public void PercentStacksDoNotTakeTheAxisFormatForTheirValues()
+    {
+        // Arrange
+        using var view = Chart(
+            new AreaSeries { Title = "A", StackGroup = "S", ItemsSource = new List<double> { 30, 30 } },
+            new AreaSeries { Title = "B", StackGroup = "S", ItemsSource = new List<double> { 10, 10 } });
+        view.StackMode = ChartStackMode.Percent;
+        view.YAxis = new NumericAxis { LabelFormat = "{0}%" };
+        view.DataLabelsMode = ChartDataLabelsMode.Last;
+        using var bitmap = view.Paint(360, 240);
+
+        // Act
+        var text = view.GetTrackingText(0, 0);
+
+        // Assert
+        Assert.Equal("A 30", text);
+        Assert.Equal("75%", view.ChartLayout.DataLabels[0].Text);
+    }
+
+    [Fact]
     public void LargeBubblesAreHitAnywhereInsideAndShowTheirSize()
     {
         // Arrange
@@ -619,12 +639,7 @@ public sealed class ClamChartViewInputTests
         Move(view, x, 2);
 
         // Act
-        var time = 100d;
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            Move(view, x, time);
-            time += 20;
-        });
+        var allocated = MeasureMoves(view, x);
 
         // Assert
         Assert.True(view.IsTracking);
@@ -878,12 +893,7 @@ public sealed class ClamChartViewInputTests
         Move(view, x, 2);
 
         // Act
-        var time = 100d;
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            Move(view, x, time);
-            time += 20;
-        });
+        var allocated = MeasureMoves(view, x);
 
         // Assert
         Assert.True(view.IsTracking);
@@ -939,6 +949,16 @@ public sealed class ClamChartViewInputTests
         {
             view.HandleTouch(1, SKTouchAction.Moved, new Point(x + ((i % 5) - 2), 100 + (i % 3)), time + i);
         }
+    }
+
+    private static long MeasureMoves(TestClamChartView view, double x)
+    {
+        var time = 100d;
+        return ChartAllocation.Measure(() =>
+        {
+            Move(view, x, time);
+            time += 20;
+        });
     }
 
     private static long MeasureFrame(TestClamChartView view, SKCanvas canvas)

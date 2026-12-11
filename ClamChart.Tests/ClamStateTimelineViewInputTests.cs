@@ -46,6 +46,27 @@ public sealed class ClamStateTimelineViewInputTests
     }
 
     [Fact]
+    public void TappingAShortStateReportsItsExactStart()
+    {
+        // Arrange
+        var start = Origin.AddHours(9).AddMilliseconds(250);
+        using var view = Servers();
+        view.Minimum = Origin.AddHours(9);
+        view.Maximum = Origin.AddHours(9).AddSeconds(1);
+        view.ItemsSource = new List<TestStateItem> { new("web", start, "Running") };
+        ChartItemEventArgs? args = null;
+        view.ItemTapped += (_, e) => args = e;
+        using var bitmap = view.Paint(300, 200);
+
+        // Act
+        Tap(view, Point(view, 0, 9 + (0.5 / 3600)));
+
+        // Assert
+        Assert.NotNull(args);
+        Assert.Equal(start, args.X);
+    }
+
+    [Fact]
     public void TappingAnEmptyPlaceReportsTheChart()
     {
         // Arrange
@@ -119,17 +140,7 @@ public sealed class ClamStateTimelineViewInputTests
         Render(view, surface.Canvas);
 
         // Act
-        var time = 20;
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            for (var i = 0; i < 10; i++)
-            {
-                view.HandleTouch(1, SKTouchAction.Moved, new Point(point.X + i, point.Y + (i % 3)), time + i);
-                Render(view, surface.Canvas);
-            }
-
-            time += 10;
-        });
+        var allocated = MeasureMoves(view, surface.Canvas, point);
 
         // Assert
         Assert.Equal(0, allocated);
@@ -172,5 +183,20 @@ public sealed class ClamStateTimelineViewInputTests
         canvas.Scale(2);
         view.Render(canvas, 300, 200);
         canvas.Restore();
+    }
+
+    private static long MeasureMoves(TestClamStateTimelineView view, SKCanvas canvas, Point point)
+    {
+        var time = 20;
+        return ChartAllocation.Measure(() =>
+        {
+            for (var i = 0; i < 10; i++)
+            {
+                view.HandleTouch(1, SKTouchAction.Moved, new Point(point.X + i, point.Y + (i % 3)), time + i);
+                Render(view, canvas);
+            }
+
+            time += 10;
+        });
     }
 }

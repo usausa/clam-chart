@@ -43,18 +43,27 @@ public sealed class ClamHeatmapViewTests
     }
 
     [Fact]
+    public void NullColorScaleIsRejected()
+    {
+        // Arrange
+        using var view = new ClamHeatmapView();
+
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() => view.ColorScale = null!);
+        Assert.Same(ChartPalettes.OrangesLight, view.ColorScale);
+    }
+
+    [Fact]
     public void SummaryNamesTheHighestAndLowestCells()
     {
         // Arrange
-        using var view = new TestClamHeatmapView
-        {
-            Culture = CultureInfo.InvariantCulture,
-            ValueAccessors = TestHeatItem.Accessors,
-            RowKey = "day",
-            ColumnKey = "slot",
-            ValueKey = "value",
-            ItemsSource = new List<TestHeatItem> { new("Mon", "9", 0, 3), new("Mon", "10", 0, 8), new("Tue", "9", 0, 1) }
-        };
+        using var view = new TestClamHeatmapView();
+        view.Culture = CultureInfo.InvariantCulture;
+        view.ValueAccessors = TestHeatItem.Accessors;
+        view.RowKey = "day";
+        view.ColumnKey = "slot";
+        view.ValueKey = "value";
+        view.ItemsSource = new List<TestHeatItem> { new("Mon", "9", 0, 3), new("Mon", "10", 0, 8), new("Tue", "9", 0, 1) };
 
         // Act
         using var bitmap = view.Paint(300, 200);
@@ -68,7 +77,9 @@ public sealed class ClamHeatmapViewTests
     {
         // Arrange
         using var capture = new TraceCapture();
-        using var view = new TestClamHeatmapView { LayoutMode = ChartHeatmapLayoutMode.Calendar, ItemsSource = new List<ChartEntry> { new("A", 1), new("B", 2) } };
+        using var view = new TestClamHeatmapView();
+        view.LayoutMode = ChartHeatmapLayoutMode.Calendar;
+        view.ItemsSource = new List<ChartEntry> { new("A", 1), new("B", 2) };
         var message = "The calendar heatmap needs dates";
         var before = capture.Count(message);
 
@@ -87,7 +98,10 @@ public sealed class ClamHeatmapViewTests
     {
         // Arrange
         using var capture = new TraceCapture();
-        using var view = new TestClamHeatmapView { Minimum = 10, Maximum = 5, ItemsSource = new List<ChartEntry> { new("A", 1), new("B", 2) } };
+        using var view = new TestClamHeatmapView();
+        view.Minimum = 10;
+        view.Maximum = 5;
+        view.ItemsSource = new List<ChartEntry> { new("A", 1), new("B", 2) };
         var message = "The heatmap Maximum is not greater than Minimum";
         var before = capture.Count(message);
 
@@ -106,7 +120,8 @@ public sealed class ClamHeatmapViewTests
     {
         // Arrange
         var items = new ObservableCollection<ChartEntry>([new("A", 1), new("B", 2)]);
-        using var view = new TestClamHeatmapView { ItemsSource = items };
+        using var view = new TestClamHeatmapView();
+        view.ItemsSource = items;
         view.OnAttached();
         using var first = view.Paint(300, 200);
 

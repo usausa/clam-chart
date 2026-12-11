@@ -170,8 +170,13 @@ internal static class TickGenerator
 
     private static void AddFixed(long start, long end, long step, long offset, List<double> ticks)
     {
-        var quotient = Math.DivRem(start - offset, step, out var remainder);
-        var tick = offset + ((remainder > 0 ? quotient + 1 : quotient) * step);
+        var tick = GetFirstFixed(start, step, offset);
+        if ((tick <= end) && (((end - tick) / step) >= MaxTickCount))
+        {
+            step *= ((end - tick) / step / MaxTickCount) + 1;
+            tick = GetFirstFixed(start, step, offset);
+        }
+
         while ((tick <= end) && (ticks.Count < MaxTickCount))
         {
             ticks.Add(tick);
@@ -188,6 +193,8 @@ internal static class TickGenerator
             month++;
         }
 
+        var last = new DateTime(end);
+        count = Widen(month, ((long)last.Year * 12) + last.Month - 1, count);
         month = CeilingToMultiple(month, count);
         while (((month / 12) <= MaxYear) && (ticks.Count < MaxTickCount))
         {
@@ -211,6 +218,7 @@ internal static class TickGenerator
             year++;
         }
 
+        count = Widen(year, new DateTime(end).Year, count);
         year = CeilingToMultiple(year, count);
         while ((year <= MaxYear) && (ticks.Count < MaxTickCount))
         {
@@ -223,6 +231,18 @@ internal static class TickGenerator
             ticks.Add(tick);
             year += count;
         }
+    }
+
+    private static long GetFirstFixed(long start, long step, long offset)
+    {
+        var quotient = Math.DivRem(start - offset, step, out var remainder);
+        return offset + ((remainder > 0 ? quotient + 1 : quotient) * step);
+    }
+
+    private static int Widen(long first, long last, int count)
+    {
+        var steps = (last - CeilingToMultiple(first, count)) / count;
+        return steps >= MaxTickCount ? count * (int)((steps / MaxTickCount) + 1) : count;
     }
 
     private static long CeilingToMultiple(long value, int multiple) => ((value + multiple - 1) / multiple) * multiple;

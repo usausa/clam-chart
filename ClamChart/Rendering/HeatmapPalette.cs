@@ -8,6 +8,12 @@ internal static class HeatmapPalette
 
     public static void Build(IReadOnlyList<Color> stops, SKColor[] destination)
     {
+        if (stops.Count < 2)
+        {
+            Array.Fill(destination, stops.Count == 1 ? GetColor([stops[0], stops[0]], 0) : SKColor.Empty);
+            return;
+        }
+
         var last = destination.Length - 1;
         for (var i = 0; i <= last; i++)
         {

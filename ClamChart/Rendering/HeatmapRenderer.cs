@@ -14,6 +14,7 @@ internal sealed class HeatmapRenderer : IDisposable
     private readonly ChartTextPainter text;
     private readonly SKColor[] palette = new SKColor[HeatmapPalette.Steps];
     private readonly List<SKColor> tooltipColors = [];
+    private readonly List<Color> paletteColors = [];
     private IReadOnlyList<Color>? paletteSource;
 
     public IChartTextMeasurer Measurer => text;
@@ -33,9 +34,11 @@ internal sealed class HeatmapRenderer : IDisposable
 
     public void Render(SKCanvas canvas, HeatmapLayout layout, HeatmapInterpolator display, IReadOnlyList<Color> colors, HeatmapInteraction interaction, ChartStyle style, float width, float height)
     {
-        if (!ReferenceEquals(colors, paletteSource))
+        if (!ReferenceEquals(colors, paletteSource) || !HasSameColors(colors))
         {
             paletteSource = colors;
+            paletteColors.Clear();
+            paletteColors.AddRange(colors);
             HeatmapPalette.Build(colors, palette);
         }
 
@@ -63,6 +66,24 @@ internal sealed class HeatmapRenderer : IDisposable
         var right = Math.Max(left + pixel, Snap(grid.X + ((column + 1) * layout.CellWidth), scale) - gap);
         var bottom = Math.Max(top + pixel, Snap(grid.Y + ((row + 1) * layout.CellHeight), scale) - gap);
         return new SKRect(left, top, right, bottom);
+    }
+
+    private bool HasSameColors(IReadOnlyList<Color> colors)
+    {
+        if (colors.Count != paletteColors.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < colors.Count; i++)
+        {
+            if (!Equals(colors[i], paletteColors[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private SKColor GetColor(HeatmapInterpolator display, int cell, ChartStyle style)

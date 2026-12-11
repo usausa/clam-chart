@@ -7,7 +7,7 @@ using ClamChart.Data;
 
 public partial class ClamChartView
 {
-    public static readonly BindableProperty SeriesProperty = BindableProperty.Create(nameof(Series), typeof(IList<ChartSeries>), typeof(ClamChartView), defaultValueCreator: static _ => new ObservableCollection<ChartSeries>(), validateValue: static (_, value) => ValidateSeries(value, nameof(Series)), propertyChanged: OnSeriesChanged);
+    public static readonly BindableProperty SeriesProperty = BindableProperty.Create(nameof(Series), typeof(IList<ChartSeries>), typeof(ClamChartView), defaultValueCreator: static _ => new ObservableCollection<ChartSeries>(), validateValue: static (bindable, value) => ((ClamChartView)bindable).ValidateSeries(value, nameof(Series)), propertyChanged: OnSeriesChanged);
 
     private readonly List<ChartSeries> attached = [];
     private readonly List<ChartSeries> ordered = [];
@@ -21,25 +21,32 @@ public partial class ClamChartView
     }
 #pragma warning restore CA2227
 
-    private static bool ValidateSeries(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
-
     private static void OnSeriesChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ClamChartView)bindable).ObserveSeries((IList<ChartSeries>)newValue);
 
     private void ObserveSeries(IEnumerable<ChartSeries> list)
     {
-        if (observedSeries is not null)
+        if (released)
         {
-            observedSeries.CollectionChanged -= OnSeriesCollectionChanged;
+            return;
         }
 
+        StopObservingSeries();
+        SyncSeries();
         observedSeries = list as INotifyCollectionChanged;
         if (observedSeries is not null)
         {
             observedSeries.CollectionChanged += OnSeriesCollectionChanged;
         }
+    }
 
-        SyncSeries();
+    private void StopObservingSeries()
+    {
+        if (observedSeries is not null)
+        {
+            observedSeries.CollectionChanged -= OnSeriesCollectionChanged;
+            observedSeries = null;
+        }
     }
 
     private void OnSeriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => SyncSeries();
@@ -57,6 +64,14 @@ public partial class ClamChartView
             if (!ordered.Contains(series))
             {
                 ordered.Add(series);
+            }
+        }
+
+        foreach (var series in ordered)
+        {
+            if (!attached.Contains(series))
+            {
+                CheckOwner(series);
             }
         }
 
@@ -80,7 +95,22 @@ public partial class ClamChartView
         attached.AddRange(ordered);
     }
 
-    private void Attach(ChartSeries series)
+    private bool ValidateSeries(object? value, string name)
+    {
+        if (value is not IList<ChartSeries> list)
+        {
+            throw new ArgumentNullException(name);
+        }
+
+        foreach (var series in list)
+        {
+            CheckOwner(series);
+        }
+
+        return true;
+    }
+
+    private void CheckOwner(ChartSeries series)
     {
         if (series is RadarSeries)
         {
@@ -91,7 +121,10 @@ public partial class ClamChartView
         {
             throw new InvalidOperationException("The series is already used by another chart.");
         }
+    }
 
+    private void Attach(ChartSeries series)
+    {
         series.Owner = this;
         AddLogicalChild(series);
         if (Handler is not null)
@@ -107,5 +140,16 @@ public partial class ClamChartView
         series.OtherColorReported = false;
         RemoveLogicalChild(series);
         series.ReplaceSnapshot(DataSnapshot.Empty);
+    }
+
+    private void ReleaseSeries()
+    {
+        StopObservingSeries();
+        foreach (var series in attached)
+        {
+            Detach(series);
+        }
+
+        attached.Clear();
     }
 }

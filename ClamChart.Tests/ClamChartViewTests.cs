@@ -177,6 +177,53 @@ public sealed class ClamChartViewTests
     }
 
     [Fact]
+    public void DisposeLetsAnotherChartTakeTheSeriesAndTheAnnotations()
+    {
+        // Arrange
+        var series = new ObservableCollection<ChartSeries> { new LineSeries() };
+        var annotations = new ObservableCollection<ChartAnnotation> { new ChartReferenceLine() };
+        var first = new TestClamChartView { Series = series, Annotations = annotations };
+        using var second = new TestClamChartView();
+
+        // Act
+        first.Dispose();
+        first.Series = [.. series];
+        first.Annotations = [.. annotations];
+        second.Series = series;
+        second.Annotations = annotations;
+        series.Add(new LineSeries());
+        annotations.Add(new ChartReferenceBand());
+
+        // Assert
+        Assert.All(series, x => Assert.Same(second, x.Parent));
+        Assert.All(annotations, x => Assert.Same(second, x.Parent));
+    }
+
+    [Fact]
+    public void AListWithItemsOfAnotherChartIsRejectedAndNotWatched()
+    {
+        // Arrange
+        using var first = new TestClamChartView();
+        using var second = new TestClamChartView();
+        var line = new LineSeries();
+        var reference = new ChartReferenceLine();
+        first.Series.Add(line);
+        first.Annotations.Add(reference);
+        var series = new ObservableCollection<ChartSeries> { new LineSeries(), line };
+        var annotations = new ObservableCollection<ChartAnnotation> { new ChartReferenceBand(), reference };
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(() => second.Series = series);
+        Assert.Throws<InvalidOperationException>(() => second.Annotations = annotations);
+        series.Add(new LineSeries());
+        annotations.Add(new ChartReferenceBand());
+        Assert.NotSame(series, second.Series);
+        Assert.NotSame(annotations, second.Annotations);
+        Assert.Null(series[0].Parent);
+        Assert.Null(annotations[0].Parent);
+    }
+
+    [Fact]
     public void AnnotationValuesAreFiniteOrNaN()
     {
         // Arrange
@@ -243,6 +290,18 @@ public sealed class ClamChartViewTests
         Assert.Empty(before);
         Assert.Empty(view.ChartLayout.GetThresholds(ChartAxisTarget.Primary));
         Assert.Same(threshold, Assert.Single(view.ChartLayout.GetThresholds(ChartAxisTarget.Secondary)));
+    }
+
+    [Fact]
+    public void ThresholdValueRejectsNaN()
+    {
+        // Arrange
+        var threshold = new ChartThreshold { Value = 80 };
+
+        // Act & Assert
+        Assert.Throws<ArgumentOutOfRangeException>(() => threshold.Value = Double.NaN);
+        threshold.Value = Double.PositiveInfinity;
+        Assert.Equal(Double.PositiveInfinity, threshold.Value);
     }
 
     [Fact]
@@ -436,6 +495,23 @@ public sealed class ClamChartViewTests
 
         // Assert
         Assert.Equal(3, view.RenderedPointCount);
+    }
+
+    [Fact]
+    public void HiddenSeriesKeepNeitherZeroNorTheSecondaryAxis()
+    {
+        // Arrange
+        using var view = Chart(
+            new LineSeries { ItemsSource = new List<double> { 950, 1000 } },
+            new BarSeries { ItemsSource = new List<double> { 950, 1000 }, IsVisible = false },
+            new LineSeries { ItemsSource = new List<double> { 1, 2 }, YAxis = ChartAxisTarget.Secondary, IsVisible = false });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(view.ChartLayout.YAxis.Scale.Minimum > 0);
+        Assert.False(view.ChartLayout.HasSecondaryAxis);
     }
 
     [Fact]

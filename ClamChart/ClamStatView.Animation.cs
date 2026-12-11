@@ -26,7 +26,7 @@ public partial class ClamStatView
         trend.RequestEntrance();
         EnsureLayout();
         var started = TryStartEntrance();
-        if (trend.TryStartEntrance(ResolveTrendEntrance(), ResolveAnimationLength(AnimationDuration)) || started)
+        if (trend.TryStartEntrance(ResolveTrendEntrance(), ResolveEntranceLength(AnimationDuration)) || started)
         {
             InvalidateCanvas();
         }
@@ -75,12 +75,12 @@ public partial class ClamStatView
     private bool TryStartEntrance()
     {
         var value = Value;
-        if ((entranceShown && !entranceRequested) || !Double.IsFinite(value))
+        if (IsSnapshot || (entranceShown && !entranceRequested) || !Double.IsFinite(value))
         {
             return false;
         }
 
-        var length = ResolveAnimationLength(AnimationDuration);
+        var length = ResolveEntranceLength(AnimationDuration);
         if ((EntranceAnimation == ChartEntranceAnimation.None) || (length < 1))
         {
             entranceShown = true;

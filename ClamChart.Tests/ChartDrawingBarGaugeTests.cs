@@ -128,6 +128,21 @@ public sealed class ChartDrawingBarGaugeTests
         }
     }
 
+    [Fact]
+    public void StepsWithNaNAreIgnored()
+    {
+        // Arrange
+        var options = new BarGaugeDrawOptions { FillMode = ChartFillMode.Gradient, TrackVisible = false, Thresholds = [new(Double.NegativeInfinity, new SKColor(0, 255, 0)), new(80, new SKColor(255, 0, 0)), new(Double.NaN, new SKColor(255, 255, 0)), new(50, new SKColor(0, 0, 255))] };
+
+        // Act
+        using var bitmap = Draw(100, 20, canvas => ChartDrawing.DrawBarGauge(canvas, new SKRect(0, 0, 100, 20), [60], options));
+
+        // Assert
+        var end = bitmap.GetPixel(114, 20);
+        Assert.True(end.Blue > end.Green);
+        Assert.Equal(0, end.Red);
+    }
+
     private static TestClamBarGaugeView Gauge(params ChartEntry[] entries)
     {
         var view = new TestClamBarGaugeView
@@ -160,7 +175,7 @@ public sealed class ChartDrawingBarGaugeTests
 
     private static void AssertSameAsView(TestClamBarGaugeView view, double width, double height, double[] values, double[]? targets, BarGaugeDrawOptions options)
     {
-        using var expected = view.Paint(width, height, Scale);
+        using var expected = view.Paint(width, height);
         using var actual = Draw(width, height, canvas => ChartDrawing.DrawBarGauge(canvas, new SKRect(0, 0, (float)width, (float)height), values, targets, options));
         Assert.Equal(0, CountDifferences(expected, actual));
     }

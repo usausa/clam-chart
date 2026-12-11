@@ -898,7 +898,7 @@ internal sealed partial class CartesianRenderer : IDisposable
 
             var alpha = opacity * selection.SeriesAlpha(s);
             var geometry = display.GetGeometry(layout, s);
-            var values = geometry.Value;
+            var values = geometry.IsStacked ? geometry.End : geometry.Value;
             var count = Project(layout, display, geometry, layout.GetValueAxis(line.YAxis), display.GetEntrance(line.Kind));
             var sparse = (line.ShowMarkers == ChartVisibilityMode.Auto) && IsSparse(layout, geometry, line.Thickness);
             var live = line.LiveIndicatorVisible ? FindLivePoint(plot, geometry, horizontal) : -1;
@@ -1041,7 +1041,7 @@ internal sealed partial class CartesianRenderer : IDisposable
     private void DrawLiveRings(SKCanvas canvas, CartesianLayout layout, SeriesGeometry geometry, LineSeries line, int index, float radius, float knockout, SKColor seriesColor, double alpha, ChartStyle style, CartesianRenderState state, float width, float height)
     {
         var point = LinePathBuilder.ToPoint(along[index], across[index], layout.Orientation == ChartOrientation.Horizontal);
-        var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, geometry.Value[index], seriesColor), alpha);
+        var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, GetColorValue(line, geometry, index), seriesColor), alpha);
         LiveIndicator.DrawRings(canvas, paints, ClampMarker(point, GetMarkerExtent(line.MarkerShape, radius + knockout), width, height), radius, color, state.LivePhase);
     }
 
@@ -1119,7 +1119,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             if (radius > 0)
             {
                 var point = LinePathBuilder.ToPoint((float)layout.XAxis.ToDisplayPixel(geometry.X[index]), (float)layout.GetValueAxis(line.YAxis).ToDisplayPixel(geometry.End[index]), horizontal);
-                DrawMarkerInPlot(canvas, plot, point, radius, knockout, line.MarkerShape, GetPointColor(layout, state, style, line.YAxis, geometry.Value[index], colors[s]), width, height);
+                DrawMarkerInPlot(canvas, plot, point, radius, knockout, line.MarkerShape, GetPointColor(layout, state, style, line.YAxis, GetColorValue(line, geometry, index), colors[s]), width, height);
             }
         }
     }

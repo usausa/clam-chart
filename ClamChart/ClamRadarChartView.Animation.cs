@@ -96,12 +96,12 @@ public partial class ClamRadarChartView
 
     private bool TryStartEntrance()
     {
-        if ((entranceShown && !entranceRequested) || !HasVisibleData())
+        if (IsSnapshot || (entranceShown && !entranceRequested) || !HasData(true))
         {
             return false;
         }
 
-        var length = ResolveAnimationLength(AnimationDuration);
+        var length = ResolveEntranceLength(AnimationDuration);
         if ((EntranceAnimation == ChartEntranceAnimation.None) || (length < 1))
         {
             entranceShown = true;

@@ -17,7 +17,7 @@ public partial class ClamSparklineView
     {
         core.RequestEntrance();
         EnsureLayout();
-        if (core.TryStartEntrance(ResolveEntrance(), ResolveAnimationLength(AnimationDuration)))
+        if (core.TryStartEntrance(ResolveEntrance(), ResolveEntranceLength(AnimationDuration)))
         {
             InvalidateCanvas();
         }

@@ -188,13 +188,55 @@ public sealed class ClamRadarChartViewRenderingTests
     public void EmptyChartShowsTheEmptyText()
     {
         // Arrange
-        using var view = new TestClamRadarChartView { EmptyText = "No data" };
+        using var view = new TestClamRadarChartView();
+        view.EmptyText = "No data";
 
         // Act
         using var bitmap = view.Paint(300, 300);
 
         // Assert
         Assert.True(GetMaxAlpha(bitmap, 150, 150, 20) > 0);
+    }
+
+    [Fact]
+    public void HiddenDataKeepsTheLegendAndTheGridUnderTheEmptyText()
+    {
+        // Arrange
+        var hidden = Series("Second", 5, 5, 5, 5);
+        var plainHidden = Series("Second", 5, 5, 5, 5);
+        hidden.IsVisible = false;
+        plainHidden.IsVisible = false;
+        using var view = Chart(new RadarSeries { Title = "First" }, hidden);
+        using var plain = Chart(new RadarSeries { Title = "First" }, plainHidden);
+        view.LegendVisible = true;
+        view.EmptyText = "No data";
+        plain.LegendVisible = true;
+
+        // Act
+        using var bitmap = view.Paint(300, 300);
+        using var withoutText = plain.Paint(300, 300);
+
+        // Assert
+        var marker = view.ChartLayout.Legend.Items[1].Marker;
+        Assert.True(GetMaxAlpha(bitmap, marker.CenterX, marker.CenterY) > 0);
+        Assert.True(CountVisiblePixels(bitmap) > CountVisiblePixels(withoutText));
+    }
+
+    [Fact]
+    public void SeriesOfOnlyMissingValuesShowOnlyTheEmptyText()
+    {
+        // Arrange
+        using var view = Chart(Series("First", Double.NaN, Double.NaN, Double.NaN));
+        using var empty = new TestClamRadarChartView();
+        view.EmptyText = "No data";
+        empty.EmptyText = "No data";
+
+        // Act
+        using var bitmap = view.Paint(300, 300);
+        using var expected = empty.Paint(300, 300);
+
+        // Assert
+        Assert.Equal(CountVisiblePixels(expected), CountVisiblePixels(bitmap));
     }
 
     [Fact]
@@ -257,6 +299,23 @@ public sealed class ClamRadarChartViewRenderingTests
         }
 
         return alpha;
+    }
+
+    private static int CountVisiblePixels(SKBitmap bitmap)
+    {
+        var count = 0;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetPixel(x, y).Alpha > 0)
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
     }
 
     private static long MeasureFrame(TestClamRadarChartView view, SKCanvas canvas)

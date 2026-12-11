@@ -170,12 +170,12 @@ public partial class ClamPieChartView
 
     private bool TryStartEntrance()
     {
-        if ((entranceShown && !entranceRequested) || (ChartLayout.Slices.Count == 0))
+        if (IsSnapshot || (entranceShown && !entranceRequested) || (ChartLayout.Slices.Count == 0))
         {
             return false;
         }
 
-        var length = ResolveAnimationLength(AnimationDuration);
+        var length = ResolveEntranceLength(AnimationDuration);
         if ((EntranceAnimation == ChartEntranceAnimation.None) || (length < 1))
         {
             entranceShown = true;

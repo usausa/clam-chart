@@ -46,6 +46,7 @@ internal sealed class HeatmapLayout
     private int nullRow = -1;
     private int nullColumn = -1;
     private int firstDay;
+    private int scaleCount;
     private DayOfWeek firstDayOfWeek;
     private ChartXKind columnKind;
 
@@ -206,14 +207,16 @@ internal sealed class HeatmapLayout
         }
 
         ResolveRange(options);
-        PlaceScale(options, style, measurer);
-        if (Mode == ChartHeatmapLayoutMode.Calendar)
+        scaleCount = 0;
+        var size = style.AxisLabelFontSize;
+        PlaceScale(options, Math.Max(measurer.Measure(FormatValue(Minimum), size, Double.PositiveInfinity), measurer.Measure(FormatValue(Maximum), size, Double.PositiveInfinity)));
+        PlaceGrid(options, style, culture, measurer);
+        if (ShowsScale && IsScaleVertical && (CellCount > 0) && ((Maximum - Minimum) > 0))
         {
-            PlaceCalendar(options, style, culture, measurer);
-        }
-        else
-        {
-            PlaceMatrix(options, style, measurer);
+            scaleCount = ChooseScaleCount(Math.Max(0, GridBounds.Height - Gap), size, measurer);
+            CreateScaleTexts(scaleCount);
+            PlaceScale(options, MeasureScaleTexts(size, measurer));
+            PlaceGrid(options, style, culture, measurer);
         }
 
         PlaceScaleLabels(style, measurer);
@@ -461,9 +464,20 @@ internal sealed class HeatmapLayout
         var (fixedMinimum, fixedMaximum) = AxisRangeResolver.GetFixedBounds(new AxisRangeOptions { Minimum = options.Minimum, Maximum = options.Maximum });
         Minimum = fixedMinimum ?? (HasValues ? minimum : 0);
         Maximum = fixedMaximum ?? (HasValues ? maximum : 1);
+        if ((Maximum <= Minimum) && ((fixedMinimum is null) != (fixedMaximum is null)))
+        {
+            if (fixedMaximum is null)
+            {
+                Maximum = Minimum + AxisRangeResolver.GetPadding(Minimum);
+            }
+            else
+            {
+                Minimum = Maximum - AxisRangeResolver.GetPadding(Maximum);
+            }
+        }
     }
 
-    private void PlaceScale(HeatmapLayoutOptions options, ChartStyle style, IChartTextMeasurer measurer)
+    private void PlaceScale(HeatmapLayoutOptions options, double labelWidth)
     {
         var area = Bounds;
         PlotBounds = area;
@@ -485,8 +499,7 @@ internal sealed class HeatmapLayout
             return;
         }
 
-        var size = style.AxisLabelFontSize;
-        var width = ScaleThickness + LabelGap + Math.Max(measurer.Measure(FormatValue(Minimum), size, Double.PositiveInfinity), measurer.Measure(FormatValue(Maximum), size, Double.PositiveInfinity));
+        var width = ScaleThickness + LabelGap + labelWidth;
         if (area.Width - width - LegendGap < width * 2)
         {
             ShowsScale = false;
@@ -496,6 +509,18 @@ internal sealed class HeatmapLayout
         var left = options.LegendPosition == ChartLegendPosition.Left;
         PlotBounds = new ChartRect(left ? area.X + width + LegendGap : area.X, area.Y, area.Width - width - LegendGap, area.Height);
         ScaleBounds = new ChartRect(left ? area.X : area.Right - width, area.Y, ScaleThickness, area.Height);
+    }
+
+    private void PlaceGrid(HeatmapLayoutOptions options, ChartStyle style, CultureInfo culture, IChartTextMeasurer measurer)
+    {
+        if (Mode == ChartHeatmapLayoutMode.Calendar)
+        {
+            PlaceCalendar(options, style, culture, measurer);
+        }
+        else
+        {
+            PlaceMatrix(options, style, measurer);
+        }
     }
 
     private void PlaceMatrix(HeatmapLayoutOptions options, ChartStyle style, IChartTextMeasurer measurer)
@@ -714,13 +739,7 @@ internal sealed class HeatmapLayout
         var count = 1;
         if (span > 0)
         {
-            var widest = Math.Max(measurer.Measure(FormatValue(Minimum), size, Double.PositiveInfinity), measurer.Measure(FormatValue(Maximum), size, Double.PositiveInfinity));
-            count = Math.Max(2, (int)Math.Floor(length / (IsScaleVertical ? LabelHeight + ScaleVerticalSpacing : widest + ScaleLabelSpacing)));
-            while ((count > 2) && !FitsScale(count, length, size, measurer))
-            {
-                count--;
-            }
-
+            count = scaleCount > 0 ? scaleCount : ChooseScaleCount(length, size, measurer);
             CreateScaleTexts(count);
         }
         else
@@ -754,16 +773,60 @@ internal sealed class HeatmapLayout
     private double GetScaleValue(int index, int count)
     {
         var value = Minimum + ((Maximum - Minimum) * index / (count - 1));
-        return Double.IsInteger(Minimum) && Double.IsInteger(Maximum) ? Math.Floor(value + 0.5) : value;
+        if (Double.IsInteger(Minimum) && Double.IsInteger(Maximum))
+        {
+            return Math.Floor(value + 0.5);
+        }
+
+        return (index > 0) && (index < count - 1) && (Math.Abs(value) <= ((Maximum / 2) - (Minimum / 2)) * NiceScale.Tolerance) ? 0 : value;
     }
 
     private void CreateScaleTexts(int count)
     {
         scaleTexts.Clear();
+        var exponent = ValueFormatting.IsDefault && NeedsScaleExponent(count);
+        var step = (Maximum - Minimum) / (count - 1);
         for (var i = 0; i < count; i++)
         {
-            scaleTexts.Add(FormatValue(GetScaleValue(i, count)));
+            var value = GetScaleValue(i, count);
+            scaleTexts.Add(ValueFormatting.IsDefault ? CompactNumberFormat.FormatScale(value, step, exponent, ValueFormatting.Culture) : ValueFormatting.Format(value));
         }
+    }
+
+    private bool NeedsScaleExponent(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            if (CompactNumberFormat.NeedsExponent(GetScaleValue(i, count)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private double MeasureScaleTexts(double size, IChartTextMeasurer measurer)
+    {
+        var widest = 0d;
+        foreach (var text in scaleTexts)
+        {
+            widest = Math.Max(widest, measurer.Measure(text, size, Double.PositiveInfinity));
+        }
+
+        return widest;
+    }
+
+    private int ChooseScaleCount(double length, double size, IChartTextMeasurer measurer)
+    {
+        var widest = Math.Max(measurer.Measure(FormatValue(Minimum), size, Double.PositiveInfinity), measurer.Measure(FormatValue(Maximum), size, Double.PositiveInfinity));
+        var count = Math.Max(2, (int)Math.Floor(length / (IsScaleVertical ? LabelHeight + ScaleVerticalSpacing : widest + ScaleLabelSpacing)));
+        while ((count > 2) && !FitsScale(count, length, size, measurer))
+        {
+            count--;
+        }
+
+        return count;
     }
 
     private bool FitsScale(int count, double length, double size, IChartTextMeasurer measurer)

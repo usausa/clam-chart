@@ -12,6 +12,8 @@ internal abstract class ChartAccessor
 
     public virtual double GetTime(object? item) => throw CreateKindException();
 
+    public virtual long GetTicks(object item) => throw CreateKindException();
+
     public virtual string? GetText(object? item) => throw CreateKindException();
 
     public virtual Color? GetColor(object? item) => throw CreateKindException();

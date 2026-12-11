@@ -766,13 +766,11 @@ internal sealed class PieLayout
             var captionHeight = text is null ? 0 : measurer.GetLineHeight(captionSize);
             var height = valueHeight + (text is null ? 0 : CaptionGap + captionHeight);
             var width = Math.Max(valueWidth, captionWidth);
-            var top = Math.Clamp(CenterY - (height / 2), PieBounds.Y, Math.Max(PieBounds.Y, PieBounds.Bottom - height));
-            var reach = Math.Max(Math.Abs(top - CenterY), Math.Abs(top + height - CenterY));
-            var extent = Math.Sqrt((width * width / 4) + (reach * reach));
+            var (x, top, extent) = CenterTextFit.Place(width, height, CenterX, CenterY, PieBounds);
             if (extent <= available)
             {
-                var valueBounds = new ChartRect(CenterX - (valueWidth / 2), top, valueWidth, valueHeight);
-                var captionBounds = text is null ? default : new ChartRect(CenterX - (captionWidth / 2), top + valueHeight + CaptionGap, captionWidth, captionHeight);
+                var valueBounds = new ChartRect(x - (valueWidth / 2), top, valueWidth, valueHeight);
+                var captionBounds = text is null ? default : new ChartRect(x - (captionWidth / 2), top + valueHeight + CaptionGap, captionWidth, captionHeight);
                 return new PieCenterText(value, text, valueSize, captionSize, valueBounds, captionBounds, number);
             }
 

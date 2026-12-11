@@ -35,6 +35,15 @@ public sealed class TickGeneratorTests
         Assert.Equal([20d, 40, 60, 80], Numeric(new AxisScale(3, 97, 20)));
     }
 
+    [Theory]
+    [InlineData(3.2, 31, 25)]
+    [InlineData(0.6, 0.9, 0.75)]
+    public void NumericTicksOfAnUnexpandedRangeWithOneDivisionAreNotEmpty(double minimum, double maximum, double tick)
+    {
+        // Act & Assert
+        Assert.Equal([tick], Numeric(NiceScale.Create(minimum, maximum, 1, false, false)));
+    }
+
     [Fact]
     public void NumericTicksHaveNoRoundingNoise()
     {
@@ -120,6 +129,22 @@ public sealed class TickGeneratorTests
         Assert.Equal(33.333333333, ticks[1], 9);
         Assert.Equal(66.666666667, ticks[2], 9);
         Assert.Equal(100, ticks[3]);
+    }
+
+    [Fact]
+    public void AlignedTicksOfFixedBoundsAcrossZeroMeetZeroExactly()
+    {
+        // Arrange
+        var primary = new AxisScale(0, 90, 10);
+        var secondary = AxisRangeResolver.ResolveAligned(-1, 2, new AxisRangeOptions { Minimum = -1, Maximum = 2 }, primary);
+
+        // Act
+        var ticks = Aligned(primary, secondary);
+
+        // Assert
+        Assert.Equal(10, ticks.Count);
+        Assert.Equal(0, ticks[3]);
+        Assert.DoesNotContain(ticks, CompactNumberFormat.NeedsExponent);
     }
 
     [Fact]
@@ -333,13 +358,27 @@ public sealed class TickGeneratorTests
     }
 
     [Fact]
-    public void TimeTicksAreLimited()
+    public void TimeTicksBeyondTheLimitWidenTheInterval()
     {
+        // Arrange
+        var start = new DateTime(2026, 1, 1);
+        var minutes = new List<double>();
+        var months = new List<double>();
+        var years = new List<double>();
+
         // Act
-        var ticks = Time(new DateTime(2026, 10, 19), new DateTime(2026, 10, 20), new TimeInterval(ChartDateTimeIntervalType.Seconds, 1));
+        TickGenerator.Time(start.Ticks, start.AddDays(1).Ticks, new TimeInterval(ChartDateTimeIntervalType.Minutes, 1), DayOfWeek.Monday, minutes);
+        TickGenerator.Time(new DateTime(1000, 1, 1).Ticks, new DateTime(2000, 1, 1).Ticks, new TimeInterval(ChartDateTimeIntervalType.Months, 1), DayOfWeek.Monday, months);
+        TickGenerator.Time(new DateTime(1, 1, 1).Ticks, DateTime.MaxValue.Ticks, new TimeInterval(ChartDateTimeIntervalType.Years, 1), DayOfWeek.Monday, years);
 
         // Assert
-        Assert.Equal(TickGenerator.MaxTickCount, ticks.Length);
+        Assert.Equal(721, minutes.Count);
+        Assert.Equal(TimeSpan.TicksPerMinute * 2, minutes[1] - minutes[0]);
+        Assert.Equal(start.AddDays(1).Ticks, minutes[^1]);
+        Assert.InRange(months.Count, 900, TickGenerator.MaxTickCount);
+        Assert.True(months[^1] >= new DateTime(1998, 12, 1).Ticks);
+        Assert.Equal(999, years.Count);
+        Assert.Equal(new DateTime(9990, 1, 1).Ticks, years[^1]);
     }
 
     [Fact]

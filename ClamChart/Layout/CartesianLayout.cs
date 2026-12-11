@@ -44,6 +44,7 @@ internal sealed class CartesianLayout : IDisposable
     private readonly List<LegendEntry> sortedEntries = [];
     private readonly List<string> sortedValues = [];
     private readonly List<double> slotWidths = [];
+    private readonly List<double> sortedX = [];
     private readonly List<(int Last, int Minimum, int Maximum)> labelPoints = [];
     private readonly List<DataLabel> dataLabels = [];
     private readonly List<CartesianAnnotation> annotations = [];
@@ -290,17 +291,15 @@ internal sealed class CartesianLayout : IDisposable
         return CartesianSeries.DefaultBarWidthRatio;
     }
 
-    private static (int Last, int Minimum, int Maximum) FindLabelPoints(SeriesGeometry geometry)
+    private static (int Last, int Minimum, int Maximum) FindLabelPoints(SeriesGeometry geometry, (double Low, double High) range)
     {
         var last = -1;
         var minimum = -1;
         var maximum = -1;
-        var x = geometry.X;
-        var end = geometry.End;
         var values = geometry.Value;
         for (var i = 0; i < geometry.Count; i++)
         {
-            if (!Double.IsFinite(x[i]) || !Double.IsFinite(end[i]) || !Double.IsFinite(values[i]))
+            if (!IsLabelPoint(geometry, i, range))
             {
                 continue;
             }
@@ -320,16 +319,23 @@ internal sealed class CartesianLayout : IDisposable
         return (last, minimum, maximum);
     }
 
-    internal static string FormatValue(double value, CartesianSeries series, AxisLayoutOptions axis, bool percent, CultureInfo culture)
+    private static bool IsLabelPoint(SeriesGeometry geometry, int index, (double Low, double High) range)
+    {
+        var x = geometry.X[index];
+        return Double.IsFinite(x) && (x >= range.Low) && (x <= range.High) && Double.IsFinite(geometry.End[index]) && Double.IsFinite(geometry.Value[index]);
+    }
+
+    internal static string FormatValue(double value, CartesianSeries series, AxisLayout axis, bool percent, CultureInfo culture)
     {
         if ((series.ValueFormatter is not null) || (series.ValueConverter is not null) || !series.ValueFormat.IsDefault)
         {
             return ChartTextFormat.FormatValue(value, series.ValueFormatter, series.ValueConverter, series.ValueFormat, culture);
         }
 
-        if ((axis.LabelFormatter is not null) || (axis.LabelConverter is not null) || !axis.LabelFormat.IsDefault)
+        var options = axis.Options;
+        if ((percent || !axis.IsPercent) && ((options.LabelFormatter is not null) || (options.LabelConverter is not null) || !options.LabelFormat.IsDefault))
         {
-            return ChartTextFormat.FormatValue(value, axis.LabelFormatter, axis.LabelConverter, axis.LabelFormat, culture);
+            return ChartTextFormat.FormatValue(value, options.LabelFormatter, options.LabelConverter, options.LabelFormat, culture);
         }
 
         return percent ? (value / 100).ToString("P0", culture) : CompactNumberFormat.Format(value, culture);
@@ -515,7 +521,7 @@ internal sealed class CartesianLayout : IDisposable
             count++;
         }
 
-        var axis = GetValueAxis(series.Axis).Options;
+        var axis = GetValueAxis(series.Axis);
         var values = options.LegendValues;
         var mean = count > 0 ? sum / count : Double.NaN;
         AddLegendValue(values, ChartLegendValues.Last, last, series, axis, culture);
@@ -532,7 +538,7 @@ internal sealed class CartesianLayout : IDisposable
         });
     }
 
-    private void AddLegendValue(ChartLegendValues values, ChartLegendValues flag, double value, CartesianSeries series, AxisLayoutOptions axis, CultureInfo culture)
+    private void AddLegendValue(ChartLegendValues values, ChartLegendValues flag, double value, CartesianSeries series, AxisLayout axis, CultureInfo culture)
     {
         if ((values & flag) != 0)
         {
@@ -929,12 +935,12 @@ internal sealed class CartesianLayout : IDisposable
         for (var s = 0; s < series.Count; s++)
         {
             var geometry = geometries[s];
-            if ((series[s].Kind is not (ChartSeriesKind.Bar or ChartSeriesKind.RangeBar)) || !series[s].IsVisible || !geometry.IsSorted)
+            if ((series[s].Kind is not (ChartSeriesKind.Bar or ChartSeriesKind.RangeBar)) || !series[s].IsVisible)
             {
                 continue;
             }
 
-            var x = geometry.X;
+            var x = geometry.IsSorted ? geometry.X : SortX(geometry.X);
             for (var i = 1; i < x.Length; i++)
             {
                 var difference = x[i] - x[i - 1];
@@ -946,6 +952,21 @@ internal sealed class CartesianLayout : IDisposable
         }
 
         return gap;
+    }
+
+    private Span<double> SortX(ReadOnlySpan<double> x)
+    {
+        sortedX.Clear();
+        foreach (var value in x)
+        {
+            if (Double.IsFinite(value))
+            {
+                sortedX.Add(value);
+            }
+        }
+
+        sortedX.Sort();
+        return CollectionsMarshal.AsSpan(sortedX);
     }
 
     private void UpdateBarColumnWidth(IReadOnlyList<CartesianSeries> series)
@@ -1030,7 +1051,7 @@ internal sealed class CartesianLayout : IDisposable
 
         for (var s = 0; s < series.Count; s++)
         {
-            labelPoints.Add(series[s].IsVisible ? FindLabelPoints(geometries[s]) : (-1, -1, -1));
+            labelPoints.Add(series[s].IsVisible ? FindLabelPoints(geometries[s], visibleRange) : (-1, -1, -1));
         }
 
         var all = mode == ChartDataLabelsMode.All;
@@ -1078,7 +1099,7 @@ internal sealed class CartesianLayout : IDisposable
             var geometry = geometries[s];
             for (var i = 0; i < end; i++)
             {
-                if ((i != minimum) && (i != maximum) && Double.IsFinite(geometry.X[i]) && Double.IsFinite(geometry.End[i]) && Double.IsFinite(geometry.Value[i]))
+                if ((i != minimum) && (i != maximum) && IsLabelPoint(geometry, i, visibleRange))
                 {
                     AddDataLabel(series, s, i, options.StackMode, style, culture, measurer);
                 }
@@ -1091,7 +1112,7 @@ internal sealed class CartesianLayout : IDisposable
         var item = series[seriesIndex];
         var geometry = geometries[seriesIndex];
         var percent = geometry.IsStacked && (mode == ChartStackMode.Percent);
-        var axis = GetValueAxis(item.Axis).Options;
+        var axis = GetValueAxis(item.Axis);
         var text = FormatValue(geometry.Value[index], item, axis, percent, culture);
         dataLabels.Add(new DataLabel(seriesIndex, index, text, measurer.Measure(text, style.DataLabelFontSize, Double.PositiveInfinity)));
         if (geometry.IsRange)

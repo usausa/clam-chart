@@ -47,6 +47,17 @@ public sealed class ChartViewBaseTests
     }
 
     [Fact]
+    public void NullPaletteIsRejected()
+    {
+        // Arrange
+        using var view = new TestChartView();
+
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() => view.Palette = null!);
+        Assert.Same(ChartPalettes.DefaultLight, view.Palette);
+    }
+
+    [Fact]
     public void ContentPaddingRejectsNegativeAndNonFiniteSides()
     {
         // Arrange

@@ -98,6 +98,20 @@ public sealed class RadarLayoutTests
     }
 
     [Fact]
+    public void LevelLabelsOfANarrowRangeTakeTheDigitsOfTheStep()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddEntries(ChartSeriesKind.Radar, [("A", 20.003), ("B", 20.007), ("C", 20.005)]);
+
+        // Act
+        var layout = Layout(set, new RadarLayoutOptions { Minimum = 20, Maximum = 20.01, LevelCount = 5 }, 400, 400);
+
+        // Assert
+        Assert.Equal(["20.002", "20.004", "20.006", "20.008", "20.01"], layout.Levels.Select(static x => x.Text));
+    }
+
+    [Fact]
     public void HiddenSeriesAreLeftOutOfTheScale()
     {
         // Arrange
@@ -288,6 +302,21 @@ public sealed class RadarLayoutTests
         Assert.Equal(CompactNumberFormat.Format(12500, Culture), RadarLayout.FormatValue(12500, plain, ChartValueFormatting.Default with { Culture = Culture }));
         Assert.Equal("3 pt", RadarLayout.FormatValue(3, plain, chart));
         Assert.Equal("3.0", RadarLayout.FormatValue(3, formatted, chart));
+    }
+
+    [Fact]
+    public void LevelsWithALevelBelowAMillionthAllUseAnExponent()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        var series = set.AddEntries(ChartSeriesKind.Radar, [("A", 1e-6), ("B", 5e-7), ("C", 2e-7)]);
+
+        // Act
+        var layout = Layout(set, new RadarLayoutOptions { Minimum = 0, Maximum = 1e-6 }, 400, 400);
+
+        // Assert
+        Assert.Equal(["2e-7", "4e-7", "6e-7", "8e-7", "1e-6"], layout.Levels.Select(static x => x.Text));
+        Assert.Equal("0.000001", RadarLayout.FormatValue(1e-6, series, layout.ValueFormatting));
     }
 
     private static RadarLayout Layout(TestSeriesSet set, RadarLayoutOptions? options = null, double width = 200, double height = 200)

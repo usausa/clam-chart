@@ -85,7 +85,7 @@ internal sealed class RadarLayout
             return ChartTextFormat.FormatValue(value, series.ValueFormatter, series.ValueConverter, series.ValueFormat, formatting.Culture);
         }
 
-        return FormatLevel(value, formatting);
+        return formatting.IsDefault ? CompactNumberFormat.Format(value, formatting.Culture) : formatting.Format(value);
     }
 
     public double GetValue(int seriesIndex, int axis) => values[(seriesIndex * AxisCount) + axis];
@@ -199,8 +199,8 @@ internal sealed class RadarLayout
         return (int)Math.Round(PieLayout.Normalize(PieLayout.GetClockAngle(dx, dy)) / step) % AxisCount;
     }
 
-    private static string FormatLevel(double value, ChartValueFormatting formatting) =>
-        formatting.IsDefault ? CompactNumberFormat.Format(value, formatting.Culture) : formatting.Format(value);
+    private static string FormatLevel(double value, double step, ChartValueFormatting formatting, bool exponent) =>
+        formatting.IsDefault ? CompactNumberFormat.Format(value, step, exponent, formatting.Culture) : formatting.Format(value);
 
     private static double GetDirection(RadarAxis axis, bool vertical) => vertical ? axis.DirectionY : axis.DirectionX;
 
@@ -505,6 +505,7 @@ internal sealed class RadarLayout
         }
 
         var half = (LabelHeight / 2) + LevelLabelPadding;
+        var exponent = ticks.Exists(CompactNumberFormat.NeedsExponent);
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var i = 0; i < ticks.Count; i++)
         {
@@ -514,7 +515,7 @@ internal sealed class RadarLayout
                 continue;
             }
 
-            var text = FormatLevel(value, ValueFormatting);
+            var text = FormatLevel(value, Scale.Interval, ValueFormatting, exponent);
             var radius = Radius * GetRatio(value, Scale);
             candidates.Add(new RadarLevel(value, text, measurer.Measure(text, style.AxisLabelFontSize, Double.PositiveInfinity)));
             extents.Add(new LabelExtent(radius - half, radius + half));

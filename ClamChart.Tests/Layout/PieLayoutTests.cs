@@ -292,6 +292,22 @@ public sealed class PieLayoutTests
     }
 
     [Fact]
+    public void CenterOfAQuarterStaysInsideTheArea()
+    {
+        // Act
+        var layout = Layout([1, 1], new PieLayoutOptions { StartAngle = 0, SweepAngle = 90, CenterLabel = "Total" });
+
+        // Assert
+        var center = layout.Center;
+        var area = layout.PieBounds;
+        Assert.True(center.IsVisible);
+        Assert.InRange(center.ValueBounds.X, area.X, area.Right);
+        Assert.InRange(center.CaptionBounds.X, area.X, area.Right);
+        Assert.InRange(center.ValueBounds.Right, area.X, area.Right);
+        Assert.InRange(center.CaptionBounds.Bottom, area.Y, area.Bottom);
+    }
+
+    [Fact]
     public void SelectableSlicesGetTheirValueWithTheNameAndPercent()
     {
         // Act
@@ -343,7 +359,7 @@ public sealed class PieLayoutTests
     {
         // Act
         var plain = Layout([25, 25, 25, 25], width: 300, height: 200);
-        var layout = Layout([25, 25, 25, 25], new PieLayoutOptions { LabelsMode = ChartPieLabelsMode.Outside }, 300, 200);
+        var layout = Layout([25, 25, 25, 25], new PieLayoutOptions { LabelsMode = ChartPieLabelsMode.Outside }, 300);
 
         // Assert
         var labels = layout.OutsideLabels;
@@ -489,7 +505,7 @@ public sealed class PieLayoutTests
 
     private static double Square(double value) => value * value;
 
-    private static PieLayout Layout(double[] values, PieLayoutOptions? options = null, double width = 200, double height = 200)
+    private static PieLayout Layout(IEnumerable<double> values, PieLayoutOptions? options = null, double width = 200, double height = 200)
     {
         using var data = DataSnapshotBuilder.Build(values.Select(static (value, index) => new ChartEntry($"C{index}", value)).ToList(), Reader, ChartEmptyPointMode.Gap);
         return Layout(data, options, width, height);

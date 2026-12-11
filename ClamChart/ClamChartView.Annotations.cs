@@ -10,7 +10,7 @@ public partial class ClamChartView
 {
     public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamChartView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateList(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
     public static readonly BindableProperty ThresholdsModeProperty = BindableProperty.Create(nameof(ThresholdsMode), typeof(ChartThresholdsMode), typeof(ClamChartView), ChartThresholdsMode.None, propertyChanged: OnLayoutInputChanged);
-    public static readonly BindableProperty AnnotationsProperty = BindableProperty.Create(nameof(Annotations), typeof(IList<ChartAnnotation>), typeof(ClamChartView), defaultValueCreator: static _ => new ObservableCollection<ChartAnnotation>(), validateValue: static (_, value) => ValidateList(value, nameof(Annotations)), propertyChanged: OnAnnotationsChanged);
+    public static readonly BindableProperty AnnotationsProperty = BindableProperty.Create(nameof(Annotations), typeof(IList<ChartAnnotation>), typeof(ClamChartView), defaultValueCreator: static _ => new ObservableCollection<ChartAnnotation>(), validateValue: static (bindable, value) => ((ClamChartView)bindable).ValidateAnnotations(value, nameof(Annotations)), propertyChanged: OnAnnotationsChanged);
 
     private readonly List<ChartAnnotation> attachedAnnotations = [];
     private readonly List<ChartAnnotation> orderedAnnotations = [];
@@ -54,20 +54,52 @@ public partial class ClamChartView
 
     private void OnThresholdsCollectionChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
 
-    private void ObserveAnnotations(IEnumerable<ChartAnnotation> list)
+    private bool ValidateAnnotations(object? value, string name)
     {
-        if (observedAnnotations is not null)
+        if (value is not IList<ChartAnnotation> list)
         {
-            observedAnnotations.CollectionChanged -= OnAnnotationsCollectionChanged;
+            throw new ArgumentNullException(name);
         }
 
+        foreach (var annotation in list)
+        {
+            CheckOwner(annotation);
+        }
+
+        return true;
+    }
+
+    private void CheckOwner(ChartAnnotation annotation)
+    {
+        if ((annotation.Owner is not null) && (annotation.Owner != this))
+        {
+            throw new InvalidOperationException("The annotation is already used by another chart.");
+        }
+    }
+
+    private void ObserveAnnotations(IEnumerable<ChartAnnotation> list)
+    {
+        if (released)
+        {
+            return;
+        }
+
+        StopObservingAnnotations();
+        SyncAnnotations();
         observedAnnotations = list as INotifyCollectionChanged;
         if (observedAnnotations is not null)
         {
             observedAnnotations.CollectionChanged += OnAnnotationsCollectionChanged;
         }
+    }
 
-        SyncAnnotations();
+    private void StopObservingAnnotations()
+    {
+        if (observedAnnotations is not null)
+        {
+            observedAnnotations.CollectionChanged -= OnAnnotationsCollectionChanged;
+            observedAnnotations = null;
+        }
     }
 
     private void OnAnnotationsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => SyncAnnotations();
@@ -86,6 +118,14 @@ public partial class ClamChartView
             }
         }
 
+        foreach (var annotation in orderedAnnotations)
+        {
+            if (!attachedAnnotations.Contains(annotation))
+            {
+                CheckOwner(annotation);
+            }
+        }
+
         foreach (var annotation in attachedAnnotations)
         {
             if (!orderedAnnotations.Contains(annotation))
@@ -99,11 +139,6 @@ public partial class ClamChartView
         {
             if (!attachedAnnotations.Contains(annotation))
             {
-                if ((annotation.Owner is not null) && (annotation.Owner != this))
-                {
-                    throw new InvalidOperationException("The annotation is already used by another chart.");
-                }
-
                 annotation.Owner = this;
                 AddLogicalChild(annotation);
             }
@@ -112,6 +147,19 @@ public partial class ClamChartView
         attachedAnnotations.Clear();
         attachedAnnotations.AddRange(orderedAnnotations);
         InvalidateLayout();
+    }
+
+    private void ReleaseAnnotations()
+    {
+        StopObservingAnnotations();
+        foreach (var annotation in attachedAnnotations)
+        {
+            annotation.Owner = null;
+            RemoveLogicalChild(annotation);
+        }
+
+        attachedAnnotations.Clear();
+        layoutAnnotations.Clear();
     }
 
     private void PrepareAnnotations()

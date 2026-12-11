@@ -14,12 +14,12 @@ Changes after `Dispose()` are ignored and the public methods throw `ObjectDispos
 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
-| `Palette` | `IReadOnlyList<Color>` | `ChartPalettes.DefaultLight` | ✓ | Series colors (see [Theme](#-theme)) |
+| `Palette` | `IReadOnlyList<Color>` | `ChartPalettes.DefaultLight` | ✓ | Series colors (see [Theme](#-theme)); `null` throws `ArgumentNullException` |
 | `Density` | `ChartDensity` | `Auto` | ✓ | Level of detail; `Auto` follows the size of the view (see [Density](#-density)) |
 | `EffectiveDensity` | `ChartDensity` | | | Density in use after `Auto` is resolved |
 | `ContentPadding` | `Thickness?` | `null` | ✓ | Space around the content; `null` is 8 for `Full`, 4 for `Compact` and 0 for `Minimal` |
 | `Culture` | `CultureInfo?` | `null` | ✓ | Culture of numbers and dates; `null` uses `CultureInfo.CurrentCulture` |
-| `EmptyText` | `string?` | `null` | ✓ | Text drawn in the center when there is no data; `null` draws nothing |
+| `EmptyText` | `string?` | `null` | ✓ | Text drawn in the center when there is no data; in `ClamChartView` and `ClamRadarChartView`, when the only data is in hidden series, it is drawn over the axes and the legend; `null` draws nothing |
 | `TouchMode` | `ChartTouchMode` | `Auto` | ✓ | How touches are taken (see [Touch](#-touch)) |
 | `IsBusy` | `bool` | `false` | ✓ | Draws a shimmering placeholder in the shape of the chart instead of the data and lets every touch through (see [Loading](#-loading)) |
 | `HapticFeedbackEnabled` | `bool` | `false` | ✓ | A light vibration when a tap selects an element and a tick when the trackball starts or moves to another point (Android) |
@@ -49,7 +49,7 @@ Looping effects (the loading shimmer, the rings of `LiveIndicatorVisible` and th
 | `CancelInteraction()` | `void` | Cancels a press, a long press or the trackball in progress |
 | `RenderToImage(Size size, float scale)` | `SKImage` | Draws the chart at `size` (DIP) on a new image of `size` × `scale` pixels, without a handler too (see [Images](#-images)) |
 | `SaveAsPngAsync(Stream stream, Size size, float scale)` | `Task` | Writes `RenderToImage` to a stream as PNG |
-| `Dispose()` | `void` | Stops the animations and the input and releases the subscriptions and native resources |
+| `Dispose()` | `void` | Stops the animations and the input and releases the subscriptions, the series, the annotations and native resources |
 
 ### 📣 Events
 
@@ -117,7 +117,7 @@ Set `AutomationProperties.IsInAccessibleTree="False"` on a chart that only decor
 
 `RenderToImage` lays the chart out at the given size, chooses the density for that size and draws the final state without animations, the trackball or the pressed cover; it works without a handler, for example in a background page.  
 A busy view draws a still placeholder.  
-The view draws itself at its own size again afterwards, without animating from the image layout.  
+The view draws itself at its own size again afterwards, without animating from the image layout; a view that has not played its entrance plays it when it is shown.  
 `SaveAsPngAsync` encodes the image as PNG and writes it to the stream.  
 
 ## 📈 ClamChartView
@@ -162,7 +162,7 @@ Dates and numbers cannot share one X axis; a `CategoryAxis` takes any X in order
 | `LegendSortBy` | `ChartLegendSortKey` | `Name` | ✓ | Column the `Table` is sorted by; a value column not in `LegendValues` keeps the order; TwoWay |
 | `LegendSortMode` | `ChartSortMode` | `None` | ✓ | Direction of the sort; TwoWay. The header of the sorted column and its arrow are drawn in `PrimaryTextColor`, the other headers in `SecondaryTextColor` |
 | `LegendItemTappedCommand` | `ICommand?` | `null` | ✓ | Executed after `LegendItemTapped` |
-| `DataLabelsMode` | `ChartDataLabelsMode` | `None` | ✓ | Points that get a value label |
+| `DataLabelsMode` | `ChartDataLabelsMode` | `None` | ✓ | Points that get a value label, chosen among the points in the visible X range |
 
 The legend lists the series with a `Title`, hidden ones included, each with a dot or a short line for line series.  
 Rows wrap and more than two rows end with `+N`.  
@@ -234,7 +234,7 @@ Taps hit wider areas than the drawn shapes.
 The trackball snaps to the X of the nearest point of all visible series, and each series shows its point at that X.  
 It draws a hairline in `TrackballLineColor`, markers on line and area points and, when `TooltipVisible` is `true`, a tooltip 48 DIP above the finger (below it when there is no room) kept inside the view.  
 The first line of the tooltip is the X label.  
-On a `DateTimeAxis` with the default format it uses the finer of the tick precision and the precision of the point times, with the date added when the range spans days (`10/9 14:00`).  
+On a `DateTimeAxis` with the default format it uses the finer of the tick precision and the precision of the point times, with the date added when the range spans days (`10/9 14:00`) and the year when it spans years (`2026/10/9 14:00`).  
 The following rows show the title and the value of each series, formatted by the series or the value axis; 100% stacks show the original values.  
 When every visible series is a `ScatterSeries`, the trackball snaps to the nearest point in both directions instead, draws a crosshair through it and shows only that point in the tooltip.  
 With `TrackballSnapEnabled` set to `false` the lines stay at the finger, kept inside the plot, and a scatter crosshair does too.  
@@ -256,7 +256,7 @@ Tracking ends when the finger is released, a second finger touches, the finger l
 |---|---|
 | `Lines` | A dashed line (`10,10`) of 2 DIP in the threshold color at 70% at each threshold but the base, with its `Label` above the right end |
 | `Bands` | Each step up to the next threshold of the same axis filled with its color at 15%, under the series |
-| `ColorSeries` | Lines and areas are colored by the region of their values among the thresholds of their own value axis with hard edges; bars, markers, scatter points and tooltip dots take the color of the threshold at their value; a series whose axis has no thresholds and the legend keep the series colors |
+| `ColorSeries` | Lines and areas are colored by the region of their values among the thresholds of their own value axis with hard edges; bars, markers, scatter points, tooltip dots and live rings take the color of the threshold at their value, and those of stacked lines and areas at their stacked height; a series whose axis has no thresholds and the legend keep the series colors |
 
 Each threshold is drawn on the scale of the value axis of its `YAxis`, and `Secondary` without a second axis uses the primary one, as annotations do.  
 
@@ -319,7 +319,7 @@ A series is an `Element`, so it inherits the `BindingContext` of the chart.
 | `EmptyPointMode` | `ChartEmptyPointMode` | `Gap` | ✓ | How missing values (`null` and `NaN`) are drawn |
 | `TrackItemChanges` | `bool` | `true` | ✓ | Reads an item again when it raises `PropertyChanged` |
 
-When the three value formats are unset, data labels and tooltips use the format of the value axis, and when that is the default too, 100% stacks show percentages (`35%`) and the other values use the compact number format.  
+When the three value formats are unset, data labels and tooltips use the format of the value axis, and when that is the default too, 100% stacks show percentages (`35%`) and the other values use the compact number format. On an axis of only 100% stacks, the format of the axis is used only for the percentages.  
 A series beyond the palette is drawn with `OtherColor` and reported once through `Trace.TraceWarning`.  
 
 ### LineSeries
@@ -614,7 +614,7 @@ The default is a donut with the total in the center; `InnerRadius = 0` draws a p
 | Outside labels | Slices whose middle is on the right get a label in a column on the right, the others on the left. A line in the slice color leaves the edge, bends 8 DIP out and runs to the column 16 DIP out, and the text follows 4 DIP later in `SecondaryTextColor`. The labels of each side are stacked 2 DIP apart near their slices, and those of the smallest slices are left out when they do not fit. The pie shrinks to make room but not below half its size, leaving out the widest labels instead. The line follows a selected slice that moves out |
 | Center value | Drawn when `InnerRadius` is greater than 0, shrunk to fit the hole (not drawn under 6 DIP); a half donut puts it on the flat side; switching the selection crossfades it over 150 ms; the number counts up from 0 during the entrance and from the shown number on updates |
 | Taps | The sector of each slice, gaps included, from the hole to the edge, at its moved position when selected; a tap on the merged slice raises only `ItemTapped` with `Item = null`, `Index = -1` and the merged total; in `Interactive` mode a tap in the center or outside the slices clears the selection |
-| Hidden slices | Hidden by name, so they stay hidden through data changes; they keep their place in the legend with a faded marker, a muted name and `-` as the percentage; the percentages, the center total and the merged slice count only the shown slices; the merged slice cannot be hidden; hiding the selected slice clears the selection; turning `LegendToggleEnabled` off shows every slice; when no shown value is left, the hidden slices are shown |
+| Hidden slices | Hidden by name, so they stay hidden through data changes; they keep their place in the legend with a faded marker, a muted name and `-` as the percentage; the percentages, the center total and the merged slice count only the shown slices; the merged slice cannot be hidden; hiding the selected slice clears the selection; turning `LegendToggleEnabled` off or hiding the legend shows every slice; when no shown value is left, the hidden slices are shown |
 | Density | `Full` shows the legend, `Compact` hides it unless `LegendVisible` is `true`, `Minimal` keeps the donut and the center value |
 | Updates | Slices are matched by data position and the merged slice as one; added slices open from the border of the previous slice, removed and merged ones close at the new border, and colors that change with the order move between the two colors; hiding and showing a slice moves the same way even when `UpdateAnimationEnabled` is `false` |
 
@@ -650,7 +650,7 @@ It is drawn without allocations of its own: bars and win-loss allocate nothing, 
 
 | Item | Rule |
 |---|---|
-| Range | Lines and areas span the values, bars include 0 and win-loss uses only the sign, together with `ReferenceValue` and the normal range; equal values are widened by 1 on each side, and an inverted `Minimum` / `Maximum` falls back to the automatic range with a warning |
+| Range | Lines and areas span the values, bars include 0 and win-loss uses only the sign, together with `ReferenceValue` and the normal range; equal values are widened by a tenth of the value on each side (by 1 at 0), a fixed end that the values are beyond is kept with the other end as far away, and an inverted `Minimum` / `Maximum` falls back to the automatic range with a warning |
 | Markers | Diameter 2.5 times the line width with a cut-out of half the width, in the line color; the highest and the lowest are their first points, and points sharing a position get one marker |
 | Bars | Width of the slot minus a gap, at most `MaxBarWidth`, from 0 (or the nearer edge) with square corners |
 | Win-loss | Wins fill the upper half and losses the lower half with 1 DIP between them; zeros and missing values are not drawn |
@@ -707,7 +707,7 @@ The value counts up from the shown value when it changes, and counting allocates
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `Value` | `double` | `Double.NegativeInfinity` | The state applies from this value; leave the first one as the base |
+| `Value` | `double` | `Double.NegativeInfinity` | The state applies from this value; leave the first one as the base; `NaN` throws `ArgumentOutOfRangeException` |
 | `Color` | `Color?` | `null` | Color of the state; `null` uses the color of `Level` |
 | `Level` | `ChartThresholdLevel` | `None` | Level of the state, which chooses the status color and the icon |
 | `Label` | `string?` | `null` | Text above the right end of the threshold line of `ClamChartView` in `Lines` mode |
@@ -974,8 +974,8 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `LayoutMode` | `ChartHeatmapLayoutMode` | `Matrix` | ✓ | A matrix or a calendar |
-| `Minimum`, `Maximum` | `double?` | `null` | ✓ | Values at the two ends of the colors, finite values; `null` takes the smallest and the largest value, and a `Maximum` not greater than `Minimum` falls back to them with a warning |
-| `ColorScale` | `IReadOnlyList<Color>` | `ChartPalettes.OrangesLight` | ✓ | Colors from low to high values, two or more |
+| `Minimum`, `Maximum` | `double?` | `null` | ✓ | Values at the two ends of the colors, finite values; `null` takes the smallest and the largest value, and a `Maximum` not greater than `Minimum` falls back to them with a warning; a fixed end that the values are beyond is kept with the other end a tenth of the end away, or 1 away when the end is 0 |
+| `ColorScale` | `IReadOnlyList<Color>` | `ChartPalettes.OrangesLight` | ✓ | Colors from low to high values, two or more; `null` throws `ArgumentNullException` |
 | `CellGap` | `double` | `1` | ✓ | Space after each cell, 0 or more |
 | `ValueFormat`, `ValueConverter` | `string?`, `IValueConverter?` | `null` | ✓ | Format of the values of the legend and the tooltip (see [Formats](#formats)); the default is the compact number |
 | `ValueFormatter` | `Func<double, string>?` | `null` | ✓ | Format of the values from code, used first |
@@ -1047,7 +1047,7 @@ Without `StartKey` and `StateKey` nothing is drawn and a warning is written once
 | `Minimum`, `Maximum` | `DateTime?` | `null` | ✓ | Time range, like the time range of a Grafana dashboard; `null` takes the first start and the last start or end of the data |
 | `ValueMappings` | `IList<ChartValueMapping>` | empty | ✓ | Text and color of state values; `null` throws `ArgumentNullException` |
 | `Thresholds` | `IList<ChartThreshold>` | empty | ✓ | Steps of numeric states; `null` throws `ArgumentNullException` |
-| `MergeValues` | `bool` | `true` | ✓ | Merges equal states next to each other, and numbers in the same threshold step |
+| `MergeValues` | `bool` | `true` | ✓ | Merges equal states next to each other, and numbers in the same threshold step, which then do not use `ValueMappings` |
 | `ShowValue` | `ChartVisibilityMode` | `Auto` | ✓ | Text of the state on each band; `Auto` writes it where its first two characters fit |
 | `AlignValue` | `ChartValueAlignment` | `Left` | ✓ | Alignment of that text |
 | `RowHeight` | `double` | `0.9` | ✓ | Share of the height taken by the bands, from 0 to 1 |
@@ -1075,7 +1075,7 @@ A value mapping of Grafana for `ValueMappings`.
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `Value` | `object?` | `null` | State value to match; text is compared as it is and numbers by their invariant text, so `Value="1"` in XAML matches the number 1 |
+| `Value` | `object?` | `null` | State value to match; text is compared as it is and numbers by their invariant text, so `Value="1"` in XAML matches the number 1; numbers of the built-in types match as `double` (`1.5` matches `1.50m`, but `0.1` does not match `0.1f`) |
 | `Text` | `string?` | `null` | Text shown for the state; `null` keeps the value |
 | `Color` | `Color?` | `null` | Color of the state; `null` uses the color of `Level` |
 | `Level` | `ChartThresholdLevel` | `None` | Status color from the style, used when `Color` is `null` |
@@ -1095,7 +1095,7 @@ A value mapping of Grafana for `ValueMappings`.
 | Rows | Rows follow the order in which their names appear. As in Grafana, the bands take `RowHeight` of the height split by the rows and the rest is spread between them; a single row sits at the top. Row names are on the left, up to a third of the width, and the time axis at the bottom works like the date and time axis of `ClamChartView` |
 | Colors | A mapped value takes its `Color`, otherwise the color of its `Level`. A number takes the color of its threshold step, or without thresholds a green to yellow to red scale between the smallest and the largest number of its row, the default of Grafana. Text without a mapping is green, or the color of the lowest step when thresholds are set. The status colors come from `GoodColor`, `WarningColor` and `CriticalColor` |
 | Bands | Filled at `FillOpacity` unless the color has an opacity of its own, outlined inside by `LineWidth` in the solid color, and aligned to pixels |
-| Text | The mapped `Text`, otherwise the value with `ValueFormat`; a merged number shows its step name (`ChartThreshold.Label`, otherwise `< 60` or `60+` as in Grafana). It is written in `DataLabelFontSize` in black or white by the band color, 2 DIP inside the band and its outline, cut with an ellipsis when it is longer than the band, and aligned within the visible part of a band that runs out of the range |
+| Text | The mapped `Text`, otherwise the value with `ValueFormat`; a merged number shows its step name (`ChartThreshold.Label`, otherwise `< 60` or `60+` as in Grafana); without a `Double.NegativeInfinity` step, numbers below the lowest threshold take a gray base step, and a lone base step without `Label` has no name, no text and no legend item. It is written in `DataLabelFontSize` in black or white by the band color, 2 DIP inside the band and its outline, cut with an ellipsis when it is longer than the band, and aligned within the visible part of a band that runs out of the range |
 | Legend | The threshold steps when thresholds are set and some states are numbers, otherwise the states with text in the order they first appear; numbers on the continuous scale have no legend, as in Grafana |
 | Trackball | The state under the finger, or in the nearest row between rows, gets a 20% white overlay as in Grafana, with a hairline at the finger in `TrackballLineColor` and a tooltip of the start and the end, the row name and the state with a dot in its color, and the duration written like Grafana (`2h 30m`) |
 | Taps | A band raises `ItemTapped` with `null` in `Series`, `-1` in `SeriesIndex`, the first item of the band, its start in `X` and the number of the state in `Y` (`NaN` for text); elsewhere `ChartTapped` is raised |
@@ -1239,7 +1239,7 @@ Draws on any `SKCanvas` without a view, for custom canvases, list cells, widgets
 
 | Method | Description |
 |---|---|
-| `DrawSparkline(SKCanvas canvas, SKRect bounds, ReadOnlySpan<double> values, in SparklineDrawOptions options)` | Draws a sparkline in `bounds` (canvas units) as `ClamSparklineView` does, without animations or the transparent ring around markers |
+| `DrawSparkline(SKCanvas canvas, SKRect bounds, ReadOnlySpan<double> values, in SparklineDrawOptions options)` | Draws a sparkline in `bounds` (canvas units) as `ClamSparklineView` does, cut to `bounds` with the markers kept inside, without animations or the transparent ring around markers |
 | `DrawRadialBar(SKCanvas canvas, SKRect bounds, ReadOnlySpan<double> values, in RadialBarDrawOptions options)` | Draws one ring per value from the outside in, fitted in `bounds` as `ClamRadialBarView` does, without text; returns the square inside the innermost ring for your own center text, or an empty rectangle when nothing is drawn |
 | `DrawBarGauge(SKCanvas canvas, SKRect bounds, ReadOnlySpan<double> values, in BarGaugeDrawOptions options)` | Draws one bar per value as `ClamBarGaugeView` does, without text; the bars share `bounds` evenly with `Spacing` between them, as rows when horizontal and as columns when vertical |
 | `DrawBarGauge(SKCanvas canvas, SKRect bounds, ReadOnlySpan<double> values, ReadOnlySpan<double> targets, in BarGaugeDrawOptions options)` | Also draws a target line at `targets[i]` on each bar; a missing or `NaN` target draws none, and the line stays inside `bounds` |
@@ -1290,7 +1290,7 @@ Each method also has an overload with a `ChartDrawingCache?` after the options (
 | `Thresholds` | `IReadOnlyList<ChartDrawingThreshold>?` | `null` | Colors by the percentage of the range |
 | `IsDark` | `bool` | `false` | Uses the dark defaults for the palette, the track and the target line |
 
-`ChartDrawingThreshold(double Value, SKColor Color)` is a step of `Thresholds` with its color already chosen: `Value` is a percentage of the range as in `ChartThreshold`, and `Double.NegativeInfinity` makes the base step.  
+`ChartDrawingThreshold(double Value, SKColor Color)` is a step of `Thresholds` with its color already chosen: `Value` is a percentage of the range as in `ChartThreshold`, and `Double.NegativeInfinity` makes the base step. A step whose `Value` is `NaN` is ignored.  
 
 ### ♻️ ChartDrawingCache
 
@@ -1420,6 +1420,7 @@ Every number and date shown as text has three levels of format, as in the other 
 
 The default number format is compact: a value below 0.000001 is written with an exponent (`1.23e-7`), one below 1 with three significant digits without trailing zeros (`0.00457`), one under 10,000 with group separators and up to two decimals (`1,284`), and from 10,000 it is rounded to three significant digits with `K`, `M`, `B` or `T` (`12.9K`, `4.2M`, `1.25B`).  
 Separators follow `Culture`, and the suffixes and the `e` of the exponent stay in English.  
+The labels of a numeric axis, the levels of a radar chart and the labels of the color scale of a heatmap take the decimals of the interval between ticks, per unit with `K`, `M`, `B` and `T`, so that next labels differ (`20`, `20.0025`, `20.005`; `1.2345679B`, `1.23456792B`). They also take one form for each axis: while a tick other than 0 is smaller than 0.000001 in size, every tick other than 0 takes an exponent (`0`, `2.5e-7`, `5e-7`, `7.5e-7`, `1e-6`), and while none is, the ticks keep the decimals (`0.000001`, `0.0000015`, `0.000002`). Below 1, the labels of the color scale of a heatmap also keep three significant digits, as the scale splits its range evenly (`0.00123`, `0.00235`, `0.00346`, `0.00457`). An axis with `LabelFormatter`, `LabelConverter` or `LabelFormat` keeps it, and the tooltip, the data labels, the legend and the summary still write each value on its own.  
 
 ## 📣 Event arguments
 

@@ -329,6 +329,17 @@ public sealed class AxisRangeResolverTests
     }
 
     [Fact]
+    public void FixedTimeMaximumAtTheFirstDateOpensTheRangeUpwards()
+    {
+        // Arrange
+        double start = new DateTime(2026, 10, 19).Ticks;
+        double day = TimeSpan.TicksPerDay;
+
+        // Act & Assert
+        Assert.Equal((0d, day), AxisRangeResolver.ResolveTime(start, start + TimeSpan.TicksPerDay, new AxisRangeOptions { Maximum = 0 }));
+    }
+
+    [Fact]
     public void TimeWindowEndsAtTheLatestPointOrTheMaximum()
     {
         // Arrange

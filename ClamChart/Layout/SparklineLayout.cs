@@ -10,8 +10,6 @@ internal sealed class SparklineLayout
 
     public const double SmallThickness = 1.5;
 
-    public const double FlatRange = 1;
-
     public const float MarkerRatio = 1.25f;
 
     public const float KnockoutRatio = 0.5f;
@@ -59,6 +57,10 @@ internal sealed class SparklineLayout
     public bool IsBar => Kind is ChartSparklineKind.Bar or ChartSparklineKind.WinLoss;
 
     public static double GetBase(SparklineScale scale) => Math.Clamp(0, scale.Minimum, scale.Maximum);
+
+    public static double Above(double value) => Math.Min(value + GetFlatPadding(value), Double.MaxValue);
+
+    public static double Below(double value) => Math.Max(value - GetFlatPadding(value), -Double.MaxValue);
 
     public void Update(double width, double height, Thickness padding, SparklineLayoutOptions options, SparklineValues values)
     {
@@ -195,31 +197,36 @@ internal sealed class SparklineLayout
         var maximum = fixedMaximum ?? high;
         if (Double.IsNaN(minimum))
         {
-            minimum = Double.IsNaN(maximum) ? 0 : maximum - FlatRange;
+            minimum = Double.IsNaN(maximum) ? 0 : Below(maximum);
         }
 
         if (Double.IsNaN(maximum))
         {
-            maximum = minimum + FlatRange;
+            maximum = Above(minimum);
         }
 
         if (maximum <= minimum)
         {
             if ((fixedMinimum is null) && (fixedMaximum is null))
             {
-                minimum -= FlatRange;
-                maximum += FlatRange;
+                (minimum, maximum) = (Below(minimum), Above(maximum));
             }
             else if (fixedMaximum is null)
             {
-                maximum = minimum + FlatRange;
+                maximum = Above(minimum);
             }
             else
             {
-                minimum = maximum - FlatRange;
+                minimum = Below(maximum);
             }
         }
 
         return (minimum, maximum);
+    }
+
+    private static double GetFlatPadding(double value)
+    {
+        var tenth = Math.Abs(value) * 0.1;
+        return Double.IsNormal(tenth) ? tenth : 1;
     }
 }

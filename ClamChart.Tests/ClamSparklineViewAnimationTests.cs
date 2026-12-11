@@ -24,6 +24,21 @@ public sealed class ClamSparklineViewAnimationTests
     }
 
     [Fact]
+    public void ASnapshotBeforeTheFirstPaintKeepsTheEntrance()
+    {
+        // Arrange
+        using var view = Spark([1, 3, 2]);
+        view.EntranceAnimation = ChartEntranceAnimation.Reveal;
+
+        // Act
+        using var image = view.RenderToImage(new Size(200, 100), 1);
+        using var bitmap = view.Paint(300, 200);
+
+        // Assert
+        Assert.True(view.IsAnimating);
+    }
+
+    [Fact]
     public void ReplacingTheValuesDoesNotAnimate()
     {
         // Arrange

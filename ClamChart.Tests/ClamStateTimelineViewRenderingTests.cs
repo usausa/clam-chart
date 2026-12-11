@@ -90,6 +90,26 @@ public sealed class ClamStateTimelineViewRenderingTests
     }
 
     [Fact]
+    public void TrackingWritesTheExactDurationOfShortStates()
+    {
+        // Arrange
+        using var view = ShortStates(Origin.AddHours(9));
+        using var first = view.Paint(300, 200);
+
+        // Act
+        view.HandleTouch(1, SKTouchAction.Pressed, Point(view, 0, 9 + (0.375 / 3600)), 0);
+        using var second = view.Paint(300, 200);
+        var closed = view.TooltipTexts.ToArray();
+        view.HandleTouch(1, SKTouchAction.Moved, Point(view, 0, 9 + (0.625 / 3600)), 10);
+        using var third = view.Paint(300, 200);
+        var open = view.TooltipTexts.ToArray();
+
+        // Assert
+        Assert.Equal(["web Stopped", "250ms"], closed);
+        Assert.Equal(["web Running", "250ms"], open);
+    }
+
+    [Fact]
     public void TheLegendListsTheStates()
     {
         // Arrange
@@ -118,13 +138,7 @@ public sealed class ClamStateTimelineViewRenderingTests
         Render(view, surface.Canvas);
 
         // Act
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            for (var i = 0; i < 4; i++)
-            {
-                Render(view, surface.Canvas);
-            }
-        });
+        var allocated = MeasureFrames(view, surface.Canvas);
 
         // Assert
         Assert.Equal(0, allocated);
@@ -157,6 +171,31 @@ public sealed class ClamStateTimelineViewRenderingTests
         return view;
     }
 
+    private static TestClamStateTimelineView ShortStates(DateTime start)
+    {
+        var view = new TestClamStateTimelineView
+        {
+            AnimationDriver = new TestAnimationDriver(),
+            EntranceAnimation = ChartEntranceAnimation.None,
+            ContentPadding = new Thickness(0),
+            TrackballMode = ChartTrackballMode.Touch,
+            ValueAccessors = TestStateItem.Accessors,
+            RowKey = "server",
+            StartKey = "start",
+            EndKey = "end",
+            StateKey = "state",
+            ItemsSource = new List<TestStateItem>
+            {
+                new("web", start, "Running"),
+                new("web", start.AddMilliseconds(250), "Stopped"),
+                new("web", start.AddMilliseconds(500), "Running"),
+                new("db", start, "Running", start.AddMilliseconds(750))
+            }
+        };
+        view.OnAttached();
+        return view;
+    }
+
     private static Point Point(TestClamStateTimelineView view, int row, double hours)
     {
         var layout = view.ChartLayout;
@@ -171,6 +210,17 @@ public sealed class ClamStateTimelineViewRenderingTests
         canvas.Scale(Scale);
         view.Render(canvas, 300, 200);
         canvas.Restore();
+    }
+
+    private static long MeasureFrames(TestClamStateTimelineView view, SKCanvas canvas)
+    {
+        return ChartAllocation.Measure(() =>
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                Render(view, canvas);
+            }
+        });
     }
 
     private static SKColor GetPixel(SKBitmap bitmap, double x, double y) => bitmap.GetPixel((int)(x * Scale), (int)(y * Scale));

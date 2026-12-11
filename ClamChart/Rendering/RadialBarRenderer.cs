@@ -33,6 +33,7 @@ internal sealed class RadialBarRenderer : IDisposable
     private readonly Dictionary<(SKColor Color, double Ratio), GradientStops> gradientStops = [];
     private readonly List<ChartDrawingThreshold> steps = [];
     private IReadOnlyList<Color>? palette;
+    private ChartStyle? shaderStyle;
     private SKMaskFilter? glowFilter;
     private float glowSigma;
     private int version = -1;
@@ -58,11 +59,12 @@ internal sealed class RadialBarRenderer : IDisposable
 
     public void Render(SKCanvas canvas, RadialBarLayout layout, GaugeInterpolator<RadialBarRow> display, PieInteraction interaction, ChartCountUp centerCount, int countedKey, RadialBarRenderState state, ChartStyle style)
     {
-        if ((version != layout.Version) || !ReferenceEquals(palette, state.Palette))
+        if ((version != layout.Version) || !ReferenceEquals(palette, state.Palette) || !ReferenceEquals(shaderStyle, style))
         {
             ClearShaders();
             version = layout.Version;
             palette = state.Palette;
+            shaderStyle = style;
         }
 
         var progress = interaction.SelectionProgress < 1 ? display.Ease(interaction.SelectionProgress) : 1;

@@ -69,6 +69,21 @@ internal sealed class DataSnapshot : IDisposable
 
     public object? GetItem(int index) => items is null ? Y[index] : items[index];
 
+    public bool HasFinitePoint()
+    {
+        var xs = X;
+        var ys = Y;
+        for (var i = 0; i < ys.Length; i++)
+        {
+            if (Double.IsFinite(xs[i]) && Double.IsFinite(ys[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public object? GetXValue(int index) => XKind switch
     {
         ChartXKind.Category => GetCategory(index),

@@ -47,6 +47,9 @@ internal sealed partial class CartesianRenderer
     private static SKColor GetPointColor(CartesianLayout layout, CartesianRenderState state, ChartStyle style, ChartAxisTarget target, double value, SKColor color) =>
         IsColoring(layout, state, target) ? GetThresholdColor(layout, style, target, value, color) : color;
 
+    private static double GetColorValue(ChartSeries series, SeriesGeometry geometry, int index) =>
+        (series is LineSeries) && geometry.IsStacked ? geometry.End[index] : geometry.Value[index];
+
     private static float ToSpanPixel(AxisLayout axis, double value)
     {
         var scale = axis.DisplayScale;
@@ -385,7 +388,7 @@ internal sealed partial class CartesianRenderer
         var size = scatter?.MarkerSize ?? DefaultMarkerSize;
         var shape = scatter?.MarkerShape ?? ChartMarkerShape.Circle;
         var point = LinePathBuilder.ToPoint((float)layout.XAxis.ToDisplayPixel(geometry.X[index]), (float)axis.ToDisplayPixel(geometry.End[index]), layout.Orientation == ChartOrientation.Horizontal);
-        var color = GetPointColor(layout, state, style, item.YAxis, geometry.Value[index], colors[lead]);
+        var color = GetPointColor(layout, state, style, item.YAxis, GetColorValue(item, geometry, index), colors[lead]);
         DrawMarkerInPlot(canvas, plot, point, (float)size / 2, (float)style.MarkerKnockout, shape, color, width, height);
     }
 
@@ -398,7 +401,7 @@ internal sealed partial class CartesianRenderer
             var color = colors[s];
             if ((s < indices.Count) && (indices[s] >= 0) && (s < series.Count) && (s < layout.Geometries.Count) && (indices[s] < layout.Geometries[s].Count))
             {
-                color = GetPointColor(layout, state, style, series[s].YAxis, layout.Geometries[s].Value[indices[s]], color);
+                color = GetPointColor(layout, state, style, series[s].YAxis, GetColorValue(series[s], layout.Geometries[s], indices[s]), color);
             }
 
             tooltipColors.Add(color);

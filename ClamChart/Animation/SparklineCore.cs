@@ -212,10 +212,10 @@ internal sealed class SparklineCore : IDisposable
     public void UpdateLayout(double width, double height, Thickness padding, SparklineLayoutOptions options) =>
         Layout.Update(width, height, padding, options, Values);
 
-    public void CompleteTransition(bool captured, ChartEntranceAnimation entrance, double length)
+    public void CompleteTransition(bool captured, ChartEntranceAnimation entrance, double entranceLength, double length)
     {
         var current = Current;
-        if (!TryStartEntrance(entrance, length))
+        if (!TryStartEntrance(entrance, entranceLength))
         {
             if (Interpolator.IsEntrance)
             {
@@ -247,7 +247,7 @@ internal sealed class SparklineCore : IDisposable
 
     public bool TryStartEntrance(ChartEntranceAnimation mode, double length)
     {
-        if ((entranceShown && !entranceRequested) || (Layout.FirstIndex < 0))
+        if (owner.IsSnapshot || (entranceShown && !entranceRequested) || (Layout.FirstIndex < 0))
         {
             return false;
         }

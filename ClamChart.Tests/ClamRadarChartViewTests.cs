@@ -75,10 +75,46 @@ public sealed class ClamRadarChartViewTests
     }
 
     [Fact]
+    public void DisposeLetsAnotherChartTakeTheSeries()
+    {
+        // Arrange
+        var series = new ObservableCollection<RadarSeries> { new() };
+        var first = new ClamRadarChartView { Series = series };
+        using var second = new ClamRadarChartView();
+
+        // Act
+        first.Dispose();
+        first.Series = [.. series];
+        second.Series = series;
+        series.Add(new RadarSeries());
+
+        // Assert
+        Assert.All(series, x => Assert.Same(second, x.Parent));
+    }
+
+    [Fact]
+    public void AListWithSeriesOfAnotherChartIsRejectedAndNotWatched()
+    {
+        // Arrange
+        using var first = new ClamRadarChartView();
+        using var second = new ClamRadarChartView();
+        var owned = new RadarSeries();
+        first.Series.Add(owned);
+        var series = new ObservableCollection<RadarSeries> { new(), owned };
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(() => second.Series = series);
+        series.Add(new RadarSeries());
+        Assert.NotSame(series, second.Series);
+        Assert.Null(series[0].Parent);
+    }
+
+    [Fact]
     public void SummaryNamesTheHighestAndLowestItems()
     {
         // Arrange
-        using var view = new TestClamRadarChartView { Culture = CultureInfo.InvariantCulture };
+        using var view = new TestClamRadarChartView();
+        view.Culture = CultureInfo.InvariantCulture;
         view.Series.Add(new RadarSeries { Title = "A", ItemsSource = Entries(("Speed", 80), ("Power", 40), ("Range", 60)) });
         view.Series.Add(new RadarSeries { Title = "B", ItemsSource = Entries(("Speed", 50), ("Power", 90)) });
 
@@ -94,7 +130,9 @@ public sealed class ClamRadarChartViewTests
     {
         // Arrange
         using var capture = new TraceCapture();
-        using var view = new TestClamRadarChartView { Minimum = 10, Maximum = 5 };
+        using var view = new TestClamRadarChartView();
+        view.Minimum = 10;
+        view.Maximum = 5;
         view.Series.Add(new RadarSeries { ItemsSource = Entries(("A", 3), ("B", 4), ("C", 2)) });
         var message = "The radar chart Maximum is not greater than Minimum";
         var before = capture.Count(message);

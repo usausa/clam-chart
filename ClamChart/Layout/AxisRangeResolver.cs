@@ -108,7 +108,7 @@ internal static class AxisRangeResolver
 
         if (maximum is not null)
         {
-            return (low < high ? low : Math.Max(0, high - GetTimePadding(high)), high);
+            return low < high ? (low, high) : high > 0 ? (Math.Max(0, high - GetTimePadding(high)), high) : (0, GetTimePadding(0));
         }
 
         low = Double.IsNaN(low) ? high : low;
@@ -125,6 +125,8 @@ internal static class AxisRangeResolver
         var maximum = ClampOption(options.Maximum);
         return (minimum is { } low) && (maximum is { } high) && (high <= low) ? (null, null) : (minimum, maximum);
     }
+
+    public static double GetPadding(double value) => value == 0 ? 1 : Math.Abs(value) / 10;
 
     private static (double Low, double High) GetBounds(double dataMinimum, double dataMaximum, AxisRangeOptions options, double? minimum, double? maximum)
     {
@@ -180,8 +182,6 @@ internal static class AxisRangeResolver
 
     private static bool HasSpan(double low, double high) =>
         (high - low) > Math.Max(MinimumSpan, Math.Max(Math.Abs(low), Math.Abs(high)) * RelativeSpan);
-
-    private static double GetPadding(double value) => value == 0 ? 1 : Math.Abs(value) / 10;
 
     private static double SnapIndex(double value)
     {

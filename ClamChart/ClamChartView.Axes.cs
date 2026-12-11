@@ -151,7 +151,7 @@ public partial class ClamChartView
     {
         foreach (var series in attached)
         {
-            if (series.YAxis == ChartAxisTarget.Secondary)
+            if (series.IsVisible && (series.YAxis == ChartAxisTarget.Secondary))
             {
                 return true;
             }
@@ -164,7 +164,7 @@ public partial class ClamChartView
     {
         foreach (var series in attached)
         {
-            if ((series.Kind is not (ChartSeriesKind.Line or ChartSeriesKind.Scatter or ChartSeriesKind.RangeBar)) && ((series.YAxis == target) || !secondary))
+            if (series.IsVisible && (series.Kind is not (ChartSeriesKind.Line or ChartSeriesKind.Scatter or ChartSeriesKind.RangeBar)) && ((series.YAxis == target) || !secondary))
             {
                 return true;
             }

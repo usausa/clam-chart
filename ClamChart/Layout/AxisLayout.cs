@@ -3,6 +3,7 @@ namespace ClamChart.Layout;
 using System.Globalization;
 using System.Runtime.InteropServices;
 
+using ClamChart.Data;
 using ClamChart.Rendering;
 
 internal sealed class AxisLayout
@@ -24,6 +25,8 @@ internal sealed class AxisLayout
     private readonly List<ChartRect> titleMarkers = [];
     private readonly Dictionary<double, string> cache = [];
     private CultureInfo formatCulture = CultureInfo.InvariantCulture;
+    private double labelStep = Double.NaN;
+    private bool exponentLabels;
 
     public AxisLayoutOptions Options { get; private set; } = DefaultOptions;
 
@@ -167,13 +170,16 @@ internal sealed class AxisLayout
         PlaceTitleText(new ChartRect(-area.Height / 2, -lineHeight / 2, area.Height, lineHeight), lineHeight, markerCount, markerSize, true);
     }
 
-    public string GetLabelText(double value, IReadOnlyList<string?> categories) => GetText(value, categories);
+    public string GetLabelText(double value, IReadOnlyList<string?> categories) =>
+        exponentLabels && !IsPercent && HasDefaultFormat ? CompactNumberFormat.Format(value, labelStep, false, formatCulture) : GetText(value, categories);
 
     public string GetTrackingTimeText(double value, TimeLabelPrecision precision)
     {
         var finest = precision < TimeInterval.LabelPrecision ? precision : TimeInterval.LabelPrecision;
         var spansDays = (long)(Scale.Minimum / TimeSpan.TicksPerDay) != (long)(Scale.Maximum / TimeSpan.TicksPerDay);
-        return ChartTextFormat.FormatTime(value, null, null, ChartTextFormat.Default, TimeInterval.GetTrackingFormat(finest, spansDays), formatCulture);
+        var spansYears = ChartDateTime.FromTicks(Scale.Minimum).Year != ChartDateTime.FromTicks(Scale.Maximum).Year;
+        var format = spansYears ? TimeInterval.GetYearTrackingFormat(finest) : TimeInterval.GetTrackingFormat(finest, spansDays);
+        return ChartTextFormat.FormatTime(value, null, null, ChartTextFormat.Default, format, formatCulture);
     }
 
     public double ToPixel(double value) => Map(value, Scale);
@@ -300,14 +306,17 @@ internal sealed class AxisLayout
     {
         labels.Clear();
         LabelWidth = 0;
+        var exponent = (Options.Kind == ChartAxisKind.Numeric) && ticks.Exists(CompactNumberFormat.NeedsExponent);
+        if ((exponent != exponentLabels) || !Scale.Interval.Equals(labelStep) || (cache.Count > MaxCachedLabels))
+        {
+            exponentLabels = exponent;
+            labelStep = Scale.Interval;
+            cache.Clear();
+        }
+
         if (!ShowsLabels)
         {
             return;
-        }
-
-        if (cache.Count > MaxCachedLabels)
-        {
-            cache.Clear();
         }
 
         foreach (var tick in ticks)
@@ -334,6 +343,7 @@ internal sealed class AxisLayout
             {
                 ChartAxisKind.DateTime => ChartTextFormat.FormatTime(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetTickFormat(value), formatCulture),
                 _ when IsPercent && HasDefaultFormat => FormatPercent(value, formatCulture),
+                _ when HasDefaultFormat => CompactNumberFormat.Format(value, labelStep, exponentLabels, formatCulture),
                 _ => ChartTextFormat.FormatValue(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, formatCulture)
             };
             cache.Add(value, text);

@@ -67,6 +67,9 @@ public abstract partial class ChartViewBase
     internal double ResolveAnimationLength(double milliseconds) =>
         AnimationEnabled && (AnimationDuration > 0) && !IsSnapshot && !snapshotRestoring ? milliseconds * ClamChartSettings.ResolveAnimationScale() : 0;
 
+    internal double ResolveEntranceLength(double milliseconds) =>
+        AnimationEnabled && (AnimationDuration > 0) && !IsSnapshot ? milliseconds * ClamChartSettings.ResolveAnimationScale() : 0;
+
     private static bool ValidateDuration(object? value, string name) =>
         (value is int duration) && (duration >= 0) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be zero or more.");
 

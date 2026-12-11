@@ -222,9 +222,9 @@ internal sealed class RadialBarLayout
         {
             var entry = entries[i];
             var maximum = Double.IsFinite(entry.Maximum) ? entry.Maximum : options.Maximum;
-            var range = maximum - options.Minimum;
+            var range = (maximum / 2) - (options.Minimum / 2);
             var valid = Double.IsFinite(entry.Value) && (range > 0);
-            var raw = valid ? (entry.Value - options.Minimum) / range : Double.NaN;
+            var raw = valid ? ((entry.Value / 2) - (options.Minimum / 2)) / range : Double.NaN;
             var ratio = !valid ? 0 : wrap ? Math.Max(0, raw) : Math.Clamp(raw, 0, 1);
             var percentText = valid ? raw.ToString(PercentPattern, culture) : null;
             var valueText = valid ? options.Formatting.Format(entry.Value) : null;
@@ -396,7 +396,7 @@ internal sealed class RadialBarLayout
                 }
             }
 
-            Center = FitCenter(ValueFormatting.Format(total), options.CenterLabel, total, false, available, style, measurer);
+            Center = Double.IsFinite(total) ? FitCenter(ValueFormatting.Format(total), options.CenterLabel, total, false, available, style, measurer) : default;
         }
 
         if (!options.Selectable || (mode is not (ChartCenterValueMode.Auto or ChartCenterValueMode.Selected)))
@@ -428,12 +428,11 @@ internal sealed class RadialBarLayout
             var captionHeight = text is null ? 0 : measurer.GetLineHeight(captionSize);
             var height = valueHeight + (text is null ? 0 : CaptionGap + captionHeight);
             var width = Math.Max(valueWidth, captionWidth);
-            var top = CenterY - (height / 2);
-            var extent = Math.Sqrt((width * width / 4) + (height * height / 4));
+            var (x, top, extent) = CenterTextFit.Place(width, height, CenterX, CenterY, RingBounds);
             if (extent <= available)
             {
-                var valueBounds = new ChartRect(CenterX - (valueWidth / 2), top, valueWidth, valueHeight);
-                var captionBounds = text is null ? default : new ChartRect(CenterX - (captionWidth / 2), top + valueHeight + CaptionGap, captionWidth, captionHeight);
+                var valueBounds = new ChartRect(x - (valueWidth / 2), top, valueWidth, valueHeight);
+                var captionBounds = text is null ? default : new ChartRect(x - (captionWidth / 2), top + valueHeight + CaptionGap, captionWidth, captionHeight);
                 return new RadialBarCenter(value, text, valueSize, captionSize, valueBounds, captionBounds, number, isPercent);
             }
 

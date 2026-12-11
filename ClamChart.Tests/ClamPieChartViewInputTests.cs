@@ -396,11 +396,33 @@ public sealed class ClamPieChartViewInputTests
     }
 
     [Fact]
+    public void HidingTheLegendShowsEverySlice()
+    {
+        // Arrange
+        using var view = Chart(10, 30);
+        view.LegendToggleEnabled = true;
+        using var first = view.Paint(340, 340);
+        Tap(view, LegendItem(view, 0));
+        using var second = view.Paint(340, 340);
+
+        // Act
+        view.LegendVisible = false;
+        using var third = view.Paint(340, 340);
+
+        // Assert
+        Assert.Equal([0, 1], view.ChartLayout.Slices.Select(static x => x.DataIndex));
+        Assert.Empty(view.ChartLayout.HiddenSlices);
+    }
+
+    [Fact]
     public void HiddenSlicesFollowTheirNamesThroughDataChanges()
     {
         // Arrange
         var entries = new ObservableCollection<ChartEntry>(Entries(10, 30, 60));
-        using var view = new TestClamPieChartView { ItemsSource = entries, LegendVisible = true, LegendToggleEnabled = true };
+        using var view = new TestClamPieChartView();
+        view.ItemsSource = entries;
+        view.LegendVisible = true;
+        view.LegendToggleEnabled = true;
         view.OnAttached();
         using var first = view.Paint(340, 340);
         Tap(view, LegendItem(view, 1));
@@ -437,7 +459,7 @@ public sealed class ClamPieChartViewInputTests
 
     private static TestClamPieChartView Chart(params double[] values) => Chart(Entries(values));
 
-    private static TestClamPieChartView Chart(List<ChartEntry> entries) => new() { ItemsSource = entries, LegendVisible = true };
+    private static TestClamPieChartView Chart(IEnumerable<ChartEntry> entries) => new() { ItemsSource = entries, LegendVisible = true };
 
     private static List<ChartEntry> Entries(params double[] values) =>
         [.. values.Select(static (value, index) => new ChartEntry($"C{index}", value))];

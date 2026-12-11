@@ -204,6 +204,47 @@ public sealed class CartesianLayoutTests
     }
 
     [Fact]
+    public void FixedEndsOfTheSecondaryAxisAcrossZeroOnAThirdStepKeepPlainLabels()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddValues(ChartSeriesKind.Line, [0, 90]);
+        set.AddValues(ChartSeriesKind.Line, [-1, 2], axis: ChartAxisTarget.Secondary);
+        var options = new CartesianLayoutOptions
+        {
+            YAxis = new AxisLayoutOptions { Range = new AxisRangeOptions { Minimum = 0, Maximum = 90 }, MaxLabelCount = 10 },
+            SecondaryYAxis = new AxisLayoutOptions { Range = new AxisRangeOptions { Minimum = -1, Maximum = 2 } }
+        };
+
+        // Act
+        using var layout = Update(set, options);
+
+        // Assert
+        Assert.Equal(["0", "10", "20", "30", "40", "50", "60", "70", "80", "90"], layout.YAxis.Labels.Select(static x => x.Text));
+        Assert.Equal(0, layout.SecondaryYAxis.Ticks[3]);
+        Assert.Equal(["-1", "-0.67", "-0.33", "0", "0.33", "0.67", "1", "1.33", "1.67", "2"], layout.SecondaryYAxis.Labels.Select(static x => x.Text));
+    }
+
+    [Fact]
+    public void LabelsOfANarrowRangeTakeTheDigitsOfTheStep()
+    {
+        // Arrange
+        using var narrow = new TestSeriesSet();
+        narrow.AddPoints(ChartSeriesKind.Line, [(20.001, 20.001), (20.009, 20.009)]);
+        using var large = new TestSeriesSet();
+        large.AddValues(ChartSeriesKind.Line, [1234567880, 1234567960]);
+
+        // Act
+        using var layout = Update(narrow, new CartesianLayoutOptions());
+        using var compact = Update(large, new CartesianLayoutOptions());
+
+        // Assert
+        Assert.Equal(["20", "20.0025", "20.005", "20.0075", "20.01"], layout.YAxis.Labels.Select(static x => x.Text));
+        Assert.Equal("20.003", layout.GetTrackingLabel(20.003, narrow.Series));
+        Assert.Equal(["1.23456788B", "1.2345679B", "1.23456792B", "1.23456794B", "1.23456796B"], compact.YAxis.Labels.Select(static x => x.Text));
+    }
+
+    [Fact]
     public void SeriesOfTheSecondaryAxisUseThePrimaryWithoutIt()
     {
         // Arrange
@@ -627,6 +668,28 @@ public sealed class CartesianLayoutTests
     }
 
     [Fact]
+    public void BarsInDescendingOrderArePaddedLikeAscendingOnes()
+    {
+        // Arrange
+        var start = new DateTime(2026, 10, 1);
+        using var ascending = new TestSeriesSet();
+        ascending.AddTimes(ChartSeriesKind.Bar, [.. Enumerable.Range(0, 30).Select(i => (start.AddDays(i), 1d))]);
+        using var descending = new TestSeriesSet();
+        descending.AddTimes(ChartSeriesKind.Bar, [.. Enumerable.Range(0, 30).Select(i => (start.AddDays(29 - i), 1d))]);
+        var options = CategoryBars with { XAxis = new AxisLayoutOptions { Kind = ChartAxisKind.DateTime } };
+
+        // Act
+        using var first = Update(ascending, options);
+        using var second = Update(descending, options);
+
+        // Assert
+        Assert.Equal(first.XAxis.Scale.Minimum, second.XAxis.Scale.Minimum);
+        Assert.Equal(first.XAxis.Scale.Maximum, second.XAxis.Scale.Maximum);
+        Assert.Equal(first.BarColumnWidth, second.BarColumnWidth);
+        Assert.Equal(first.Geometries[0].BarWidth, second.Geometries[0].BarWidth);
+    }
+
+    [Fact]
     public void BarsOnANumericAxisArePaddedByHalfAColumn()
     {
         // Arrange
@@ -746,6 +809,24 @@ public sealed class CartesianLayoutTests
         Assert.Equal(Measurer.Measure("40", ChartStyles.Light.DataLabelFontSize, Double.PositiveInfinity), all.DataLabels[1].Width);
         Assert.Equal(Measurer.GetLineHeight(ChartStyles.Light.DataLabelFontSize), all.DataLabelHeight);
         Assert.Empty(none.DataLabels);
+    }
+
+    [Fact]
+    public void DataLabelsComeFromThePointsInTheVisibleRange()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddPoints(ChartSeriesKind.Line, [(0, 50), (10, 40), (20, 5), (30, 20), (40, 1)]);
+
+        // Act
+        using var extremes = Update(set, FixedXRange(5, 25) with { DataLabelsMode = ChartDataLabelsMode.MinMax });
+        using var last = Update(set, FixedXRange(5, 25) with { DataLabelsMode = ChartDataLabelsMode.Last });
+        using var all = Update(set, FixedXRange(5, 25) with { DataLabelsMode = ChartDataLabelsMode.All });
+
+        // Assert
+        Assert.Equal([1, 2], extremes.DataLabels.Select(static x => x.Index));
+        Assert.Equal([2], last.DataLabels.Select(static x => x.Index));
+        Assert.Equal([2, 1], all.DataLabels.Select(static x => x.Index));
     }
 
     [Fact]
@@ -958,6 +1039,39 @@ public sealed class CartesianLayoutTests
     }
 
     [Fact]
+    public void TrackingLabelOfATimeAxisAcceptsTheLastDate()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddTimes(ChartSeriesKind.Line, [(new DateTime(9999, 12, 1), 1d), (DateTime.MaxValue, 2d)]);
+        var options = new CartesianLayoutOptions { XAxis = new AxisLayoutOptions { Kind = ChartAxisKind.DateTime } };
+
+        // Act
+        using var layout = Update(set, options);
+        var text = layout.GetTrackingLabel(DateTime.MaxValue.Ticks, set.Series);
+
+        // Assert
+        Assert.Equal("12/31 23:59:59", text);
+    }
+
+    [Fact]
+    public void TrackingLabelOfATimeAxisShowsTheYearWhenTheRangeSpansYears()
+    {
+        // Arrange
+        var start = new DateTime(2025, 3, 1);
+        using var set = new TestSeriesSet();
+        set.AddTimes(ChartSeriesKind.Line, [.. Enumerable.Range(0, 400).Select(i => (start.AddDays(i), 1d))]);
+        var options = new CartesianLayoutOptions { XAxis = new AxisLayoutOptions { Kind = ChartAxisKind.DateTime } };
+
+        // Act
+        using var layout = Update(set, options);
+
+        // Assert
+        Assert.Equal("2025/3/1", layout.GetTrackingLabel(start.Ticks, set.Series));
+        Assert.Equal("2026/3/1", layout.GetTrackingLabel(start.AddYears(1).Ticks, set.Series));
+    }
+
+    [Fact]
     public void PercentStackedAxisIsLabelledWithPercentages()
     {
         // Arrange
@@ -1134,6 +1248,92 @@ public sealed class CartesianLayoutTests
         var size = ChartStyles.Light.LegendMarkerSize;
         Assert.Equal(LegendLayout.GetMarkerWidth(LegendMarkerKind.Dot, size), layout.Legend.Items[0].Marker.Width);
         Assert.Equal(LegendLayout.GetMarkerWidth(LegendMarkerKind.Line, size), layout.Legend.Items[1].Marker.Width);
+    }
+
+    [Fact]
+    public void AxisLabelsWithATickBelowAMillionthAllUseAnExponent()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddPoints(ChartSeriesKind.Line, [(0, 0), (1e-6, 1e-6)]);
+
+        // Act
+        using var layout = Update(set, new CartesianLayoutOptions());
+
+        // Assert
+        Assert.Equal(["0", "2.5e-7", "5e-7", "7.5e-7", "1e-6"], layout.YAxis.Labels.Select(static x => x.Text));
+        Assert.Equal("1e-6", layout.XAxis.Labels[^1].Text);
+        Assert.All(layout.XAxis.Labels.Skip(1), static x => Assert.Contains("e-", x.Text, StringComparison.Ordinal));
+        Assert.Equal("0.000001", layout.GetTrackingLabel(1e-6, set.Series));
+    }
+
+    [Fact]
+    public void AxisLabelsWithoutATickBelowAMillionthKeepTheirDecimals()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddEntries(ChartSeriesKind.Line, [("A", 1e-6), ("B", 2e-6)]);
+        var options = CategoryBars with { YAxis = new AxisLayoutOptions { Range = new AxisRangeOptions { NiceRange = false }, MaxLabelCount = 3 } };
+
+        // Act
+        using var layout = Update(set, options);
+
+        // Assert
+        Assert.Equal(["0.000001", "0.0000015", "0.000002"], layout.YAxis.Labels.Select(static x => x.Text));
+    }
+
+    [Fact]
+    public void AxisLabelsChangeTheirFormWhenATickBelowAMillionthComesOrGoes()
+    {
+        // Arrange
+        using var wide = new TestSeriesSet();
+        wide.AddEntries(ChartSeriesKind.Line, [("A", 1e-6), ("B", 2e-6)]);
+        using var narrow = new TestSeriesSet();
+        narrow.AddEntries(ChartSeriesKind.Line, [("A", 0), ("B", 1e-6)]);
+        var options = CategoryBars with { YAxis = new AxisLayoutOptions { Range = new AxisRangeOptions { NiceRange = false }, MaxLabelCount = 3 } };
+        using var layout = new CartesianLayout();
+
+        // Act & Assert
+        layout.Update(360, 240, new Thickness(8), ChartStyles.Light, CultureInfo.InvariantCulture, options, wide.Series, Measurer);
+        Assert.Equal(["0.000001", "0.0000015", "0.000002"], layout.YAxis.Labels.Select(static x => x.Text));
+        layout.Update(360, 240, new Thickness(8), ChartStyles.Light, CultureInfo.InvariantCulture, options, narrow.Series, Measurer);
+        Assert.Equal(["0", "5e-7", "1e-6"], layout.YAxis.Labels.Select(static x => x.Text));
+        layout.Update(360, 240, new Thickness(8), ChartStyles.Light, CultureInfo.InvariantCulture, options, wide.Series, Measurer);
+        Assert.Equal(["0.000001", "0.0000015", "0.000002"], layout.YAxis.Labels.Select(static x => x.Text));
+    }
+
+    [Fact]
+    public void TrackingLabelsOfACategoryAxisWithHiddenLabelsAfterAnExponentAxisAreTheCategories()
+    {
+        // Arrange
+        using var points = new TestSeriesSet();
+        points.AddPoints(ChartSeriesKind.Line, [(0, 0), (1e-6, 1)]);
+        using var entries = new TestSeriesSet();
+        entries.AddEntries(ChartSeriesKind.Line, [("Jan", 1), ("Feb", 2)]);
+        var hidden = CategoryBars with { XAxis = CategoryBars.XAxis with { LabelsVisible = false } };
+        using var layout = new CartesianLayout();
+
+        // Act
+        layout.Update(360, 240, new Thickness(8), ChartStyles.Light, CultureInfo.InvariantCulture, new CartesianLayoutOptions(), points.Series, Measurer);
+        layout.Update(360, 240, new Thickness(8), ChartStyles.Light, CultureInfo.InvariantCulture, hidden, entries.Series, Measurer);
+
+        // Assert
+        Assert.Equal("Jan", layout.GetTrackingLabel(0, entries.Series));
+    }
+
+    [Fact]
+    public void AxisLabelsWithAFormatKeepItAcrossAMillionth()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddEntries(ChartSeriesKind.Line, [("A", 0), ("B", 1e-6)]);
+        var options = CategoryBars with { YAxis = new AxisLayoutOptions { LabelFormat = ChartTextFormat.Parse("0.0E+0") } };
+
+        // Act
+        using var layout = Update(set, options);
+
+        // Assert
+        Assert.Equal(["0.0E+0", "2.5E-7", "5.0E-7", "7.5E-7", "1.0E-6"], layout.YAxis.Labels.Select(static x => x.Text));
     }
 
     private static CartesianLayoutOptions FixedXRange(double minimum, double maximum) =>

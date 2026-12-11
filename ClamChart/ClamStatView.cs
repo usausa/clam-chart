@@ -272,7 +272,7 @@ public partial class ClamStatView : ChartViewBase
         var bounds = ChartLayout.TrendBounds;
         trend.UpdateLayout(width, height, new Thickness(bounds.X, bounds.Y, Math.Max(0, width - bounds.Right), Math.Max(0, height - bounds.Bottom)), new SparklineLayoutOptions { Kind = TrendKind, Thickness = TrendThickness, Markers = ChartSparklineMarkers.None });
         var length = ResolveAnimationLength(AnimationDuration);
-        trend.CompleteTransition(captured, ResolveTrendEntrance(), length);
+        trend.CompleteTransition(captured, ResolveTrendEntrance(), ResolveEntranceLength(AnimationDuration), length);
         TryStartEntrance();
     }
 

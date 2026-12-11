@@ -91,6 +91,28 @@ public sealed class ClamHeatmapViewRenderingTests
     }
 
     [Fact]
+    public void ChangesInsideTheColorScaleAreFollowed()
+    {
+        // Arrange
+        using var view = Strip(0, 50, 100);
+        var colors = new List<Color> { Colors.White, Colors.Red };
+        view.ColorScale = colors;
+        using var before = view.Paint(300, 100);
+
+        // Act
+        colors[1] = Colors.Blue;
+        using var changed = view.Paint(300, 100);
+        colors.RemoveAt(1);
+        using var single = view.Paint(300, 100);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal(new SKColor(255, 0, 0), GetPixel(before, Center(layout, 2)));
+        Assert.Equal(new SKColor(0, 0, 255), GetPixel(changed, Center(layout, 2)));
+        Assert.Equal(new SKColor(255, 255, 255), GetPixel(single, Center(layout, 2)));
+    }
+
+    [Fact]
     public void ScaleLegendShowsTheWholeRamp()
     {
         // Arrange
@@ -154,12 +176,10 @@ public sealed class ClamHeatmapViewRenderingTests
     {
         // Arrange
         var start = new DateTime(2026, 10, 1);
-        using var view = new TestClamHeatmapView
-        {
-            LayoutMode = ChartHeatmapLayoutMode.Calendar,
-            Culture = CultureInfo.GetCultureInfo("en-US"),
-            ItemsSource = Enumerable.Range(0, 22).Select(day => new ChartTimePoint(start.AddDays(day), day)).ToList()
-        };
+        using var view = new TestClamHeatmapView();
+        view.LayoutMode = ChartHeatmapLayoutMode.Calendar;
+        view.Culture = CultureInfo.GetCultureInfo("en-US");
+        view.ItemsSource = Enumerable.Range(0, 22).Select(day => new ChartTimePoint(start.AddDays(day), day)).ToList();
 
         // Act
         using var bitmap = view.Paint(360, 200);
@@ -174,7 +194,8 @@ public sealed class ClamHeatmapViewRenderingTests
     public void EmptyHeatmapShowsTheEmptyText()
     {
         // Arrange
-        using var view = new TestClamHeatmapView { EmptyText = "No data" };
+        using var view = new TestClamHeatmapView();
+        view.EmptyText = "No data";
 
         // Act
         using var bitmap = view.Paint(300, 200);

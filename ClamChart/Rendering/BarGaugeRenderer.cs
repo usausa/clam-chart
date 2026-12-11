@@ -36,6 +36,7 @@ internal sealed class BarGaugeRenderer : IDisposable
     private readonly List<ChartDrawingThreshold> steps = [];
     private int version = -1;
     private SKColor shaderBase;
+    private ChartStyle? shaderStyle;
 
     public IChartTextMeasurer Measurer => text;
 
@@ -57,11 +58,12 @@ internal sealed class BarGaugeRenderer : IDisposable
     public void Render(SKCanvas canvas, BarGaugeLayout layout, GaugeInterpolator<BarGaugeRow> display, BarGaugeRenderState state, ChartStyle style)
     {
         var baseKey = state.BaseColor.ToSKColor();
-        if ((version != layout.Version) || (shaderBase != baseKey))
+        if ((version != layout.Version) || (shaderBase != baseKey) || !ReferenceEquals(shaderStyle, style))
         {
             ClearShaders();
             version = layout.Version;
             shaderBase = baseKey;
+            shaderStyle = style;
         }
 
         var track = ChartColor.GetTrack(style);

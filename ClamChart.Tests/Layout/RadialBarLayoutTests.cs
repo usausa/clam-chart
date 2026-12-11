@@ -119,6 +119,34 @@ public sealed class RadialBarLayoutTests
     }
 
     [Fact]
+    public void ExtremeRangesKeepTheRatioAndSkipATotalThatOverflows()
+    {
+        // Act
+        var layout = Layout([Entry(0, "A", 0)], new RadialBarLayoutOptions { Minimum = -1e308, Maximum = 1e308 });
+        var total = Layout([Entry(0, "A", 1e308), Entry(1, "B", 1e308)], new RadialBarLayoutOptions { Maximum = 1e308, CenterValueMode = ChartCenterValueMode.Total });
+
+        // Assert
+        Assert.Equal(0.5, layout.Rows[0].Ratio, Precision);
+        Assert.Equal("50%", layout.Center.Value);
+        Assert.False(total.Center.IsVisible);
+    }
+
+    [Fact]
+    public void TheCenterOfAHalfGaugeStaysInsideTheArea()
+    {
+        // Act
+        var layout = Layout([Entry(0, "Temperature", 50)], new RadialBarLayoutOptions { StartAngle = 270, SweepAngle = 180 }, 300, 160);
+
+        // Assert
+        var center = layout.Center;
+        var area = layout.RingBounds;
+        Assert.True(center.IsVisible);
+        Assert.InRange(center.ValueBounds.Y, area.Y, area.Bottom);
+        Assert.InRange(center.CaptionBounds.Bottom, area.Y, area.Bottom);
+        Assert.InRange(center.ValueBounds.X, area.X, area.Right);
+    }
+
+    [Fact]
     public void OtherCenterModesFollowTheMode()
     {
         // Arrange
@@ -158,7 +186,7 @@ public sealed class RadialBarLayoutTests
     public void LegendValuesFollowTheMode()
     {
         // Act
-        var layout = Layout([Entry(0, "Move", 50)], new RadialBarLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Bottom, LegendValueMode = ChartLegendValueMode.Percent }, 300, 300);
+        var layout = Layout([Entry(0, "Move", 50)], new RadialBarLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Bottom, LegendValueMode = ChartLegendValueMode.Percent });
 
         // Assert
         Assert.False(layout.Legend.Items[0].Value.IsEmpty);

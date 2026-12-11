@@ -75,8 +75,8 @@ public sealed class HeatmapLayoutTests
         var items = Days(new DateTime(2026, 10, 1), 22, static day => day == 9 ? null : day + 1);
 
         // Act
-        var sunday = Layout(items, new ChartValueOptions(), Calendar, 400, 200);
-        var monday = Layout(items, new ChartValueOptions(), Calendar with { FirstDayOfWeek = DayOfWeek.Monday }, 400, 200);
+        var sunday = Layout(items, new ChartValueOptions(), Calendar, 400);
+        var monday = Layout(items, new ChartValueOptions(), Calendar with { FirstDayOfWeek = DayOfWeek.Monday }, 400);
 
         // Assert
         Assert.Equal(new DateTime(2026, 9, 27), sunday.CalendarStart);
@@ -103,7 +103,7 @@ public sealed class HeatmapLayoutTests
         var items = Days(new DateTime(2026, 9, 1), 91, static day => day % 5);
 
         // Act
-        var layout = Layout(items, new ChartValueOptions(), Calendar, 400, 200);
+        var layout = Layout(items, new ChartValueOptions(), Calendar, 400);
 
         // Assert
         var grid = layout.GridBounds;
@@ -157,7 +157,7 @@ public sealed class HeatmapLayoutTests
         ChartTimePoint[] items = [new(new DateTime(1990, 1, 1), 5), new(new DateTime(2026, 10, 22), 9)];
 
         // Act
-        var layout = Layout(items, new ChartValueOptions(), Calendar, 400, 200);
+        var layout = Layout(items, new ChartValueOptions(), Calendar, 400);
 
         // Assert
         Assert.Equal(HeatmapLayout.MaxWeeks, layout.ColumnCount);
@@ -198,13 +198,29 @@ public sealed class HeatmapLayoutTests
     }
 
     [Fact]
+    public void AFixedEndBeyondTheValuesPushesTheOtherEndPastIt()
+    {
+        // Arrange
+        ChartEntry[] items = [new("A", 1), new("B", 3), new("C", 5)];
+
+        // Act
+        var below = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { Maximum = 0, LegendVisible = true });
+        var above = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { Minimum = 10 });
+
+        // Assert
+        Assert.Equal((-1d, 0d), (below.Minimum, below.Maximum));
+        Assert.Equal((10d, 11d), (above.Minimum, above.Maximum));
+        Assert.True(below.ScaleLabels.Count > 1);
+    }
+
+    [Fact]
     public void MatrixFillsTheAreaBesideTheLabels()
     {
         // Arrange
         TestHeatItem[] items = [new("Mon", "9", 0, 1), new("Tue", "10", 0, 2)];
 
         // Act
-        var layout = Layout(items, MatrixValues, Matrix with { CellGap = 2 }, 300, 200);
+        var layout = Layout(items, MatrixValues, Matrix with { CellGap = 2 });
 
         // Assert
         var labelHeight = layout.LabelHeight;
@@ -242,7 +258,7 @@ public sealed class HeatmapLayoutTests
         var items = Enumerable.Range(0, 11).Select(static i => new ChartEntry($"C{i}", i * 10)).ToList();
 
         // Act
-        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true }, 300, 200);
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true });
 
         // Assert
         var scale = layout.ScaleBounds;
@@ -268,7 +284,7 @@ public sealed class HeatmapLayoutTests
         var items = Enumerable.Range(0, 4).Select(static i => new ChartEntry($"C{i}", i)).ToList();
 
         // Act
-        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Right }, 300, 200);
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Right });
 
         // Assert
         var scale = layout.ScaleBounds;
@@ -279,6 +295,48 @@ public sealed class HeatmapLayoutTests
         Assert.Equal(300 - HeatmapLayout.ScaleThickness - HeatmapLayout.LabelGap - 5.5, scale.X, Precision);
         Assert.Equal(scale.Bottom, labels[0].Bounds.Bottom, Precision);
         Assert.Equal(scale.Y, labels[^1].Bounds.Y, Precision);
+    }
+
+    [Fact]
+    public void ScaleLabelsOfANarrowRangeTakeTheDigitsOfTheStep()
+    {
+        // Arrange
+        ChartEntry[] items = [new("A", 20.001), new("B", 20.005), new("C", 20.009)];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true });
+
+        // Assert
+        Assert.Equal(["20.001", "20.004", "20.006", "20.009"], layout.ScaleLabels.Select(static x => x.Text));
+    }
+
+    [Fact]
+    public void ScaleLabelsOfUnevenEndsBelowOneKeepThreeSignificantDigits()
+    {
+        // Arrange
+        ChartEntry[] items = [new("A", 0.0012345), new("B", 0.0045678)];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true });
+
+        // Assert
+        Assert.Equal(["0.00123", "0.00235", "0.00346", "0.00457"], layout.ScaleLabels.Select(static x => x.Text));
+    }
+
+    [Fact]
+    public void VerticalScaleMakesRoomForItsWidestText()
+    {
+        // Arrange
+        ChartEntry[] items = [new("A", 0), new("B", 1e9)];
+
+        // Act
+        var right = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Right });
+        var left = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Left });
+
+        // Assert
+        Assert.Contains(right.ScaleLabels, static x => x.Text.Length > 2);
+        Assert.All(right.ScaleLabels, x => Assert.True(x.Bounds.Right <= right.Bounds.Right + 1e-9));
+        Assert.All(left.ScaleLabels, x => Assert.True(x.Bounds.Right <= left.PlotBounds.X));
     }
 
     [Fact]
@@ -294,6 +352,49 @@ public sealed class HeatmapLayoutTests
         Assert.Equal(-1, layout.FindCell(250, 80));
         Assert.Equal(3, layout.FindNearestCell(250, 180));
         Assert.Equal(0, layout.FindNearestCell(-20, -20));
+    }
+
+    [Fact]
+    public void AScaleLabelBetweenANegativeAndAPositiveEndIsZeroWithoutTheErrorOfTheDivision()
+    {
+        // Arrange
+        var items = new List<ChartEntry> { new("A", -0.1), new("B", 0.2) };
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true }, 330);
+
+        // Assert
+        Assert.Equal(["-0.1", "0", "0.1", "0.2"], layout.ScaleLabels.Select(static x => x.Text));
+    }
+
+    [Fact]
+    public void TheEndsOfTheScaleKeepTheirValuesNearZero()
+    {
+        // Arrange
+        var items = new List<ChartEntry> { new("A", 1e-12), new("B", 1) };
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true });
+
+        // Assert
+        Assert.Equal("1e-12", layout.ScaleLabels[0].Text);
+    }
+
+    [Fact]
+    public void ScaleLabelsWithAValueBelowAMillionthAllUseAnExponent()
+    {
+        // Arrange
+        var items = Enumerable.Range(0, 11).Select(static i => new ChartEntry($"C{i}", i * 1e-7)).ToList();
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true });
+
+        // Assert
+        var texts = layout.ScaleLabels.Select(static x => x.Text).ToList();
+        Assert.True(texts.Count > 2);
+        Assert.Equal(("0", "1e-6"), (texts[0], texts[^1]));
+        Assert.All(texts.Skip(1), static x => Assert.Contains("e-", x, StringComparison.Ordinal));
+        Assert.Equal("0.000001", layout.FormatValue(1e-6));
     }
 
     private static int Cell(HeatmapLayout layout, int column, int row) => (row * layout.ColumnCount) + column;

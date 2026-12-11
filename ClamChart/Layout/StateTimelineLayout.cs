@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
+using ClamChart.Data;
 using ClamChart.Rendering;
 
 using SkiaSharp;
@@ -30,6 +31,7 @@ internal sealed class StateTimelineLayout
     private readonly Dictionary<(string Text, SKColor Color), int> stateIndexes = [];
     private readonly Dictionary<string, ChartValueMapping> mappings = [with(StringComparer.Ordinal)];
     private readonly List<ChartThreshold> steps = [];
+    private readonly ChartThreshold baseStep = new();
     private readonly List<string> stepLabels = [];
     private readonly List<SKColor> stepColors = [];
     private readonly List<HeatmapLabel> rowLabels = [];
@@ -60,6 +62,8 @@ internal sealed class StateTimelineLayout
 
     public TimeLabelPrecision TimePrecision { get; private set; } = TimeLabelPrecision.Month;
 
+    public long RangeEnd { get; private set; }
+
     public ChartValueFormatting Formatting { get; private set; } = ChartValueFormatting.Default;
 
     public int RowCount => rowNames.Count;
@@ -82,7 +86,7 @@ internal sealed class StateTimelineLayout
 
     public SKColor GetColor(int segment) => states[segments[segment].State].Color;
 
-    public static double GetEnd(StateTimelineSegment segment, double maximum) => Double.IsFinite(segment.End) ? segment.End : maximum;
+    public static double GetEnd(StateTimelineSegment segment, double maximum) => segment.End ?? maximum;
 
     public int FindRow(double y)
     {
@@ -143,9 +147,9 @@ internal sealed class StateTimelineLayout
         PlaceRows(options, style, culture, measurer, area);
     }
 
-    public static string FormatDuration(double ticks)
+    public static string FormatDuration(long ticks)
     {
-        var milliseconds = ticks / TimeSpan.TicksPerMillisecond;
+        var milliseconds = ticks / (double)TimeSpan.TicksPerMillisecond;
         if (!(milliseconds >= 0))
         {
             return String.Empty;
@@ -236,9 +240,12 @@ internal sealed class StateTimelineLayout
     {
         null => null,
         string text => text,
+        byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal => ToNumberKey(Convert.ToDouble(value, CultureInfo.InvariantCulture)),
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString()
     };
+
+    private static string ToNumberKey(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static Color? GetLevelColor(ChartThresholdLevel level, ChartStyle style) => level switch
     {
@@ -276,15 +283,20 @@ internal sealed class StateTimelineLayout
             steps.Insert(j, threshold);
         }
 
+        if ((steps.Count > 0) && !Double.IsNegativeInfinity(steps[0].Value))
+        {
+            steps.Insert(0, baseStep);
+        }
+
         stepLabels.Clear();
         stepColors.Clear();
         for (var i = 0; i < steps.Count; i++)
         {
             var step = steps[i];
             stepColors.Add((ThresholdResolver.GetColor(step, style) ?? style.OtherColor).ToSKColor());
-            stepLabels.Add(step.Label ?? (Double.IsNegativeInfinity(step.Value) && (i < steps.Count - 1)
-                ? "< " + options.Formatting.Format(steps[i + 1].Value)
-                : options.Formatting.Format(step.Value) + "+"));
+            stepLabels.Add(step.Label ?? (!Double.IsNegativeInfinity(step.Value)
+                ? options.Formatting.Format(step.Value) + "+"
+                : i < steps.Count - 1 ? "< " + options.Formatting.Format(steps[i + 1].Value) : string.Empty));
         }
 
         continuous[0] = style.GoodColor;
@@ -318,11 +330,6 @@ internal sealed class StateTimelineLayout
         hasNumbers = false;
         foreach (var entry in entries)
         {
-            if (!Double.IsFinite(entry.Start))
-            {
-                continue;
-            }
-
             var row = GetRowIndex(entry.Row);
             HasRowNames |= entry.Row is not null;
             sorted.Add((row, entry));
@@ -363,16 +370,16 @@ internal sealed class StateTimelineLayout
             while ((i < count) && (sorted[i].Row == row))
             {
                 var entry = sorted[i].Entry;
-                var next = (i + 1 < count) && (sorted[i + 1].Row == row) ? sorted[i + 1].Entry.Start : Double.PositiveInfinity;
+                long? next = (i + 1 < count) && (sorted[i + 1].Row == row) ? sorted[i + 1].Entry.Start : null;
                 i++;
-                var end = Double.IsFinite(entry.End) && (entry.End > entry.Start) ? Math.Min(entry.End, next) : next;
-                if (!(end > entry.Start) || !entry.HasState)
+                var end = (entry.End is { } last) && (last > entry.Start) ? Math.Min(last, next ?? last) : next;
+                if (((end is { } stop) && (stop <= entry.Start)) || !entry.HasState)
                 {
                     continue;
                 }
 
                 var (state, key) = ResolveState(entry, row, options, style);
-                if (options.MergeValues && (segments.Count > first) && (key == lastKey) && segments[^1].End.Equals(entry.Start))
+                if (options.MergeValues && (segments.Count > first) && (key == lastKey) && (segments[^1].End == entry.Start))
                 {
                     segments[^1] = segments[^1] with { End = end };
                     continue;
@@ -397,7 +404,7 @@ internal sealed class StateTimelineLayout
 
         var key = new StateKey(false, entry.Text, number ? entry.Number : Double.NaN);
         var raw = entry.Text ?? options.Formatting.Format(entry.Number);
-        if ((mappings.Count > 0) && mappings.TryGetValue(entry.Text ?? entry.Number.ToString(CultureInfo.InvariantCulture), out var mapping))
+        if ((mappings.Count > 0) && mappings.TryGetValue(entry.Text ?? ToNumberKey(entry.Number), out var mapping))
         {
             var color = (mapping.Color ?? GetLevelColor(mapping.Level, style))?.ToSKColor() ?? GetDefaultColor(entry, row);
             return (AddState(mapping.Text ?? raw, color, true), key);
@@ -418,8 +425,8 @@ internal sealed class StateTimelineLayout
             return stepColors[FindStep(entry.Number)];
         }
 
-        var range = rowMaximums[row] - rowMinimums[row];
-        var percent = range > 0 ? (entry.Number - rowMinimums[row]) / range : 0;
+        var range = (rowMaximums[row] / 2) - (rowMinimums[row] / 2);
+        var percent = range > 0 ? ((entry.Number / 2) - (rowMinimums[row] / 2)) / range : 0;
         return HeatmapPalette.GetColor(continuous, percent);
     }
 
@@ -458,9 +465,12 @@ internal sealed class StateTimelineLayout
         {
             for (var i = 0; i < steps.Count; i++)
             {
-                legendEntries.Add(new LegendEntry(legendEntries.Count, stepLabels[i], LegendMarkerKind.Dot));
-                legendTexts.Add(stepLabels[i]);
-                legendColors.Add(stepColors[i]);
+                if (stepLabels[i].Length > 0)
+                {
+                    legendEntries.Add(new LegendEntry(legendEntries.Count, stepLabels[i], LegendMarkerKind.Dot));
+                    legendTexts.Add(stepLabels[i]);
+                    legendColors.Add(stepColors[i]);
+                }
             }
 
             return;
@@ -533,9 +543,10 @@ internal sealed class StateTimelineLayout
         var axisHeight = Axis.ShowsLabels ? lineHeight + CartesianLayout.LabelGap : 0;
         var plot = new ChartRect(left, area.Y, Math.Max(0, area.Right - left), Math.Max(0, area.Height - axisHeight));
         var (minimum, maximum) = GetDataRange();
-        Axis.Resolve(minimum, maximum, plot.Width, NoCategories, null, measurer, fontSize, plot.Width);
+        Axis.Resolve(minimum ?? Double.NaN, maximum ?? Double.NaN, plot.Width, NoCategories, null, measurer, fontSize, plot.Width);
         Axis.Place(plot, area, lineHeight, CartesianLayout.LabelGap);
         Plot = plot;
+        RangeEnd = (maximum is { } dataEnd) && Axis.Scale.Maximum.Equals(dataEnd) ? dataEnd : ChartDateTime.ClampTicks(Axis.Scale.Maximum);
 
         var rows = rowNames.Count;
         RowHeight = rows > 0 ? plot.Height * options.RowHeight / rows : 0;
@@ -544,15 +555,15 @@ internal sealed class StateTimelineLayout
         TimePrecision = GetTimePrecision();
     }
 
-    private (double Minimum, double Maximum) GetDataRange()
+    private (long? Minimum, long? Maximum) GetDataRange()
     {
-        var minimum = Double.NaN;
-        var maximum = Double.NaN;
+        long? minimum = null;
+        long? maximum = null;
         foreach (var segment in segments)
         {
-            var end = Double.IsFinite(segment.End) ? segment.End : segment.Start;
-            minimum = Double.IsNaN(minimum) ? segment.Start : Math.Min(minimum, segment.Start);
-            maximum = Double.IsNaN(maximum) ? end : Math.Max(maximum, end);
+            var end = segment.End ?? segment.Start;
+            minimum = Math.Min(minimum ?? segment.Start, segment.Start);
+            maximum = Math.Max(maximum ?? end, end);
         }
 
         return (minimum, maximum);
@@ -587,9 +598,9 @@ internal sealed class StateTimelineLayout
         foreach (var segment in segments)
         {
             times.Add(segment.Start);
-            if (Double.IsFinite(segment.End))
+            if (segment.End is { } end)
             {
-                times.Add(segment.End);
+                times.Add(end);
             }
         }
 

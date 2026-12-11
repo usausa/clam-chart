@@ -41,6 +41,20 @@ public sealed class ClamStateTimelineViewAnimationTests
     }
 
     [Fact]
+    public void ASnapshotBeforeTheFirstPaintKeepsTheEntrance()
+    {
+        // Arrange
+        using var view = Chart();
+
+        // Act
+        using var image = view.RenderToImage(new Size(200, 100), 1);
+        using var bitmap = view.Paint(300, 200);
+
+        // Assert
+        Assert.True(view.IsAnimating);
+    }
+
+    [Fact]
     public void FadeShowsEveryStateAtOnce()
     {
         // Arrange

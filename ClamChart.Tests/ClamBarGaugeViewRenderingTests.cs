@@ -71,6 +71,25 @@ public sealed class ClamBarGaugeViewRenderingTests
     }
 
     [Fact]
+    public void GradientsFollowAChangeOfTheStatusColors()
+    {
+        // Arrange
+        using var view = Gauge(new ChartEntry("A", 90));
+        view.FillMode = ChartFillMode.Gradient;
+        view.Thresholds.Add(new ChartThreshold { Level = ChartThresholdLevel.Good });
+        view.Thresholds.Add(new ChartThreshold { Value = 60, Level = ChartThresholdLevel.Warning });
+        using var before = view.Paint(300, 8);
+
+        // Act
+        view.GoodColor = Colors.Blue;
+        using var after = view.Paint(300, 8);
+
+        // Assert
+        Assert.Equal(Good, GetPixel(before, 45, 4), ColorComparer.Loose);
+        Assert.Equal(new SKColor(0, 0, 255), GetPixel(after, 45, 4), ColorComparer.Loose);
+    }
+
+    [Fact]
     public void SegmentedLightsTheCellsUpToTheValue()
     {
         // Arrange
@@ -200,7 +219,9 @@ public sealed class ClamBarGaugeViewRenderingTests
     public void EmptyTextIsShownWithoutRows()
     {
         // Arrange
-        using var view = new TestClamBarGaugeView { ItemsSource = new List<ChartEntry>(), EmptyText = "No data" };
+        using var view = new TestClamBarGaugeView();
+        view.ItemsSource = new List<ChartEntry>();
+        view.EmptyText = "No data";
 
         // Act
         using var bitmap = view.Paint(300, 80);
@@ -216,16 +237,14 @@ public sealed class ClamBarGaugeViewRenderingTests
     public void FramesDoNotAllocate(ChartBarGaugeMode mode, ChartFillMode fill)
     {
         // Arrange
-        using var view = new TestClamBarGaugeView
-        {
-            AnimationDriver = new TestAnimationDriver(),
-            ItemsSource = new List<ChartEntry> { new("Tokyo", 82, Target: 90), new("Osaka", 58), new("Nagoya", 31, Maximum: 50) },
-            EntranceAnimation = ChartEntranceAnimation.None,
-            DisplayMode = mode,
-            FillMode = fill,
-            LabelPosition = ChartBarGaugeLabelPosition.Left,
-            ValueMode = ChartBarGaugeValueMode.ValueOfMaximum
-        };
+        using var view = new TestClamBarGaugeView();
+        view.AnimationDriver = new TestAnimationDriver();
+        view.ItemsSource = new List<ChartEntry> { new("Tokyo", 82, Target: 90), new("Osaka", 58), new("Nagoya", 31, Maximum: 50) };
+        view.EntranceAnimation = ChartEntranceAnimation.None;
+        view.DisplayMode = mode;
+        view.FillMode = fill;
+        view.LabelPosition = ChartBarGaugeLabelPosition.Left;
+        view.ValueMode = ChartBarGaugeValueMode.ValueOfMaximum;
         view.Thresholds.Add(new ChartThreshold { Level = ChartThresholdLevel.Good });
         view.Thresholds.Add(new ChartThreshold { Value = 60, Level = ChartThresholdLevel.Warning });
         view.Thresholds.Add(new ChartThreshold { Value = 80, Level = ChartThresholdLevel.Critical });
@@ -235,13 +254,7 @@ public sealed class ClamBarGaugeViewRenderingTests
         view.Render(canvas, 360, 120);
 
         // Act
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            for (var i = 0; i < 4; i++)
-            {
-                view.Render(canvas, 360, 120);
-            }
-        });
+        var allocated = MeasureFrames(view, canvas);
 
         // Assert
         Assert.Equal(0, allocated);
@@ -282,6 +295,17 @@ public sealed class ClamBarGaugeViewRenderingTests
         }
 
         return count;
+    }
+
+    private static long MeasureFrames(TestClamBarGaugeView view, SKCanvas canvas)
+    {
+        return ChartAllocation.Measure(() =>
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                view.Render(canvas, 360, 120);
+            }
+        });
     }
 
     private sealed class ColorComparer : IEqualityComparer<SKColor>

@@ -184,7 +184,7 @@ public sealed class ClamSparklineViewTests
         using var bitmap = view.Paint(100, 30);
 
         // Assert
-        Assert.Equal(40, view.ChartLayout.Scale.Maximum - SparklineLayout.FlatRange);
+        Assert.Equal(44, view.ChartLayout.Scale.Maximum);
     }
 
     [Fact]

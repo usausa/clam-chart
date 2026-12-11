@@ -84,6 +84,18 @@ public sealed class BarGaugeLayoutTests
     }
 
     [Fact]
+    public void ExtremeRangesKeepTheRatio()
+    {
+        // Act
+        var layout = Layout([Entry(0, "A", 0, target: 5e307)], new BarGaugeLayoutOptions { Minimum = -1e308, Maximum = 1e308, ValueMode = ChartBarGaugeValueMode.Percent }, 300, 200);
+
+        // Assert
+        Assert.Equal(0.5, layout.Rows[0].Ratio, 9);
+        Assert.Equal(0.75, layout.Rows[0].TargetRatio, 9);
+        Assert.Equal("50%", layout.Rows[0].ValueText);
+    }
+
+    [Fact]
     public void ValueModesChooseTheText()
     {
         // Arrange

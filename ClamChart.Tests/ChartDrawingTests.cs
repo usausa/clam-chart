@@ -22,6 +22,49 @@ public sealed class ChartDrawingTests
     }
 
     [Fact]
+    public void ValuesBeyondAFixedRangeStayInsideTheBounds()
+    {
+        // Arrange
+        using var bitmap = new SKBitmap(100, 60);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear();
+
+        // Act
+        ChartDrawing.DrawSparkline(canvas, new SKRect(0, 20, 100, 40), [0, 10, 0], new SparklineDrawOptions { Kind = ChartSparklineKind.Area, Color = SKColors.Red, Markers = ChartSparklineMarkers.High, Minimum = 0, Maximum = 5 });
+
+        // Assert
+        var outside = 0;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                if (((y < 20) || (y >= 40)) && (bitmap.GetPixel(x, y).Alpha > 0))
+                {
+                    outside++;
+                }
+            }
+        }
+
+        Assert.Equal(0, outside);
+        Assert.Equal(SKColors.Red, bitmap.GetPixel(50, 22));
+    }
+
+    [Fact]
+    public void LineOfALargeConstantIsDrawnAcrossTheMiddle()
+    {
+        // Arrange
+        using var bitmap = new SKBitmap(100, 40);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear();
+
+        // Act
+        ChartDrawing.DrawSparkline(canvas, new SKRect(0, 0, 100, 40), [2e16, 2e16, 2e16], new SparklineDrawOptions { Color = SKColors.Red, Markers = ChartSparklineMarkers.None });
+
+        // Assert
+        Assert.Equal(SKColors.Red, bitmap.GetPixel(50, 20));
+    }
+
+    [Fact]
     public void AreaIsFilledUnderTheLine()
     {
         // Arrange

@@ -92,12 +92,12 @@ public partial class ClamHeatmapView
 
     private bool TryStartEntrance()
     {
-        if ((entranceShown && !entranceRequested) || (RenderedPointCount == 0))
+        if (IsSnapshot || (entranceShown && !entranceRequested) || (RenderedPointCount == 0))
         {
             return false;
         }
 
-        var length = ResolveAnimationLength(AnimationDuration);
+        var length = ResolveEntranceLength(AnimationDuration);
         if ((EntranceAnimation == ChartEntranceAnimation.None) || (length < 1))
         {
             entranceShown = true;

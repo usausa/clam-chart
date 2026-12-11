@@ -648,13 +648,55 @@ public sealed class ClamChartViewRenderingTests
         // Arrange
         using var view = new TestClamChartView();
         view.Series.Add(new LineSeries { ItemsSource = new List<double>() });
-        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 1, 2 }, IsVisible = false });
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { Double.NaN, Double.NaN }, IsVisible = false });
 
         // Act
         using var bitmap = view.Paint(200, 120);
 
         // Assert
         Assert.Equal(0, CountVisiblePixels(bitmap));
+    }
+
+    [Fact]
+    public void HiddenDataKeepsTheLegendAndTheAxesUnderTheEmptyText()
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        using var plain = new TestClamChartView();
+        view.LegendVisible = true;
+        view.EmptyText = "No data";
+        plain.LegendVisible = true;
+        view.Series.Add(new LineSeries { Title = "A", ItemsSource = new List<double>() });
+        view.Series.Add(new LineSeries { Title = "B", ItemsSource = new List<double> { 1, 2 }, IsVisible = false });
+        plain.Series.Add(new LineSeries { Title = "A", ItemsSource = new List<double>() });
+        plain.Series.Add(new LineSeries { Title = "B", ItemsSource = new List<double> { 1, 2 }, IsVisible = false });
+
+        // Act
+        using var bitmap = view.Paint(300, 200);
+        using var withoutText = plain.Paint(300, 200);
+
+        // Assert
+        var marker = view.ChartLayout.Legend.Items[1].Marker;
+        Assert.True(GetPixelAlpha(bitmap, marker.CenterX, marker.CenterY) > 0);
+        Assert.True(CountVisiblePixels(bitmap) > CountVisiblePixels(withoutText));
+    }
+
+    [Fact]
+    public void SeriesOfOnlyMissingValuesShowOnlyTheEmptyText()
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        using var empty = new TestClamChartView();
+        view.EmptyText = "No data";
+        empty.EmptyText = "No data";
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { Double.NaN, Double.NaN } });
+
+        // Act
+        using var bitmap = view.Paint(200, 120);
+        using var expected = empty.Paint(200, 120);
+
+        // Assert
+        Assert.Equal(CountVisiblePixels(expected), CountVisiblePixels(bitmap));
     }
 
     [Fact]
@@ -833,6 +875,54 @@ public sealed class ClamChartViewRenderingTests
         var x = layout.XAxis.ToPixel(0.75);
         Assert.Equal(Lime, GetPixel(areaBitmap, x, layout.YAxis.ToPixel(30)));
         Assert.Equal(Red, GetPixel(areaBitmap, x, layout.YAxis.ToPixel(60)));
+    }
+
+    [Fact]
+    public void ColorSeriesPaintsStackedMarkersByTheirStackedPosition()
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.Density = ChartDensity.Full;
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 100, GridLinesVisible = false };
+        view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Always });
+        view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Always });
+        view.Thresholds = Steps(50);
+        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var x = layout.XAxis.ToPixel(layout.Geometries[1].X[1]);
+        Assert.Equal(Lime, GetPixel(bitmap, x, layout.YAxis.ToPixel(30) - 2));
+        Assert.Equal(Red, GetPixel(bitmap, x, layout.YAxis.ToPixel(60) - 2));
+    }
+
+    [Fact]
+    public void ColorSeriesPaintsTrackedMarkersOfStacksByTheirStackedPosition()
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.Density = ChartDensity.Full;
+        view.TrackballMode = ChartTrackballMode.Touch;
+        view.TooltipVisible = false;
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 100, GridLinesVisible = false };
+        view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Never });
+        view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Never });
+        view.Thresholds = Steps(50);
+        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        using var first = view.Paint(360, 240);
+        var layout = view.ChartLayout;
+        var x = layout.XAxis.ToPixel(layout.Geometries[1].X[1]);
+
+        // Act
+        view.HandleTouch(1, SKTouchAction.Pressed, new Point(x, 150), 0);
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.Equal(Lime, GetPixel(bitmap, x, layout.YAxis.ToPixel(30)));
+        Assert.Equal(Red, GetPixel(bitmap, x, layout.YAxis.ToPixel(60)));
     }
 
     [Fact]
@@ -1138,8 +1228,8 @@ public sealed class ClamChartViewRenderingTests
         var cells = view.ChartLayout.Legend.Cells;
         var sorted = cells.First(static cell => cell.Sorted);
         var plain = cells.First(static cell => (cell.Row < 0) && !cell.Sorted);
-        Assert.True(CountPixels(bitmap, ToSKRect(sorted.Bounds), IsPrimaryInk) > 0, "並べ替え中の見出しが濃い文字色で描かれていない");
-        Assert.Equal(0, CountPixels(bitmap, ToSKRect(plain.Bounds), IsPrimaryInk));
+        Assert.True(CountPixels(bitmap, ToSkRect(sorted.Bounds), IsPrimaryInk) > 0, "並べ替え中の見出しが濃い文字色で描かれていない");
+        Assert.Equal(0, CountPixels(bitmap, ToSkRect(plain.Bounds), IsPrimaryInk));
     }
 
     [Fact]
@@ -1199,7 +1289,7 @@ public sealed class ClamChartViewRenderingTests
         };
 
     private static List<ChartThreshold> Steps(double value) =>
-        [new ChartThreshold { Color = Colors.Lime }, new ChartThreshold { Value = value, Color = Colors.Red }];
+        [new() { Color = Colors.Lime }, new() { Value = value, Color = Colors.Red }];
 
     private static TestClamChartView ThresholdChart(string? label)
     {
@@ -1263,7 +1353,7 @@ public sealed class ClamChartViewRenderingTests
     private static bool IsPrimaryInk(SKColor color) =>
         (color.Alpha > 200) && (color.Red < 40) && (color.Green < 40) && (color.Blue < 40);
 
-    private static SKRect ToSKRect(ChartRect bounds) =>
+    private static SKRect ToSkRect(ChartRect bounds) =>
         new((float)bounds.X, (float)bounds.Y, (float)bounds.Right, (float)bounds.Bottom);
 
     private static bool IsInk(SKColor color) =>

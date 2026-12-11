@@ -68,7 +68,7 @@ internal static class NiceScale
     {
         if (!TryDecomposeShort(step, out _, out var exponent))
         {
-            return value;
+            return Double.IsFinite(step) && (Math.Abs(value) <= step * Tolerance) ? 0 : value;
         }
 
         var index = Math.Round(value / step);
@@ -86,13 +86,23 @@ internal static class NiceScale
             var high = niceMaximum ? Ceiling(maximum, step) : maximum;
             if ((((high - low) / step) <= divisions + Tolerance) || (step >= span))
             {
-                return new AxisScale(low, high, step);
+                return new AxisScale(low, high, Refine(low, high, step));
             }
 
             step = NextStep(step);
         }
 
         return new AxisScale(minimum, maximum, span);
+    }
+
+    private static double Refine(double minimum, double maximum, double step)
+    {
+        while ((maximum > minimum) && (step > maximum - minimum) && (Math.Ceiling((minimum / step) - Tolerance) > Math.Floor((maximum / step) + Tolerance)))
+        {
+            step = Step(step / 2);
+        }
+
+        return step;
     }
 
     private static (double Mantissa, int Exponent) Decompose(double value)

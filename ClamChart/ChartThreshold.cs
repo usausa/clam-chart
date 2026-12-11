@@ -2,7 +2,7 @@ namespace ClamChart;
 
 public sealed class ChartThreshold : Element
 {
-    public static readonly BindableProperty ValueProperty = BindableProperty.Create(nameof(Value), typeof(double), typeof(ChartThreshold), Double.NegativeInfinity);
+    public static readonly BindableProperty ValueProperty = BindableProperty.Create(nameof(Value), typeof(double), typeof(ChartThreshold), Double.NegativeInfinity, validateValue: static (_, value) => ValidateValue(value, nameof(Value)));
     public static readonly BindableProperty ColorProperty = BindableProperty.Create(nameof(Color), typeof(Color), typeof(ChartThreshold));
     public static readonly BindableProperty LevelProperty = BindableProperty.Create(nameof(Level), typeof(ChartThresholdLevel), typeof(ChartThreshold));
     public static readonly BindableProperty LabelProperty = BindableProperty.Create(nameof(Label), typeof(string), typeof(ChartThreshold));
@@ -39,4 +39,7 @@ public sealed class ChartThreshold : Element
         get => (ChartAxisTarget)GetValue(YAxisProperty);
         set => SetValue(YAxisProperty, value);
     }
+
+    private static bool ValidateValue(object? value, string name) =>
+        (value is not double number) || !Double.IsNaN(number) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must not be NaN.");
 }

@@ -138,10 +138,7 @@ public partial class ClamRadarChartView : ChartViewBase
         }
 
         released = true;
-        foreach (var series in attached)
-        {
-            series.ReplaceSnapshot(DataSnapshot.Empty);
-        }
+        ReleaseSeries();
     }
 
     internal override void OnAttached()
@@ -201,7 +198,7 @@ public partial class ClamRadarChartView : ChartViewBase
     internal override void Render(SKCanvas canvas, float width, float height)
     {
         var painter = EnsureRenderer();
-        if (!HasVisibleData())
+        if (!HasData(false))
         {
             if (!String.IsNullOrEmpty(EmptyText))
             {
@@ -215,6 +212,10 @@ public partial class ClamRadarChartView : ChartViewBase
         interaction.TooltipVisible = TooltipVisible;
         Interpolator.Easing = AnimationEasing;
         painter.Render(canvas, ChartLayout, Interpolator, attached, colors, interaction, EffectiveStyle, width, height);
+        if (!HasData(true) && !String.IsNullOrEmpty(EmptyText))
+        {
+            painter.DrawEmptyText(canvas, EmptyText, ChartLayout.Bounds, EffectiveStyle);
+        }
     }
 
     internal override string? CreateAutomationSummary(ChartSummaryText text)
@@ -335,11 +336,11 @@ public partial class ClamRadarChartView : ChartViewBase
         return count;
     }
 
-    private bool HasVisibleData()
+    private bool HasData(bool visibleOnly)
     {
         foreach (var series in attached)
         {
-            if (series.IsVisible && (series.Snapshot.Count > 0))
+            if ((!visibleOnly || series.IsVisible) && series.Snapshot.HasFinitePoint())
             {
                 return true;
             }

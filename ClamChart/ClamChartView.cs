@@ -118,10 +118,8 @@ public partial class ClamChartView : ChartViewBase
         thresholdsWatcher.Deactivate();
         ChartLayout.Dispose();
         Interpolator.Dispose();
-        foreach (var series in attached)
-        {
-            series.ReplaceSnapshot(DataSnapshot.Empty);
-        }
+        ReleaseSeries();
+        ReleaseAnnotations();
     }
 
     internal override void OnAttached()
@@ -190,7 +188,7 @@ public partial class ClamChartView : ChartViewBase
     internal override void Render(SKCanvas canvas, float width, float height)
     {
         var painter = EnsureRenderer();
-        if (!HasVisibleData())
+        if (!HasData(false))
         {
             if (!String.IsNullOrEmpty(EmptyText))
             {
@@ -204,6 +202,10 @@ public partial class ClamChartView : ChartViewBase
         interaction.TooltipVisible = TooltipVisible;
         Interpolator.Easing = AnimationEasing;
         painter.Render(canvas, ChartLayout, Interpolator, attached, colors, EffectiveStyle, interaction, new CartesianRenderState(ThresholdsMode, attachedAnnotations, Downsampling, EffectPhase), width, height);
+        if (!HasData(true) && !String.IsNullOrEmpty(EmptyText))
+        {
+            painter.DrawEmptyText(canvas, EmptyText, ChartLayout.Bounds, EffectiveStyle);
+        }
     }
 
     internal override string? CreateAutomationSummary(ChartSummaryText text)
@@ -248,7 +250,7 @@ public partial class ClamChartView : ChartViewBase
                 continue;
             }
 
-            var axis = layout.GetValueAxis(item.Axis).Options;
+            var axis = layout.GetValueAxis(item.Axis);
             text.BeginGroup(!String.IsNullOrEmpty(item.Title) ? item.Title : named ? text.SeriesName(s + 1) : null);
             text.AddCount(count, false);
             text.AddValue(ChartSummaryWord.Maximum, CartesianLayout.FormatValue(y[maximum], item, axis, false, text.Culture), layout.GetTrackingLabel(x[maximum], layoutSeries));
@@ -290,11 +292,11 @@ public partial class ClamChartView : ChartViewBase
         return false;
     }
 
-    private bool HasVisibleData()
+    private bool HasData(bool visibleOnly)
     {
         foreach (var series in attached)
         {
-            if (series.IsVisible && (series.Snapshot.Count > 0))
+            if ((!visibleOnly || series.IsVisible) && series.Snapshot.HasFinitePoint())
             {
                 return true;
             }

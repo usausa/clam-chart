@@ -153,7 +153,7 @@ public partial class ClamStateTimelineView
 
         var layout = ChartLayout;
         var segment = layout.Segments[index];
-        var end = StateTimelineLayout.GetEnd(segment, layout.Axis.Scale.Maximum);
+        var end = segment.End ?? layout.RangeEnd;
         interaction.TooltipHeader = layout.Axis.GetTrackingTimeText(segment.Start, layout.TimePrecision) + " – " + layout.Axis.GetTrackingTimeText(end, layout.TimePrecision);
         var name = layout.RowNames[segment.Row];
         texts.Add(String.IsNullOrEmpty(name) ? layout.GetText(index) : name + " " + layout.GetText(index));

@@ -397,6 +397,13 @@ public partial class ClamPieChartView : ChartViewBase
         var density = EffectiveDensity;
         var selectable = IsSelectable;
         var center = (CenterValueFormatter is not null) || (CenterValueConverter is not null) || !centerValueFormat.IsDefault;
+        var legendVisible = LegendVisible ?? (density == ChartDensity.Full);
+        if (!legendVisible && (hiddenLabels.Count > 0))
+        {
+            hiddenLabels.Clear();
+            hiddenChanged = true;
+        }
+
         return new PieLayoutOptions
         {
             InnerRadius = InnerRadius,
@@ -410,7 +417,7 @@ public partial class ClamPieChartView : ChartViewBase
             OthersLabel = OthersLabel,
             LabelsMode = density == ChartDensity.Minimal ? ChartPieLabelsMode.None : LabelsMode,
             LabelContent = LabelContent,
-            LegendVisible = LegendVisible ?? (density == ChartDensity.Full),
+            LegendVisible = legendVisible,
             LegendPosition = LegendPosition,
             LegendMaxRows = density == ChartDensity.Full ? LegendLayout.MaxRows : 1,
             LegendValueMode = LegendValueMode,

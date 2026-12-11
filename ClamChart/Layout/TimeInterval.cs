@@ -1,5 +1,7 @@
 namespace ClamChart.Layout;
 
+using ClamChart.Data;
+
 internal readonly record struct TimeInterval(ChartDateTimeIntervalType Unit, int Count)
 {
     public long MinimumTicks => Count <= (DateTime.MaxValue.Ticks / UnitTicks) ? Math.Max(Count, 1) * UnitTicks : DateTime.MaxValue.Ticks;
@@ -67,6 +69,14 @@ internal readonly record struct TimeInterval(ChartDateTimeIntervalType Unit, int
         _ => GetDefaultFormat(precision)
     };
 
+    public static string GetYearTrackingFormat(TimeLabelPrecision precision) => precision switch
+    {
+        TimeLabelPrecision.Second => "yyyy/M/d HH:mm:ss",
+        TimeLabelPrecision.Minute => "yyyy/M/d HH:mm",
+        TimeLabelPrecision.Day => "yyyy/M/d",
+        _ => GetDefaultFormat(precision)
+    };
+
     public static TimeLabelPrecision GetValuePrecision(ReadOnlySpan<double> values, TimeLabelPrecision precision)
     {
         foreach (var value in values)
@@ -78,7 +88,7 @@ internal readonly record struct TimeInterval(ChartDateTimeIntervalType Unit, int
 
             if (Double.IsFinite(value) && (value >= 0) && (value <= DateTime.MaxValue.Ticks))
             {
-                var current = GetValuePrecision((long)value);
+                var current = GetValuePrecision(ChartDateTime.ClampTicks(value));
                 if (current < precision)
                 {
                     precision = current;

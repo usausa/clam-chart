@@ -117,6 +117,15 @@ public sealed class NiceScaleTests
     }
 
     [Theory]
+    [InlineData(-1.1102230246251565E-16, 0)]
+    [InlineData(0.6666666666666667, 0.6666666666666667)]
+    public void SnapOfAnIrregularStepTurnsOnlyTheNoiseNearZeroIntoZero(double value, double expected)
+    {
+        // Act & Assert
+        Assert.Equal(expected, NiceScale.Snap(value, 1.0 / 3));
+    }
+
+    [Theory]
     [InlineData(0, 87, 4, 0, 100, 25)]
     [InlineData(3, 97, 5, 0, 100, 20)]
     [InlineData(-37, 52, 5, -40, 60, 20)]
@@ -146,6 +155,15 @@ public sealed class NiceScaleTests
         // Act & Assert
         Assert.Equal(new AxisScale(3, 100, 20), NiceScale.Create(3, 97, 5, false, true));
         Assert.Equal(new AxisScale(3, 97, 20), NiceScale.Create(3, 97, 5, false, false));
+    }
+
+    [Fact]
+    public void CreateWithoutNiceEndsHalvesTheStepUntilAMultipleIsInTheRange()
+    {
+        // Act & Assert
+        Assert.Equal(new AxisScale(3.2, 31, 25), NiceScale.Create(3.2, 31, 1, false, false));
+        Assert.Equal(new AxisScale(0.6, 0.9, 0.25), NiceScale.Create(0.6, 0.9, 1, false, false));
+        Assert.Equal(new AxisScale(3.2, 50, 50), NiceScale.Create(3.2, 31, 1, false, true));
     }
 
     [Fact]

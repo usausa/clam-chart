@@ -25,8 +25,8 @@ public sealed class StateTimelineLayoutTests
         var layout = Layout(entries);
 
         // Assert
-        Assert.Equal([(0d, 2d), (2d, 3d)], layout.Segments.Take(2).Select(static x => (Hours(x.Start), Hours(x.End))));
-        Assert.True(Double.IsPositiveInfinity(layout.Segments[2].End));
+        Assert.Equal([(0d, 2d), (2d, 3d)], layout.Segments.Take(2).Select(static x => (Hours(x.Start), EndHours(x))));
+        Assert.Null(layout.Segments[2].End);
         Assert.Equal(["Running", "Stopped", "Running"], Enumerable.Range(0, 3).Select(layout.GetText));
     }
 
@@ -42,7 +42,7 @@ public sealed class StateTimelineLayoutTests
 
         // Assert
         Assert.Equal(2, merged.Segments.Count);
-        Assert.Equal(2, Hours(merged.Segments[0].End));
+        Assert.Equal(2, EndHours(merged.Segments[0]));
         Assert.Equal(0, merged.Segments[0].DataIndex);
         Assert.Equal(3, separate.Segments.Count);
     }
@@ -65,7 +65,7 @@ public sealed class StateTimelineLayoutTests
         var layout = Layout(entries);
 
         // Assert
-        Assert.Equal([(0d, 1d), (2d, 3d), (4d, 5d), (5d, 6d)], layout.Segments.Take(4).Select(static x => (Hours(x.Start), Hours(x.End))));
+        Assert.Equal([(0d, 1d), (2d, 3d), (4d, 5d), (5d, 6d)], layout.Segments.Take(4).Select(static x => (Hours(x.Start), EndHours(x))));
         Assert.Equal(5, layout.Segments.Count);
     }
 
@@ -127,6 +127,64 @@ public sealed class StateTimelineLayoutTests
     }
 
     [Fact]
+    public void NumbersAtTheEndsOfDoubleKeepTheScale()
+    {
+        // Arrange
+        StateTimelineEntry[] entries = [Number(0, "a", 0, -1e308), Number(1, "a", 1, 0), Number(2, "a", 2, 1e308)];
+        var scale = new[] { Style.GoodColor, Style.WarningColor, Style.CriticalColor };
+
+        // Act
+        var layout = Layout(entries);
+
+        // Assert
+        Assert.Equal(HeatmapPalette.GetColor(scale, 0.5), layout.GetColor(1));
+        Assert.Equal(Style.CriticalColor.ToSKColor(), layout.GetColor(2));
+    }
+
+    [Fact]
+    public void ThresholdsWithoutABaseGetAGrayBaseStep()
+    {
+        // Arrange
+        StateTimelineEntry[] entries = [Number(0, null, 0, 20), Number(1, null, 1, 70)];
+        var options = new StateTimelineLayoutOptions { Thresholds = [new ChartThreshold { Value = 60, Level = ChartThresholdLevel.Warning }] };
+        var lone = new StateTimelineLayoutOptions { Thresholds = [new ChartThreshold { Level = ChartThresholdLevel.Good }] };
+
+        // Act
+        var layout = Layout(entries, options);
+        var single = Layout(entries, lone);
+
+        // Assert
+        Assert.Equal(["< 60", "60+"], Enumerable.Range(0, 2).Select(layout.GetText));
+        Assert.Equal(Style.OtherColor.ToSKColor(), layout.GetColor(0));
+        Assert.Equal(Style.WarningColor.ToSKColor(), layout.GetColor(1));
+        Assert.Equal(["< 60", "60+"], layout.LegendTexts);
+        Assert.Equal(string.Empty, single.GetText(0));
+        Assert.Equal(Style.GoodColor.ToSKColor(), single.GetColor(0));
+        Assert.Empty(single.LegendTexts);
+    }
+
+    [Fact]
+    public void MappingsMatchNumbersOfOtherTypesAsDoubles()
+    {
+        // Arrange
+        StateTimelineEntry[] entries = [Number(0, null, 0, 0.1f), Number(1, null, 1, 1.5), Number(2, null, 2, 0.1)];
+        var options = new StateTimelineLayoutOptions
+        {
+            Mappings =
+            [
+                new ChartValueMapping { Value = 0.1f, Text = "Low" },
+                new ChartValueMapping { Value = 1.50m, Text = "High" }
+            ]
+        };
+
+        // Act
+        var layout = Layout(entries, options);
+
+        // Assert
+        Assert.Equal(["Low", "High", "0.1"], Enumerable.Range(0, 3).Select(layout.GetText));
+    }
+
+    [Fact]
     public void ThresholdsTurnNumbersIntoSteps()
     {
         // Arrange
@@ -147,7 +205,7 @@ public sealed class StateTimelineLayoutTests
 
         // Assert
         Assert.Equal(["< 60", "60+", "85+"], Enumerable.Range(0, 3).Select(layout.GetText));
-        Assert.Equal(2, Hours(layout.Segments[0].End));
+        Assert.Equal(2, EndHours(layout.Segments[0]));
         Assert.Equal(Style.WarningColor.ToSKColor(), layout.GetColor(1));
         Assert.Equal(["< 60", "60+", "85+"], layout.LegendTexts);
         Assert.Equal(["20", "40", "70", "90"], Enumerable.Range(0, 4).Select(separate.GetText));
@@ -192,6 +250,20 @@ public sealed class StateTimelineLayoutTests
     }
 
     [Fact]
+    public void AnEndAtTheLastDateIsAccepted()
+    {
+        // Arrange
+        StateTimelineEntry[] entries = [new(0, "web", Ticks(0), DateTime.MaxValue.Ticks, "Running", Double.NaN)];
+
+        // Act
+        var layout = Layout(entries);
+
+        // Assert
+        Assert.Equal(DateTime.MaxValue.Ticks, layout.Segments[0].End);
+        Assert.Equal(DateTime.MaxValue.Ticks, layout.RangeEnd);
+    }
+
+    [Fact]
     public void SegmentsAreFoundByRowAndTime()
     {
         // Arrange
@@ -219,16 +291,18 @@ public sealed class StateTimelineLayoutTests
     public void DurationsAreWrittenLikeGrafana(double milliseconds, string expected)
     {
         // Act & Assert
-        Assert.Equal(expected, StateTimelineLayout.FormatDuration(milliseconds * TimeSpan.TicksPerMillisecond));
+        Assert.Equal(expected, StateTimelineLayout.FormatDuration((long)(milliseconds * TimeSpan.TicksPerMillisecond)));
     }
 
-    private static double Ticks(double hours) => Origin.AddHours(hours).Ticks;
+    private static long Ticks(double hours) => Origin.AddHours(hours).Ticks;
 
     private static double Hours(double ticks) => (ticks - Origin.Ticks) / TimeSpan.TicksPerHour;
 
-    private static StateTimelineEntry Text(int index, string? row, double hours, string? state) => new(index, row, Ticks(hours), Double.NaN, state, Double.NaN);
+    private static double EndHours(StateTimelineSegment segment) => segment.End is { } end ? Hours(end) : Double.PositiveInfinity;
 
-    private static StateTimelineEntry Number(int index, string? row, double hours, double value) => new(index, row, Ticks(hours), Double.NaN, null, value);
+    private static StateTimelineEntry Text(int index, string? row, double hours, string? state) => new(index, row, Ticks(hours), null, state, Double.NaN);
+
+    private static StateTimelineEntry Number(int index, string? row, double hours, double value) => new(index, row, Ticks(hours), null, null, value);
 
     private static StateTimelineLayout Layout(StateTimelineEntry[] entries, StateTimelineLayoutOptions? options = null)
     {

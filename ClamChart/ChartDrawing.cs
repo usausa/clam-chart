@@ -2,6 +2,7 @@ namespace ClamChart;
 
 using System.Buffers;
 
+using ClamChart.Layout;
 using ClamChart.Rendering;
 
 using SkiaSharp;
@@ -18,8 +19,6 @@ public static partial class ChartDrawing
     private const float MaxBarWidth = 24;
 
     private const float WinLossGap = 1;
-
-    private const double FlatRange = 1;
 
     private static readonly SKColor[] LightPalette = ToColors(ChartPalettes.DefaultLight);
 
@@ -46,8 +45,10 @@ public static partial class ChartDrawing
         var plot = new SKRect(bounds.Left + inset, bounds.Top + inset, Math.Max(bounds.Left + inset, bounds.Right - inset), Math.Max(bounds.Top + inset, bounds.Bottom - inset));
         var scale = new Scale(plot, minimum, maximum, values.Length, bars);
         var owned = cache is null ? new SKPaint { IsAntialias = true } : null;
+        canvas.Save();
         try
         {
+            canvas.ClipRect(bounds);
             var paint = owned ?? cache!.RentPaint();
             if (bars)
             {
@@ -58,13 +59,14 @@ public static partial class ChartDrawing
             DrawLine(canvas, values, scale, thickness, options, paint, cache);
             paint.Style = SKPaintStyle.Fill;
             paint.Color = options.Color;
-            DrawMarker(canvas, values, scale, (markers & ChartSparklineMarkers.First) != 0 ? first : -1, radius, paint);
-            DrawMarker(canvas, values, scale, (markers & ChartSparklineMarkers.Last) != 0 ? last : -1, radius, paint);
-            DrawMarker(canvas, values, scale, (markers & ChartSparklineMarkers.High) != 0 ? high : -1, radius, paint);
-            DrawMarker(canvas, values, scale, (markers & ChartSparklineMarkers.Low) != 0 ? low : -1, radius, paint);
+            DrawMarker(canvas, bounds, values, scale, (markers & ChartSparklineMarkers.First) != 0 ? first : -1, radius, paint);
+            DrawMarker(canvas, bounds, values, scale, (markers & ChartSparklineMarkers.Last) != 0 ? last : -1, radius, paint);
+            DrawMarker(canvas, bounds, values, scale, (markers & ChartSparklineMarkers.High) != 0 ? high : -1, radius, paint);
+            DrawMarker(canvas, bounds, values, scale, (markers & ChartSparklineMarkers.Low) != 0 ? low : -1, radius, paint);
         }
         finally
         {
+            canvas.Restore();
             owned?.Dispose();
         }
     }
@@ -124,10 +126,10 @@ public static partial class ChartDrawing
 
         if ((useMinimum is null) && (useMaximum is null))
         {
-            return (minimum - FlatRange, maximum + FlatRange);
+            return (SparklineLayout.Below(minimum), SparklineLayout.Above(maximum));
         }
 
-        return useMaximum is null ? (minimum, minimum + FlatRange) : (maximum - FlatRange, maximum);
+        return useMaximum is null ? (minimum, SparklineLayout.Above(minimum)) : (SparklineLayout.Below(maximum), maximum);
     }
 
     private static void DrawLine(SKCanvas canvas, ReadOnlySpan<double> values, Scale scale, float thickness, in SparklineDrawOptions options, SKPaint paint, ChartDrawingCache? cache)
@@ -260,11 +262,15 @@ public static partial class ChartDrawing
         }
     }
 
-    private static void DrawMarker(SKCanvas canvas, ReadOnlySpan<double> values, Scale scale, int index, float radius, SKPaint paint)
+    private static void DrawMarker(SKCanvas canvas, SKRect bounds, ReadOnlySpan<double> values, Scale scale, int index, float radius, SKPaint paint)
     {
         if ((index >= 0) && (radius > 0))
         {
-            canvas.DrawCircle(scale.ToX(index), scale.ToY(values[index]), radius, paint);
+            var x = scale.ToX(index);
+            var y = scale.ToY(values[index]);
+            x = bounds.Width > radius * 2 ? Math.Clamp(x, bounds.Left + radius, bounds.Right - radius) : x;
+            y = bounds.Height > radius * 2 ? Math.Clamp(y, bounds.Top + radius, bounds.Bottom - radius) : y;
+            canvas.DrawCircle(x, y, radius, paint);
         }
     }
 
@@ -283,16 +289,30 @@ public static partial class ChartDrawing
 
     private static ChartDrawingThreshold[]? RentSteps(IReadOnlyList<ChartDrawingThreshold>? thresholds, out int count)
     {
-        count = thresholds?.Count ?? 0;
-        if ((thresholds is null) || (count == 0))
+        count = 0;
+        if ((thresholds is null) || (thresholds.Count == 0))
         {
             return null;
         }
 
-        var steps = ArrayPool<ChartDrawingThreshold>.Shared.Rent(count);
-        for (var i = 0; i < count; i++)
+        var steps = ArrayPool<ChartDrawingThreshold>.Shared.Rent(thresholds.Count);
+        for (var i = 0; i < thresholds.Count; i++)
         {
             steps[i] = thresholds[i];
+        }
+
+        foreach (var step in steps.AsSpan(0, thresholds.Count))
+        {
+            if (!Double.IsNaN(step.Value))
+            {
+                steps[count++] = step;
+            }
+        }
+
+        if (count == 0)
+        {
+            ArrayPool<ChartDrawingThreshold>.Shared.Return(steps);
+            return null;
         }
 
         ThresholdSteps.Sort(steps.AsSpan(0, count));
