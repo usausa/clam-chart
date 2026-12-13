@@ -1,7 +1,6 @@
 namespace ClamChart;
 
 using System.Collections;
-using System.Globalization;
 
 using ClamChart.Animation;
 using ClamChart.Data;
@@ -295,7 +294,7 @@ public partial class ClamPieChartView : ChartViewBase
     internal override void UpdateLayout(float width, float height)
     {
         var captured = PrepareTransition();
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         ChartLayout.Update(width, height, EffectiveContentPadding, EffectiveStyle, culture, CreateLayoutOptions(), snapshot, EnsureRenderer().Measurer);
         if (ChartLayout.HasNegativeValues && !negativeReported)
         {

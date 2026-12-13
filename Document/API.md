@@ -18,7 +18,7 @@ Changes after `Dispose()` are ignored and the public methods throw `ObjectDispos
 | `Density` | `ChartDensity` | `Auto` | ✓ | Level of detail; `Auto` follows the size of the view (see [Density](#-density)) |
 | `EffectiveDensity` | `ChartDensity` | | | Density in use after `Auto` is resolved |
 | `ContentPadding` | `Thickness?` | `null` | ✓ | Space around the content; `null` is 8 for `Full`, 4 for `Compact` and 0 for `Minimal` |
-| `Culture` | `CultureInfo?` | `null` | ✓ | Culture of numbers and dates; `null` uses `CultureInfo.CurrentCulture` |
+| `Culture` | `CultureInfo?` | `null` | ✓ | Culture of numbers and dates, always with the Gregorian calendar; `null` uses `CultureInfo.CurrentCulture` |
 | `EmptyText` | `string?` | `null` | ✓ | Text drawn in the center when there is no data; in `ClamChartView` and `ClamRadarChartView`, when the only data is in hidden series, it is drawn over the axes and the legend; `null` draws nothing |
 | `TouchMode` | `ChartTouchMode` | `Auto` | ✓ | How touches are taken (see [Touch](#-touch)) |
 | `IsBusy` | `bool` | `false` | ✓ | Draws a shimmering placeholder in the shape of the chart instead of the data and lets every touch through (see [Loading](#-loading)) |

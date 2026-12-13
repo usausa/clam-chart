@@ -26,7 +26,7 @@ public abstract partial class ChartViewBase
             return;
         }
 
-        var text = AutomationSummaryFormatter is { } formatter ? formatter(this) : CreateAutomationSummary(new ChartSummaryText(Culture ?? CultureInfo.CurrentUICulture, Culture ?? CultureInfo.CurrentCulture));
+        var text = AutomationSummaryFormatter is { } formatter ? formatter(this) : CreateAutomationSummary(new ChartSummaryText(Culture ?? CultureInfo.CurrentUICulture, ResolveFormatCulture()));
         if (String.Equals(text, current, StringComparison.Ordinal))
         {
             return;

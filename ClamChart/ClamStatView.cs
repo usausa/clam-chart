@@ -2,7 +2,6 @@ namespace ClamChart;
 
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Globalization;
 
 using ClamChart.Animation;
 using ClamChart.Data;
@@ -244,7 +243,7 @@ public partial class ClamStatView : ChartViewBase
     internal override void UpdateLayout(float width, float height)
     {
         var captured = trend.PrepareTransition(AnimationEasing, UpdateAnimationEnabled, CanAnimate);
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         var value = Value;
         var finite = Double.IsFinite(value);
         var colorMode = ColorMode;

@@ -108,6 +108,31 @@ public sealed class ClamChartViewTests
         Assert.Equal(ChartAxisKind.Category, view.ChartLayout.XAxis.Options.Kind);
     }
 
+    [Theory]
+    [InlineData("ar-SA")]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    public void TimeLabelsUseTheGregorianCalendarOfTheCulture(string name)
+    {
+        // Arrange
+        var culture = CultureInfo.GetCultureInfo(name);
+        var gregorian = (CultureInfo)culture.Clone();
+        gregorian.DateTimeFormat.Calendar = new GregorianCalendar();
+        var start = new DateTime(2076, 6, 1);
+        using var view = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 24).Select(month => new ChartTimePoint(start.AddMonths(month), month)).ToList() });
+        view.Culture = culture;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var axis = view.ChartLayout.XAxis;
+        Assert.Equal(TimeLabelPrecision.Month, axis.TimeInterval.LabelPrecision);
+        Assert.NotEmpty(axis.Labels);
+        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value), gregorian), x.Text));
+        Assert.Contains("2078", SemanticProperties.GetDescription(view), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AreasIncludeZeroAndLinesDoNot()
     {

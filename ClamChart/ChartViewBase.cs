@@ -6,6 +6,7 @@ using System.Globalization;
 
 using ClamChart.Animation;
 using ClamChart.Layout;
+using ClamChart.Rendering;
 
 using Microsoft.Maui.Converters;
 
@@ -28,6 +29,8 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
     private bool disposed;
     private Window? watchedWindow;
     private bool windowStopped;
+    private CultureInfo cultureSource = CultureInfo.InvariantCulture;
+    private CultureInfo formatCulture = CultureInfo.InvariantCulture;
 
     public event EventHandler<ChartFrameEventArgs>? FrameRendered;
 
@@ -70,6 +73,18 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
 
     internal virtual ChartDensity ResolveDensity() =>
         Density == ChartDensity.Auto ? DensityResolver.Resolve(LayoutWidth, LayoutHeight, EffectiveStyle.CompactSize, EffectiveStyle.MinimalSize) : Density;
+
+    internal CultureInfo ResolveFormatCulture()
+    {
+        var culture = Culture ?? CultureInfo.CurrentCulture;
+        if (!ReferenceEquals(culture, cultureSource))
+        {
+            cultureSource = culture;
+            formatCulture = ChartCulture.Gregorian(culture);
+        }
+
+        return formatCulture;
+    }
 
     internal ChartStyle EffectiveStyle
     {

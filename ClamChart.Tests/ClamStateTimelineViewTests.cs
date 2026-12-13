@@ -105,6 +105,36 @@ public sealed class ClamStateTimelineViewTests
         Assert.Equal("web: last Running; db: last Running", SemanticProperties.GetDescription(view));
     }
 
+    [Theory]
+    [InlineData("ar-SA")]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    public void TimeLabelsUseTheGregorianCalendarOfTheCulture(string name)
+    {
+        // Arrange
+        var culture = CultureInfo.GetCultureInfo(name);
+        var gregorian = (CultureInfo)culture.Clone();
+        gregorian.DateTimeFormat.Calendar = new GregorianCalendar();
+        var start = new DateTime(2076, 6, 1);
+        using var view = Servers();
+        view.Culture = culture;
+        view.ItemsSource = new List<TestStateItem>
+        {
+            new("web", start, "Running"),
+            new("web", start.AddYears(1), "Stopped"),
+            new("web", start.AddYears(2), "Running", start.AddYears(2).AddMonths(6))
+        };
+
+        // Act
+        using var bitmap = view.Paint(360, 200);
+
+        // Assert
+        var axis = view.ChartLayout.Axis;
+        Assert.Equal(TimeLabelPrecision.Month, axis.TimeInterval.LabelPrecision);
+        Assert.NotEmpty(axis.Labels);
+        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value), gregorian), x.Text));
+    }
+
     private static List<TestStateItem> Items() =>
     [
         new("web", Origin, "Running"),

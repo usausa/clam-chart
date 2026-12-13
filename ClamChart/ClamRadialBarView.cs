@@ -338,7 +338,7 @@ public partial class ClamRadialBarView : ChartViewBase
     internal override void UpdateLayout(float width, float height)
     {
         var captured = PrepareTransition();
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         ChartLayout.Update(width, height, EffectiveContentPadding, EffectiveStyle, culture, CreateLayoutOptions(culture), CollectionsMarshal.AsSpan(entries), EnsureRenderer().Measurer);
         CompleteTransition(captured);
     }

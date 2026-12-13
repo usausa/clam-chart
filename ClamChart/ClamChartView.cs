@@ -1,7 +1,5 @@
 namespace ClamChart;
 
-using System.Globalization;
-
 using ClamChart.Animation;
 using ClamChart.Data;
 using ClamChart.Layout;
@@ -176,7 +174,7 @@ public partial class ClamChartView : ChartViewBase
         }
 
         PrepareAnnotations();
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         var options = CreateLayoutOptions(EffectiveDensity, culture);
         ChartLayout.Update(width, height, EffectiveContentPadding, EffectiveStyle, culture, options, layoutSeries, EnsureRenderer().Measurer);
         ReportInvertedBounds(options);

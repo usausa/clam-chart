@@ -1,7 +1,5 @@
 namespace ClamChart;
 
-using System.Globalization;
-
 using ClamChart.Animation;
 using ClamChart.Data;
 using ClamChart.Layout;
@@ -188,7 +186,7 @@ public partial class ClamRadarChartView : ChartViewBase
             layoutSeries.Add(series.CreateLayoutSeries());
         }
 
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         ChartLayout.Update(width, height, EffectiveContentPadding, EffectiveStyle, culture, CreateLayoutOptions(), layoutSeries, EnsureRenderer().Measurer);
         ReportInvertedBounds();
         CompleteTransition(captured);

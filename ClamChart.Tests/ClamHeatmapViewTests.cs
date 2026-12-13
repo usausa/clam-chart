@@ -133,4 +133,80 @@ public sealed class ClamHeatmapViewTests
         Assert.Equal(["A", "B", "C"], view.ChartLayout.ColumnNames);
         Assert.Equal(3, view.RenderedPointCount);
     }
+
+    [Theory]
+    [InlineData("ar-SA")]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    public void CalendarWritesTheMonthsAndTheDatesInTheGregorianCalendar(string name)
+    {
+        // Arrange
+        var culture = CultureInfo.GetCultureInfo(name);
+        var gregorian = (CultureInfo)culture.Clone();
+        gregorian.DateTimeFormat.Calendar = new GregorianCalendar();
+        var start = new DateTime(2026, 9, 1);
+        using var view = new TestClamHeatmapView();
+        view.Culture = culture;
+        view.LayoutMode = ChartHeatmapLayoutMode.Calendar;
+        view.ItemsSource = Enumerable.Range(0, 91).Select(day => new ChartTimePoint(start.AddDays(day), day % 5)).ToList();
+
+        // Act
+        using var bitmap = view.Paint(600, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal(Enumerable.Range(9, 3).Select(gregorian.DateTimeFormat.GetAbbreviatedMonthName), layout.ColumnLabels.Select(static x => x.Text));
+        Assert.Equal(start.ToString("d", gregorian) + " (" + gregorian.DateTimeFormat.GetAbbreviatedDayName(start.DayOfWeek) + ")", layout.GetCellText(layout.FindCellOfIndex(0)));
+    }
+
+    [Theory]
+    [InlineData(ChartHeatmapLayoutMode.Calendar)]
+    [InlineData(ChartHeatmapLayoutMode.Matrix)]
+    public void DatesBeyondTheCalendarOfTheCultureAreWrittenInTheGregorianCalendar(ChartHeatmapLayoutMode mode)
+    {
+        // Arrange
+        var culture = CultureInfo.GetCultureInfo("ar-SA");
+        var gregorian = (CultureInfo)culture.Clone();
+        gregorian.DateTimeFormat.Calendar = new GregorianCalendar();
+        var date = new DateTime(2078, 1, 1);
+        using var view = new TestClamHeatmapView();
+        view.Culture = culture;
+        view.LayoutMode = mode;
+        view.ItemsSource = new List<ChartTimePoint> { new(date, 1), new(date.AddDays(4), 3) };
+
+        // Act
+        using var bitmap = view.Paint(300, 200);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.StartsWith(date.ToString("d", gregorian), layout.GetCellText(layout.FindCellOfIndex(0)), StringComparison.Ordinal);
+        Assert.Contains(date.AddDays(4).ToString("d", gregorian), SemanticProperties.GetDescription(view), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GregorianCulturesAreUsedAsTheyAreAndOthersAreConvertedOnce()
+    {
+        // Arrange
+        var japanese = CultureInfo.GetCultureInfo("ja-JP");
+        var saudi = CultureInfo.GetCultureInfo("ar-SA");
+        using var view = new TestClamHeatmapView();
+        view.ItemsSource = new List<ChartEntry> { new("A", 1), new("B", 2) };
+
+        // Act
+        view.Culture = japanese;
+        using var first = view.Paint(300, 200);
+        var kept = view.ChartLayout.ValueFormatting.Culture;
+        view.Culture = saudi;
+        using var second = view.Paint(300, 200);
+        var converted = view.ChartLayout.ValueFormatting.Culture;
+        view.CellGap = 2;
+        using var third = view.Paint(300, 200);
+
+        // Assert
+        Assert.Same(japanese, kept);
+        Assert.NotSame(saudi, converted);
+        Assert.Equal(saudi.Name, converted.Name);
+        Assert.IsType<GregorianCalendar>(converted.DateTimeFormat.Calendar);
+        Assert.Same(converted, view.ChartLayout.ValueFormatting.Culture);
+    }
 }

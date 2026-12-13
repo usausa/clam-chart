@@ -1,6 +1,5 @@
 namespace ClamChart;
 
-using System.Globalization;
 using System.Windows.Input;
 
 using ClamChart.Layout;
@@ -322,7 +321,7 @@ public partial class ClamChartView
 
         var item = layoutSeries[seriesIndex];
         var axis = ChartLayout.GetValueAxis(item.Axis);
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         var value = CartesianLayout.FormatValue(item.Data.Y[index], item, axis, false, culture);
         if (item.Kind == ChartSeriesKind.RangeBar)
         {

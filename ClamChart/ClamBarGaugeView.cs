@@ -351,7 +351,7 @@ public partial class ClamBarGaugeView : ChartViewBase
     internal override void UpdateLayout(float width, float height)
     {
         var captured = PrepareTransition();
-        var culture = Culture ?? CultureInfo.CurrentCulture;
+        var culture = ResolveFormatCulture();
         ChartLayout.Update(width, height, ResolvePadding(), EffectiveStyle, culture, CreateLayoutOptions(culture), CollectionsMarshal.AsSpan(entries), EnsureRenderer().Measurer);
         CompleteTransition(captured);
     }
