@@ -18,7 +18,7 @@ public sealed class TimeIntervalTests
     public void DefaultFormatFollowsTheInterval(ChartDateTimeIntervalType unit, int count, string format)
     {
         // Act & Assert
-        Assert.Equal(format, new TimeInterval(unit, count).DefaultFormat);
+        Assert.Equal(format, TimeInterval.GetDefaultFormat(new TimeInterval(unit, count).LabelPrecision, false));
     }
 
     [Fact]
@@ -95,18 +95,51 @@ public sealed class TimeIntervalTests
         var tick = new DateTime(2026, 10, 22).Add(TimeSpan.Parse(time, CultureInfo.InvariantCulture)).Ticks;
 
         // Act & Assert
-        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick));
+        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick, false));
     }
 
     [Fact]
     public void TrackingFormatAddsTheDateWhenTheRangeSpansDays()
     {
         // Act & Assert
-        Assert.Equal("HH:mm:ss", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Second, false));
-        Assert.Equal("M/d HH:mm:ss", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Second, true));
-        Assert.Equal("HH:mm", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Minute, false));
-        Assert.Equal("M/d HH:mm", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Minute, true));
-        Assert.Equal("M/d", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Day, true));
-        Assert.Equal("yyyy/M", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Month, true));
+        Assert.Equal("HH:mm:ss", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Second, false, false));
+        Assert.Equal("M/d HH:mm:ss", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Second, true, false));
+        Assert.Equal("HH:mm", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Minute, false, false));
+        Assert.Equal("M/d HH:mm", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Minute, true, false));
+        Assert.Equal("M/d", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Day, true, false));
+        Assert.Equal("yyyy/M", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Month, true, false));
+    }
+
+    [Theory]
+    [InlineData(ChartDateTimeIntervalType.Hours, 3, "00:00:00", "d/M")]
+    [InlineData(ChartDateTimeIntervalType.Hours, 5, "03:00:00", "d/M HH:mm")]
+    [InlineData(ChartDateTimeIntervalType.Seconds, 10, "00:00:10", "HH:mm:ss")]
+    [InlineData(ChartDateTimeIntervalType.Days, 2, "00:00:00", "d/M")]
+    [InlineData(ChartDateTimeIntervalType.Months, 3, "00:00:00", "yyyy/M")]
+    public void TickFormatPutsTheDayBeforeTheMonthWhenTheCultureDoes(ChartDateTimeIntervalType unit, int count, string time, string format)
+    {
+        // Arrange
+        var tick = new DateTime(2026, 10, 22).Add(TimeSpan.Parse(time, CultureInfo.InvariantCulture)).Ticks;
+
+        // Act & Assert
+        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick, true));
+    }
+
+    [Fact]
+    public void TrackingFormatsFollowTheOrderOfTheDayAndTheMonth()
+    {
+        // Act & Assert
+        Assert.Equal("d/M HH:mm:ss", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Second, true, true));
+        Assert.Equal("d/M HH:mm", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Minute, true, true));
+        Assert.Equal("HH:mm", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Minute, false, true));
+        Assert.Equal("d/M", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Day, true, true));
+        Assert.Equal("yyyy/M", TimeInterval.GetTrackingFormat(TimeLabelPrecision.Month, true, true));
+        Assert.Equal("yyyy/M/d HH:mm:ss", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Second, false));
+        Assert.Equal("d/M/yyyy HH:mm:ss", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Second, true));
+        Assert.Equal("yyyy/M/d HH:mm", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Minute, false));
+        Assert.Equal("d/M/yyyy HH:mm", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Minute, true));
+        Assert.Equal("yyyy/M/d", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Day, false));
+        Assert.Equal("d/M/yyyy", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Day, true));
+        Assert.Equal("yyyy/M", TimeInterval.GetYearTrackingFormat(TimeLabelPrecision.Month, true));
     }
 }

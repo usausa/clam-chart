@@ -129,8 +129,59 @@ public sealed class ClamChartViewTests
         var axis = view.ChartLayout.XAxis;
         Assert.Equal(TimeLabelPrecision.Month, axis.TimeInterval.LabelPrecision);
         Assert.NotEmpty(axis.Labels);
-        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value), gregorian), x.Text));
+        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value, ChartCulture.IsDayFirst(gregorian)), gregorian), x.Text));
         Assert.Contains("2078", SemanticProperties.GetDescription(view), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("de-DE", "^[0-9]+[.]7$")]
+    [InlineData("en-GB", "^[0-9]+/7$")]
+    [InlineData("fr-FR", "^[0-9]+/7$")]
+    [InlineData("en-US", "^7/[0-9]+$")]
+    [InlineData("ja-JP", "^7/[0-9]+$")]
+    [InlineData("ar-SA", "^[0-9]+[^0-9]+7$")]
+    [InlineData("fa-IR", "^7/[0-9]+$")]
+    [InlineData("th-TH", "^[0-9]+/7$")]
+    public void DefaultDateLabelsFollowTheOrderOfTheDayAndTheMonthOfTheCulture(string name, string pattern)
+    {
+        // Arrange
+        var start = new DateTime(2026, 7, 1);
+        using var view = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 7).Select(day => new ChartTimePoint(start.AddDays(day), day)).ToList() });
+        view.XAxis = new DateTimeAxis { IntervalType = ChartDateTimeIntervalType.Days, Interval = 1 };
+        view.Culture = CultureInfo.GetCultureInfo(name);
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var axis = view.ChartLayout.XAxis;
+        Assert.Equal(TimeLabelPrecision.Day, axis.TimeInterval.LabelPrecision);
+        Assert.NotEmpty(axis.Labels);
+        Assert.All(axis.Labels, x => Assert.Matches(pattern, x.Text));
+    }
+
+    [Theory]
+    [InlineData("de-DE", "31.12.2025 23:00", "5.1 23:00")]
+    [InlineData("en-US", "2025/12/31 23:00", "1/5 23:00")]
+    public void TrackingTimesFollowTheOrderOfTheDayAndTheMonthOfTheCulture(string name, string acrossYears, string acrossDays)
+    {
+        // Arrange
+        var start = new DateTime(2025, 12, 31, 22, 0, 0);
+        var next = new DateTime(2026, 1, 5, 22, 0, 0);
+        using var years = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 5).Select(hour => new ChartTimePoint(start.AddHours(hour), hour)).ToList() });
+        using var days = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 5).Select(hour => new ChartTimePoint(next.AddHours(hour), hour)).ToList() });
+        years.Culture = CultureInfo.GetCultureInfo(name);
+        days.Culture = CultureInfo.GetCultureInfo(name);
+        using var first = years.Paint(360, 240);
+        using var second = days.Paint(360, 240);
+
+        // Act
+        var yearText = years.ChartLayout.XAxis.GetTrackingTimeText(start.AddHours(1).Ticks, TimeLabelPrecision.Minute);
+        var dayText = days.ChartLayout.XAxis.GetTrackingTimeText(next.AddHours(1).Ticks, TimeLabelPrecision.Minute);
+
+        // Assert
+        Assert.Equal(acrossYears, yearText);
+        Assert.Equal(acrossDays, dayText);
     }
 
     [Fact]

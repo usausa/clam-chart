@@ -25,6 +25,7 @@ internal sealed class AxisLayout
     private readonly List<ChartRect> titleMarkers = [];
     private readonly Dictionary<double, string> cache = [];
     private CultureInfo formatCulture = CultureInfo.InvariantCulture;
+    private bool dayFirst;
     private double labelStep = Double.NaN;
     private bool exponentLabels;
 
@@ -91,6 +92,7 @@ internal sealed class AxisLayout
         Options = options;
         Side = side;
         formatCulture = culture;
+        dayFirst = ChartCulture.IsDayFirst(culture);
     }
 
     public void Resolve(double dataMinimum, double dataMaximum, double length, IReadOnlyList<string?> categories, AxisLayout? primary, IChartTextMeasurer measurer, double fontSize, double maxLabelWidth)
@@ -178,7 +180,7 @@ internal sealed class AxisLayout
         var finest = precision < TimeInterval.LabelPrecision ? precision : TimeInterval.LabelPrecision;
         var spansDays = (long)(Scale.Minimum / TimeSpan.TicksPerDay) != (long)(Scale.Maximum / TimeSpan.TicksPerDay);
         var spansYears = ChartDateTime.FromTicks(Scale.Minimum).Year != ChartDateTime.FromTicks(Scale.Maximum).Year;
-        var format = spansYears ? TimeInterval.GetYearTrackingFormat(finest) : TimeInterval.GetTrackingFormat(finest, spansDays);
+        var format = spansYears ? TimeInterval.GetYearTrackingFormat(finest, dayFirst) : TimeInterval.GetTrackingFormat(finest, spansDays, dayFirst);
         return ChartTextFormat.FormatTime(value, null, null, ChartTextFormat.Default, format, formatCulture);
     }
 
@@ -299,7 +301,7 @@ internal sealed class AxisLayout
             MeasureTime(TimeLabelPrecision.Month));
 
         double MeasureTime(TimeLabelPrecision precision) =>
-            measurer.Measure(ChartTextFormat.FormatTime(SampleTime, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetDefaultFormat(precision), formatCulture), fontSize, Double.PositiveInfinity);
+            measurer.Measure(ChartTextFormat.FormatTime(SampleTime, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetDefaultFormat(precision, dayFirst), formatCulture), fontSize, Double.PositiveInfinity);
     }
 
     private void CreateLabels(IReadOnlyList<string?> categories, IChartTextMeasurer measurer, double fontSize, double maxLabelWidth)
@@ -341,7 +343,7 @@ internal sealed class AxisLayout
         {
             text = Options.Kind switch
             {
-                ChartAxisKind.DateTime => ChartTextFormat.FormatTime(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetTickFormat(value), formatCulture),
+                ChartAxisKind.DateTime => ChartTextFormat.FormatTime(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetTickFormat(value, dayFirst), formatCulture),
                 _ when IsPercent && HasDefaultFormat => FormatPercent(value, formatCulture),
                 _ when HasDefaultFormat => CompactNumberFormat.Format(value, labelStep, exponentLabels, formatCulture),
                 _ => ChartTextFormat.FormatValue(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, formatCulture)

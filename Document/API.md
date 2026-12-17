@@ -234,7 +234,7 @@ Taps hit wider areas than the drawn shapes.
 The trackball snaps to the X of the nearest point of all visible series, and each series shows its point at that X.  
 It draws a hairline in `TrackballLineColor`, markers on line and area points and, when `TooltipVisible` is `true`, a tooltip 48 DIP above the finger (below it when there is no room) kept inside the view.  
 The first line of the tooltip is the X label.  
-On a `DateTimeAxis` with the default format it uses the finer of the tick precision and the precision of the point times, with the date added when the range spans days (`10/9 14:00`) and the year when it spans years (`2026/10/9 14:00`).  
+On a `DateTimeAxis` with the default format it uses the finer of the tick precision and the precision of the point times, with the date added when the range spans days (`10/9 14:00`) and the year when it spans years (`2026/10/9 14:00`); when the short date of the culture puts the day first, they are `9/10 14:00` and `9/10/2026 14:00`.  
 The following rows show the title and the value of each series, formatted by the series or the value axis; 100% stacks show the original values.  
 When every visible series is a `ScatterSeries`, the trackball snaps to the nearest point in both directions instead, draws a crosshair through it and shows only that point in the tooltip.  
 With `TrackballSnapEnabled` set to `false` the lines stay at the finger, kept inside the plot, and a scatter crosshair does too.  
@@ -474,8 +474,8 @@ With two value axes, the title of each axis carries the colored markers of its s
 
 `Auto` chooses the smallest step whose labels fit: 1, 2, 5, 10, 15 or 30 seconds or minutes, 1, 3, 6 or 12 hours, 1 or 2 days, 1 or 2 weeks, 1, 2, 3 or 6 months, or 1, 2, 5, 10, 20, 50 and more years.  
 Ticks follow the calendar: weeks start on `FirstDayOfWeek` of the culture and months on January.  
-The default format follows the step: `HH:mm:ss` under a minute, `HH:mm` under a day, `M/d` under two months and `yyyy/M` above, with the separators of the culture.  
-With times of day, the tick where the date changes shows the date instead: `M/d` at midnight, or `M/d HH:mm` when no tick falls on midnight.  
+The default format follows the step: `HH:mm:ss` under a minute, `HH:mm` under a day, `M/d` under two months and `yyyy/M` above, with the separators of the culture; `M/d` becomes `d/M` when the short date of the culture puts the day first.  
+With times of day, the tick where the date changes shows the date instead, in the same order: `M/d` at midnight, or `M/d HH:mm` when no tick falls on midnight.  
 Times are local: a `DateTimeOffset` uses `LocalDateTime`, a UTC `DateTime` is converted and other `DateTime` values are used as they are; the same applies to `Minimum` and `Maximum`.  
 With `WindowSize`, short data is drawn at the right with the left side empty, older points are clipped at the edge of the plot, and the automatic value range and the legend table use only the points in the window.  
 
