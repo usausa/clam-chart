@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartRadarView"
              x:DataType="{x:Type module:ChartRadarViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartRadarViewModel}"
@@ -19,19 +20,22 @@
 
     <Grid>
         <Grid Style="{StaticResource ChartGrid}">
-            <clam:ClamRadarChartView Maximum="100"
+            <clam:ClamRadarChartView ValueAccessors="{x:Static models:SkillScore.Accessors}"
+                                     XKey="skill"
+                                     SelectionMode="{Binding SelectionMode}"
+                                     Maximum="100"
                                      GridShape="{Binding GridShape}"
                                      LegendToggleEnabled="True"
-                                     SelectionMode="{Binding SelectionMode}"
-                                     TrackballMode="Touch"
-                                     ValueAccessors="{x:Static models:SkillScore.Accessors}"
-                                     XKey="skill">
+                                     TrackballMode="Touch">
                 <clam:RadarSeries ItemsSource="{Binding Premium}"
-                                  Title="プレミアム" YKey="score" />
+                                  YKey="score"
+                                  Title="プレミアム" />
                 <clam:RadarSeries ItemsSource="{Binding Standard}"
-                                  Title="スタンダード" YKey="score" />
+                                  YKey="score"
+                                  Title="スタンダード" />
                 <clam:RadarSeries ItemsSource="{Binding Lite}"
-                                  Title="ライト" YKey="score" />
+                                  YKey="score"
+                                  Title="ライト" />
             </clam:ClamRadarChartView>
         </Grid>
 
@@ -51,8 +55,8 @@
                                     Text="多角形">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartRadarGridShape.Polygon}"
-                                                 Binding="{Binding GridShape}">
+                                                 Binding="{Binding GridShape}"
+                                                 Value="{x:Static clam:ChartRadarGridShape.Polygon}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -65,8 +69,8 @@
                                     Text="円">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartRadarGridShape.Circle}"
-                                                 Binding="{Binding GridShape}">
+                                                 Binding="{Binding GridShape}"
+                                                 Value="{x:Static clam:ChartRadarGridShape.Circle}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -84,8 +88,8 @@
                                     Text="項目">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSelectionMode.Item}"
-                                                 Binding="{Binding SelectionMode}">
+                                                 Binding="{Binding SelectionMode}"
+                                                 Value="{x:Static clam:ChartSelectionMode.Item}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -98,8 +102,8 @@
                                     Text="分類">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSelectionMode.Category}"
-                                                 Binding="{Binding SelectionMode}">
+                                                 Binding="{Binding SelectionMode}"
+                                                 Value="{x:Static clam:ChartSelectionMode.Category}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

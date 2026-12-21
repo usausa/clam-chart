@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartDashboardView"
              x:DataType="{x:Type module:ChartDashboardViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartDashboardViewModel}"
@@ -27,22 +28,27 @@
                       IsVisible="{Binding BusinessVisible}">
                     <Border Grid.Row="0" Grid.Column="0"
                             Style="{StaticResource StatBorder}">
-                        <clam:ClamStatView Value="{Binding Sales}"
-                                           ContentPadding="12" DeltaCaption="前月比"
-                                           PreviousValue="{Binding LastSales}"
-                                           Title="今月の売上"
+                        <clam:ClamStatView ContentPadding="12"
+                                           Value="{Binding Sales}"
                                            TrendValues="{Binding SalesTrend}"
-                                           Unit="円" />
+                                           Title="今月の売上"
+                                           Unit="円"
+                                           DeltaCaption="前月比"
+                                           PreviousValue="{Binding LastSales}" />
                     </Border>
                     <Border Grid.Row="0" Grid.Column="1"
                             Style="{StaticResource StatBorder}">
                         <clam:ClamStatView Value="{Binding ErrorRate}"
-                                           AlertAnimationEnabled="True" ColorMode="Indicator" DeltaCaption="前日比" IncreaseIsGood="False"
+                                           TrendValues="{Binding ErrorTrend}"
+                                           Title="エラー率"
+                                           Unit="%"
+                                           AlertAnimationEnabled="True"
+                                           ColorMode="Indicator"
+                                           DeltaCaption="前日比"
+                                           IncreaseIsGood="False"
                                            PreviousValue="{Binding LastErrorRate}"
                                            Thresholds="{Binding ErrorThresholds}"
-                                           Title="エラー率" TrendKind="Line"
-                                           TrendValues="{Binding ErrorTrend}"
-                                           Unit="%" />
+                                           TrendKind="Line" />
                     </Border>
                     <Border Grid.Row="1" Grid.Column="0"
                             Style="{StaticResource StatBorder}">
@@ -52,8 +58,9 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="目標の達成率" />
                             <clam:ClamRadialBarView Grid.Row="1"
+                                                    ContentPadding="0"
                                                     ItemsSource="{Binding Goals}"
-                                                    ContentPadding="0" OverflowMode="Wrap" />
+                                                    OverflowMode="Wrap" />
                         </Grid>
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1"
@@ -64,8 +71,9 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="チャネル別の売上" />
                             <clam:ClamPieChartView Grid.Row="1"
+                                                   ContentPadding="0"
                                                    ItemsSource="{Binding Channels}"
-                                                   CenterLabel="合計" ContentPadding="0" />
+                                                   CenterLabel="合計" />
                         </Grid>
                     </Border>
                     <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
@@ -76,9 +84,12 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="リクエスト (件/時)" />
                             <clam:ClamChartView Grid.Row="1"
-                                                ContentPadding="0" TrackballMode="LongPress">
+                                                ContentPadding="0"
+                                                TrackballMode="LongPress">
                                 <clam:AreaSeries ItemsSource="{Binding Requests}"
-                                                 ShowMarkers="Never" Title="リクエスト" ValueFormat="{}{0:N0} 件" />
+                                                 Title="リクエスト"
+                                                 ValueFormat="{}{0:N0} 件"
+                                                 ShowMarkers="Never" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -87,8 +98,10 @@
                         <VerticalStackLayout Style="{StaticResource PanelStack}">
                             <Label Style="{StaticResource PanelTitleLabel}"
                                    Text="ストレージ (GB)" />
-                            <clam:ClamBarGaugeView ItemsSource="{Binding Storages}"
-                                                   ContentPadding="0" LabelPosition="Left" ValueMode="ValueOfMaximum" />
+                            <clam:ClamBarGaugeView ContentPadding="0"
+                                                   ItemsSource="{Binding Storages}"
+                                                   LabelPosition="Left"
+                                                   ValueMode="ValueOfMaximum" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>
@@ -104,22 +117,28 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="今日の歩数" />
                             <clam:ClamRadialBarView Grid.Row="1"
+                                                    ContentPadding="0"
                                                     ItemsSource="{Binding StepProgress}"
                                                     Maximum="10000"
-                                                    BarGlow="True" CapStyle="Round" CenterLabel="歩"
+                                                    CenterLabel="歩"
                                                     CenterText="{Binding StepText}"
-                                                    ContentPadding="0" FillMode="Gradient" />
+                                                    FillMode="Gradient"
+                                                    BarGlow="True"
+                                                    CapStyle="Round" />
                         </Grid>
                     </Border>
                     <Border Grid.Row="0" Grid.Column="1"
                             Style="{StaticResource StatBorder}">
-                        <clam:ClamStatView Value="{Binding HeartAverage}"
-                                           ColorMode="Value" ContentPadding="12"
+                        <clam:ClamStatView ContentPadding="12"
+                                           Value="{Binding HeartAverage}"
+                                           TrendValues="{Binding HeartRates}"
+                                           Title="平均心拍"
                                            Fill="{AppThemeBinding Light=#E02F44,
                                                                   Dark=#F2495C}"
-                                           Title="平均心拍" TrendKind="Line"
-                                           TrendValues="{Binding HeartRates}"
-                                           Unit="bpm" ValueFormat="N0" />
+                                           Unit="bpm"
+                                           ValueFormat="N0"
+                                           ColorMode="Value"
+                                           TrendKind="Line" />
                     </Border>
                     <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
                             Style="{StaticResource StatBorder}">
@@ -129,13 +148,15 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="歩数" />
                             <clam:ClamChartView Grid.Row="1"
-                                                ContentPadding="0" TrackballMode="LongPress">
+                                                ContentPadding="0"
+                                                TrackballMode="LongPress">
                                 <clam:ClamChartView.Annotations>
                                     <clam:ChartReferenceLine Value="10000"
                                                              Label="目標" />
                                 </clam:ClamChartView.Annotations>
                                 <clam:BarSeries ItemsSource="{Binding Steps}"
-                                                Title="歩数" ValueFormat="{}{0:N0} 歩" />
+                                                Title="歩数"
+                                                ValueFormat="{}{0:N0} 歩" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -147,11 +168,15 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="心拍 (bpm)" />
                             <clam:ClamChartView Grid.Row="1"
-                                                ContentPadding="0" TrackballMode="LongPress">
+                                                ContentPadding="0"
+                                                TrackballMode="LongPress">
                                 <clam:LineSeries ItemsSource="{Binding Heart}"
+                                                 Title="心拍"
                                                  Color="{AppThemeBinding Light=#E02F44,
                                                                          Dark=#F2495C}"
-                                                 Interpolation="Smooth" ShowMarkers="Never" Title="心拍" ValueFormat="{}{0:N0} bpm" />
+                                                 ValueFormat="{}{0:N0} bpm"
+                                                 ShowMarkers="Never"
+                                                 Interpolation="Smooth" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -162,14 +187,17 @@
                     <Border Grid.Row="0"
                             Style="{StaticResource StatBorder}">
                         <clam:ClamStatView Value="{Binding Balance}"
-                                           ColorMode="Background" DeltaCaption="30 日前比"
+                                           TrendValues="{Binding BalanceTrend}"
+                                           Title="残高"
                                            Fill="{AppThemeBinding Light=#A352CC,
                                                                   Dark=#B877D9}"
                                            FillMode="Gradient"
+                                           Unit="円"
+                                           ValueFormat="N0"
+                                           ColorMode="Background"
+                                           DeltaCaption="30 日前比"
                                            PreviousValue="{Binding LastBalance}"
-                                           Title="残高" TrendPlacement="Background"
-                                           TrendValues="{Binding BalanceTrend}"
-                                           Unit="円" ValueFormat="N0" />
+                                           TrendPlacement="Background" />
                     </Border>
                     <Border Grid.Row="1"
                             Style="{StaticResource StatBorder}">
@@ -179,14 +207,18 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="残高の推移" />
                             <clam:ClamChartView Grid.Row="1"
-                                                ContentPadding="0" FillMode="Gradient" TrackballMode="LongPress">
+                                                ContentPadding="0"
+                                                FillMode="Gradient"
+                                                TrackballMode="LongPress">
                                 <clam:ClamChartView.YAxis>
                                     <clam:NumericAxis IncludeZero="False" />
                                 </clam:ClamChartView.YAxis>
                                 <clam:AreaSeries ItemsSource="{Binding Balances}"
+                                                 Title="残高"
                                                  Color="{AppThemeBinding Light=#A352CC,
                                                                          Dark=#B877D9}"
-                                                 ShowMarkers="Never" Title="残高" ValueFormat="{}{0:N0} 円" />
+                                                 ValueFormat="{}{0:N0} 円"
+                                                 ShowMarkers="Never" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -198,12 +230,16 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="週ごとの支出" />
                             <clam:ClamChartView Grid.Row="1"
-                                                ContentPadding="0" DataLabelsMode="All" FillMode="Gradient">
+                                                ContentPadding="0"
+                                                FillMode="Gradient"
+                                                DataLabelsMode="All">
                                 <clam:ClamChartView.YAxis>
                                     <clam:NumericAxis GridLinesVisible="False" LabelsVisible="False" />
                                 </clam:ClamChartView.YAxis>
                                 <clam:BarSeries ItemsSource="{Binding Weeks}"
-                                                Title="支出" TrackVisible="True" ValueFormat="{}{0:N0} 円" />
+                                                Title="支出"
+                                                ValueFormat="{}{0:N0} 円"
+                                                TrackVisible="True" />
                             </clam:ClamChartView>
                         </Grid>
                     </Border>
@@ -215,8 +251,11 @@
                                    Style="{StaticResource PanelTitleLabel}"
                                    Text="カテゴリ別の支出" />
                             <clam:ClamPieChartView Grid.Row="1"
+                                                   ContentPadding="0"
                                                    ItemsSource="{Binding Expenses}"
-                                                   CenterLabel="支出" ContentPadding="0" LegendPosition="Right" LegendValueMode="Percent"
+                                                   CenterLabel="支出"
+                                                   LegendPosition="Right"
+                                                   LegendValueMode="Percent"
                                                    LegendVisible="True" />
                         </Grid>
                     </Border>

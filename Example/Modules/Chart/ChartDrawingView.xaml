@@ -2,9 +2,9 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartDrawingView"
              x:DataType="{x:Type module:ChartDrawingViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartDrawingViewModel}"
@@ -110,8 +110,8 @@
                                     Text="基本">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding ModeIndex}">
+                                                 Binding="{Binding ModeIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -124,8 +124,8 @@
                                     Text="グラデーション">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding ModeIndex}">
+                                                 Binding="{Binding ModeIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -138,8 +138,8 @@
                                     Text="分割">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding ModeIndex}">
+                                                 Binding="{Binding ModeIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

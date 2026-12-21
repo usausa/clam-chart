@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartHeatmapView"
              x:DataType="{x:Type module:ChartHeatmapViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartHeatmapViewModel}"
@@ -28,12 +29,13 @@
                            Style="{StaticResource PanelTitleLabel}"
                            Text="曜日と時間帯のアクセス数" />
                     <clam:ClamHeatmapView Grid.Row="1"
+                                          ContentPadding="0"
                                           ItemsSource="{Binding Accesses}"
-                                          ColumnKey="hour" ContentPadding="0"
-                                          LegendPosition="{Binding LegendPosition}"
-                                          RowKey="day" SelectionMode="Item" TrackballMode="Touch"
                                           ValueAccessors="{x:Static models:AccessCount.Accessors}"
-                                          ValueKey="count" />
+                                          RowKey="day" ColumnKey="hour" ValueKey="count"
+                                          SelectionMode="Item"
+                                          LegendPosition="{Binding LegendPosition}"
+                                          TrackballMode="Touch" />
                 </Grid>
             </Border>
             <Border Grid.Row="1"
@@ -44,11 +46,13 @@
                            Style="{StaticResource PanelTitleLabel}"
                            Text="日ごとの活動量" />
                     <clam:ClamHeatmapView Grid.Row="1"
+                                          ContentPadding="0"
                                           ItemsSource="{Binding Activities}"
+                                          SelectionMode="Item"
                                           ColorScale="{x:Static models:AppPalettes.BlueScale}"
-                                          ContentPadding="0" LayoutMode="Calendar"
+                                          LayoutMode="Calendar"
                                           LegendPosition="{Binding LegendPosition}"
-                                          SelectionMode="Item" TrackballMode="Touch" />
+                                          TrackballMode="Touch" />
                 </Grid>
             </Border>
         </Grid>
@@ -69,8 +73,8 @@
                                     Text="下">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLegendPosition.Bottom}"
-                                                 Binding="{Binding LegendPosition}">
+                                                 Binding="{Binding LegendPosition}"
+                                                 Value="{x:Static clam:ChartLegendPosition.Bottom}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -83,8 +87,8 @@
                                     Text="右">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLegendPosition.Right}"
-                                                 Binding="{Binding LegendPosition}">
+                                                 Binding="{Binding LegendPosition}"
+                                                 Value="{x:Static clam:ChartLegendPosition.Right}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

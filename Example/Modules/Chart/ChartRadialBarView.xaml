@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartRadialBarView"
              x:DataType="{x:Type module:ChartRadialBarViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartRadialBarViewModel}"
@@ -29,12 +30,15 @@
                                Style="{StaticResource PanelTitleLabel}"
                                Text="アクティビティ" />
                         <clam:ClamRadialBarView Grid.Row="1"
+                                                ContentPadding="0"
                                                 ItemsSource="{Binding Activities}"
+                                                SelectionMode="Item"
                                                 CapStyle="{Binding CapStyle}"
-                                                ContentPadding="0" LegendValueMode="Percent" LegendVisible="True" OverflowMode="Wrap"
+                                                LegendValueMode="Percent"
+                                                LegendVisible="True"
+                                                OverflowMode="Wrap"
                                                 Palette="{AppThemeBinding Light={x:Static clam:ChartPalettes.GrafanaLight},
-                                                                          Dark={x:Static clam:ChartPalettes.GrafanaDark}}"
-                                                SelectionMode="Item" />
+                                                                          Dark={x:Static clam:ChartPalettes.GrafanaDark}}" />
                     </Grid>
                 </Border>
                 <Border Grid.Row="1" Grid.Column="0"
@@ -45,9 +49,11 @@
                                Style="{StaticResource PanelTitleLabel}"
                                Text="CPU" />
                         <clam:ClamRadialBarView Grid.Row="1"
+                                                ContentPadding="0"
                                                 ItemsSource="{Binding Cpu}"
+                                                FillMode="Gradient"
+                                                StartAngle="250" SweepAngle="220"
                                                 CapStyle="{Binding CapStyle}"
-                                                ContentPadding="0" FillMode="Gradient" StartAngle="250" SweepAngle="220"
                                                 ThresholdMarkersVisible="True"
                                                 Thresholds="{Binding LoadThresholds}" />
                     </Grid>
@@ -60,8 +66,10 @@
                                Style="{StaticResource PanelTitleLabel}"
                                Text="メモリ" />
                         <clam:ClamRadialBarView Grid.Row="1"
+                                                ContentPadding="0"
                                                 ItemsSource="{Binding Memory}"
-                                                ContentPadding="0" DisplayMode="Segmented" SegmentCount="24"
+                                                DisplayMode="Segmented"
+                                                SegmentCount="24"
                                                 Thresholds="{Binding LoadThresholds}" />
                     </Grid>
                 </Border>
@@ -73,12 +81,15 @@
                                Style="{StaticResource PanelTitleLabel}"
                                Text="サーバー" />
                         <clam:ClamRadialBarView Grid.Row="1"
-                                                ItemsSource="{Binding Servers}"
-                                                CapStyle="{Binding CapStyle}"
                                                 ContentPadding="0"
-                                                DisplayMode="{Binding DisplayMode}"
+                                                ItemsSource="{Binding Servers}"
+                                                SelectionMode="Item"
                                                 FillMode="{Binding FillMode}"
-                                                LegendValueMode="Percent" LegendVisible="True" SelectionMode="Item" ThresholdMarkersVisible="True"
+                                                CapStyle="{Binding CapStyle}"
+                                                DisplayMode="{Binding DisplayMode}"
+                                                LegendValueMode="Percent"
+                                                LegendVisible="True"
+                                                ThresholdMarkersVisible="True"
                                                 Thresholds="{Binding LoadThresholds}" />
                     </Grid>
                 </Border>
@@ -101,8 +112,8 @@
                                     Text="基本">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartRadialBarMode.Basic}"
-                                                 Binding="{Binding DisplayMode}">
+                                                 Binding="{Binding DisplayMode}"
+                                                 Value="{x:Static clam:ChartRadialBarMode.Basic}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -115,8 +126,8 @@
                                     Text="分割">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartRadialBarMode.Segmented}"
-                                                 Binding="{Binding DisplayMode}">
+                                                 Binding="{Binding DisplayMode}"
+                                                 Value="{x:Static clam:ChartRadialBarMode.Segmented}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -134,8 +145,8 @@
                                     Text="単色">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Solid}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Solid}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -148,8 +159,8 @@
                                     Text="グラデーション">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Gradient}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Gradient}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -167,8 +178,8 @@
                                     Text="平ら">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartCapStyle.Flat}"
-                                                 Binding="{Binding CapStyle}">
+                                                 Binding="{Binding CapStyle}"
+                                                 Value="{x:Static clam:ChartCapStyle.Flat}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -181,8 +192,8 @@
                                     Text="丸">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartCapStyle.Round}"
-                                                 Binding="{Binding CapStyle}">
+                                                 Binding="{Binding CapStyle}"
+                                                 Value="{x:Static clam:ChartCapStyle.Round}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

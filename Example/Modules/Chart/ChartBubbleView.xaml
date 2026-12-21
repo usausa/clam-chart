@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartBubbleView"
              x:DataType="{x:Type module:ChartBubbleViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartBubbleViewModel}"
@@ -19,9 +20,10 @@
 
     <Grid>
         <Grid Style="{StaticResource ChartGrid}">
-            <clam:ClamChartView SelectionMode="Item" TrackballMode="Touch"
-                                ValueAccessors="{x:Static models:StoreSample.Accessors}"
-                                XKey="sales">
+            <clam:ClamChartView ValueAccessors="{x:Static models:StoreSample.Accessors}"
+                                XKey="sales"
+                                SelectionMode="Item"
+                                TrackballMode="Touch">
                 <clam:ClamChartView.XAxis>
                     <clam:NumericAxis Title="売上 (万円)" />
                 </clam:ClamChartView.XAxis>
@@ -29,15 +31,19 @@
                     <clam:NumericAxis Title="利益率 (%)" TitleOrientation="Vertical" />
                 </clam:ClamChartView.YAxis>
                 <clam:BubbleSeries ItemsSource="{Binding City}"
+                                   YKey="margin"
+                                   Title="都市部"
                                    MarkerShape="{Binding MarkerShape}"
                                    MaxBubbleSize="{Binding MaxBubbleSize}"
                                    SizeIncludesZero="{Binding SizeIncludesZero}"
-                                   SizeKey="visitors" Title="都市部" YKey="margin" />
+                                   SizeKey="visitors" />
                 <clam:BubbleSeries ItemsSource="{Binding Suburb}"
+                                   YKey="margin"
+                                   Title="郊外"
                                    MarkerShape="{Binding MarkerShape}"
                                    MaxBubbleSize="{Binding MaxBubbleSize}"
                                    SizeIncludesZero="{Binding SizeIncludesZero}"
-                                   SizeKey="visitors" Title="郊外" YKey="margin" />
+                                   SizeKey="visitors" />
             </clam:ClamChartView>
         </Grid>
 
@@ -57,8 +63,8 @@
                                     Text="丸">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartMarkerShape.Circle}"
-                                                 Binding="{Binding MarkerShape}">
+                                                 Binding="{Binding MarkerShape}"
+                                                 Value="{x:Static clam:ChartMarkerShape.Circle}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -71,8 +77,8 @@
                                     Text="四角">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartMarkerShape.Square}"
-                                                 Binding="{Binding MarkerShape}">
+                                                 Binding="{Binding MarkerShape}"
+                                                 Value="{x:Static clam:ChartMarkerShape.Square}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -85,8 +91,8 @@
                                     Text="ひし形">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartMarkerShape.Diamond}"
-                                                 Binding="{Binding MarkerShape}">
+                                                 Binding="{Binding MarkerShape}"
+                                                 Value="{x:Static clam:ChartMarkerShape.Diamond}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

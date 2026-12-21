@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartTimeSeriesView"
              x:DataType="{x:Type module:ChartTimeSeriesViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartTimeSeriesViewModel}"
@@ -17,18 +18,19 @@
 
     <Grid>
         <Grid Style="{StaticResource ChartGrid}">
-            <clam:ClamChartView TrackballMode="LongPress"
-                                ValueAccessors="{x:Static models:WeatherSample.Accessors}"
-                                XKey="time">
+            <clam:ClamChartView ValueAccessors="{x:Static models:WeatherSample.Accessors}"
+                                XKey="time"
+                                TrackballMode="LongPress">
                 <clam:ClamChartView.XAxis>
-                    <clam:DateTimeAxis Minimum="{Binding Minimum}"
-                                       Maximum="{Binding Maximum}" />
+                    <clam:DateTimeAxis Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" />
                 </clam:ClamChartView.XAxis>
                 <clam:ClamChartView.YAxis>
                     <clam:NumericAxis IncludeZero="False" />
                 </clam:ClamChartView.YAxis>
                 <clam:AreaSeries ItemsSource="{Binding Samples}"
-                                 Title="Temperature" ValueFormat="{}{0:N1} °C" YKey="temperature" />
+                                 YKey="temperature"
+                                 Title="Temperature"
+                                 ValueFormat="{}{0:N1} °C" />
             </clam:ClamChartView>
         </Grid>
 
@@ -48,8 +50,8 @@
                                     Text="1 日">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding RangeIndex}">
+                                                 Binding="{Binding RangeIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -62,8 +64,8 @@
                                     Text="1 週">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding RangeIndex}">
+                                                 Binding="{Binding RangeIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -76,8 +78,8 @@
                                     Text="1 か月">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding RangeIndex}">
+                                                 Binding="{Binding RangeIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

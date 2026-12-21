@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartThresholdView"
              x:DataType="{x:Type module:ChartThresholdViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartThresholdViewModel}"
@@ -36,12 +37,13 @@
                                 <clam:NumericAxis Minimum="0" Maximum="100" />
                             </clam:ClamChartView.YAxis>
                             <clam:ClamChartView.Annotations>
-                                <clam:ChartReferenceBand Axis="X"
+                                <clam:ChartReferenceBand Label="メンテナンス"
+                                                         StartTime="{Binding MaintenanceStart}"
                                                          EndTime="{Binding MaintenanceEnd}"
-                                                         Label="メンテナンス"
-                                                         StartTime="{Binding MaintenanceStart}" />
-                                <clam:ChartReferenceLine Axis="X" Label="デプロイ"
-                                                         Time="{Binding DeployTime}" />
+                                                         Axis="X" />
+                                <clam:ChartReferenceLine Time="{Binding DeployTime}"
+                                                         Label="デプロイ"
+                                                         Axis="X" />
                                 <clam:ChartReferenceLine Value="{Binding Average}"
                                                          Label="平均" />
                             </clam:ClamChartView.Annotations>
@@ -69,10 +71,10 @@
                                            Text="{Binding Name}" />
                                     <clam:ClamSparklineView Grid.Column="1"
                                                             HeightRequest="28"
+                                                            NormalRangeMinimum="{Binding NormalMinimum}"
+                                                            NormalRangeMaximum="{Binding NormalMaximum}"
                                                             EmphasisMode="{Binding Emphasis}"
                                                             Kind="{Binding Kind}"
-                                                            NormalRangeMaximum="{Binding NormalMaximum}"
-                                                            NormalRangeMinimum="{Binding NormalMinimum}"
                                                             Thresholds="{Binding Thresholds}"
                                                             ThresholdsMode="{Binding ThresholdsMode}"
                                                             Values="{Binding Values}" />
@@ -103,8 +105,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -117,8 +119,8 @@
                                     Text="線">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -131,8 +133,8 @@
                                     Text="帯">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -148,8 +150,8 @@
                                     Text="線と帯">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 3}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 3}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -162,8 +164,8 @@
                                     Text="色分け">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 4}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 4}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -181,8 +183,8 @@
                                     Text="線">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.Line}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.Line}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -195,8 +197,8 @@
                                     Text="面">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.Area}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.Area}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -209,8 +211,8 @@
                                     Text="棒">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.Bar}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.Bar}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

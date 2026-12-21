@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartStatView"
              x:DataType="{x:Type module:ChartStatViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartStatViewModel}"
@@ -23,94 +24,115 @@
                   ColumnDefinitions="*,*">
                 <Border Grid.Row="0" Grid.Column="0"
                         Style="{StaticResource StatBorder}">
-                    <clam:ClamStatView Value="{Binding Sales}"
+                    <clam:ClamStatView ContentPadding="12"
+                                       Value="{Binding Sales}"
+                                       TrendValues="{Binding SalesTrend}"
+                                       Title="今月の売上"
+                                       FillMode="{Binding FillMode}"
+                                       Unit="円"
                                        AlertAnimationEnabled="True"
                                        ColorMode="{Binding SalesColorMode}"
-                                       ContentPadding="12" DeltaCaption="前月比"
-                                       FillMode="{Binding FillMode}"
+                                       DeltaCaption="前月比"
                                        LayoutMode="{Binding LayoutMode}"
                                        PreviousValue="{Binding LastSales}"
-                                       Thresholds="{Binding SalesThresholds}"
-                                       Title="今月の売上"
-                                       TrendValues="{Binding SalesTrend}"
-                                       Unit="円" />
+                                       Thresholds="{Binding SalesThresholds}" />
                 </Border>
                 <Border Grid.Row="0" Grid.Column="1"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding ErrorRate}"
-                                       AlertAnimationEnabled="True" ColorMode="Indicator" DeltaCaption="前日比" IncreaseIsGood="False"
+                                       TrendValues="{Binding ErrorTrend}"
+                                       Title="エラー率"
+                                       Unit="%"
+                                       AlertAnimationEnabled="True"
+                                       ColorMode="Indicator"
+                                       DeltaCaption="前日比"
+                                       IncreaseIsGood="False"
                                        LayoutMode="{Binding LayoutMode}"
                                        PreviousValue="{Binding LastErrorRate}"
                                        Thresholds="{Binding ErrorThresholds}"
-                                       Title="エラー率" TrendKind="Line"
-                                       TrendValues="{Binding ErrorTrend}"
-                                       Unit="%" />
+                                       TrendKind="Line" />
                 </Border>
                 <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Cpu}"
-                                       AlertAnimationEnabled="True" ColorMode="Background" FillMode="Gradient"
+                                       TrendValues="{Binding CpuTrend}"
+                                       Title="CPU"
+                                       FillMode="Gradient"
+                                       Unit="%"
+                                       ValueFormat="N1"
+                                       AlertAnimationEnabled="True"
+                                       ColorMode="Background"
                                        LayoutMode="{Binding LayoutMode}"
                                        Thresholds="{Binding CpuThresholds}"
-                                       Title="CPU" TrendPlacement="Background"
-                                       TrendValues="{Binding CpuTrend}"
-                                       Unit="%" ValueFormat="N1" />
+                                       TrendPlacement="Background" />
                 </Border>
                 <Border Grid.Row="2" Grid.Column="0"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Memory}"
-                                       ColorMode="Background"
+                                       TrendValues="{Binding MemoryTrend}"
+                                       Title="メモリ"
                                        Fill="{AppThemeBinding Light=#A352CC,
                                                               Dark=#B877D9}"
                                        FillMode="Gradient"
+                                       Unit="%"
+                                       ValueFormat="N1"
+                                       ColorMode="Background"
                                        LayoutMode="{Binding LayoutMode}"
-                                       Title="メモリ" TrendPlacement="Background"
-                                       TrendValues="{Binding MemoryTrend}"
-                                       Unit="%" ValueFormat="N1" />
+                                       TrendPlacement="Background" />
                 </Border>
                 <Border Grid.Row="2" Grid.Column="1"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Power}"
-                                       ColorMode="Background"
+                                       TrendValues="{Binding PowerTrend}"
+                                       Title="電力"
                                        Fill="{AppThemeBinding Light=#FF780A,
                                                               Dark=#FF9830}"
                                        FillMode="Gradient"
+                                       Unit="W"
+                                       ValueFormat="N1"
+                                       ColorMode="Background"
                                        LayoutMode="{Binding LayoutMode}"
-                                       Title="電力" TrendFadeEnabled="True" TrendPlacement="Background"
-                                       TrendValues="{Binding PowerTrend}"
-                                       Unit="W" ValueFormat="N1" />
+                                       TrendFadeEnabled="True"
+                                       TrendPlacement="Background" />
                 </Border>
                 <Border Grid.Row="3" Grid.Column="0"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Temperature}"
-                                       ColorMode="Background" DeltaMode="Absolute" IncreaseIsGood="False"
+                                       TrendValues="{Binding TemperatureTrend}"
+                                       Title="室温"
+                                       Unit="℃"
+                                       ValueFormat="N1"
+                                       ColorMode="Background"
+                                       DeltaMode="Absolute"
+                                       IncreaseIsGood="False"
                                        LayoutMode="{Binding LayoutMode}"
                                        PreviousValue="{Binding LastTemperature}"
                                        Thresholds="{Binding TemperatureThresholds}"
-                                       Title="室温" TrendKind="Line"
-                                       TrendValues="{Binding TemperatureTrend}"
-                                       Unit="℃" ValueFormat="N1" />
+                                       TrendKind="Line" />
                 </Border>
                 <Border Grid.Row="3" Grid.Column="1"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Users}"
-                                       ColorMode="Value"
+                                       TrendValues="{Binding UserTrend}"
+                                       Title="利用者"
                                        Fill="{AppThemeBinding Light=#3274D9,
                                                               Dark=#5794F2}"
+                                       Unit="人"
+                                       ColorMode="Value"
                                        LayoutMode="{Binding LayoutMode}"
                                        PreviousValue="{Binding LastUsers}"
-                                       Title="利用者" TrendKind="Bar" TrendPlacement="Right"
-                                       TrendValues="{Binding UserTrend}"
-                                       Unit="人" />
+                                       TrendKind="Bar"
+                                       TrendPlacement="Right" />
                 </Border>
                 <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
                         Style="{StaticResource StatBorder}">
-                    <clam:ClamStatView Value="{Binding Requests}"
-                                       ContentPadding="12"
-                                       LayoutMode="{Binding LayoutMode}"
-                                       Title="リクエスト" TrendKind="Line"
+                    <clam:ClamStatView ContentPadding="12"
+                                       Value="{Binding Requests}"
                                        TrendValues="{Binding RequestTrend}"
-                                       Unit="件/秒" />
+                                       Title="リクエスト"
+                                       Unit="件/秒"
+                                       LayoutMode="{Binding LayoutMode}"
+                                       TrendKind="Line" />
                 </Border>
             </Grid>
         </ScrollView>
@@ -131,8 +153,8 @@
                                     Text="自動">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatLayoutMode.Auto}"
-                                                 Binding="{Binding LayoutMode}">
+                                                 Binding="{Binding LayoutMode}"
+                                                 Value="{x:Static clam:ChartStatLayoutMode.Auto}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -145,8 +167,8 @@
                                     Text="縦">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatLayoutMode.Vertical}"
-                                                 Binding="{Binding LayoutMode}">
+                                                 Binding="{Binding LayoutMode}"
+                                                 Value="{x:Static clam:ChartStatLayoutMode.Vertical}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -159,8 +181,8 @@
                                     Text="横">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatLayoutMode.Horizontal}"
-                                                 Binding="{Binding LayoutMode}">
+                                                 Binding="{Binding LayoutMode}"
+                                                 Value="{x:Static clam:ChartStatLayoutMode.Horizontal}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -178,8 +200,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatColorMode.None}"
-                                                 Binding="{Binding SalesColorMode}">
+                                                 Binding="{Binding SalesColorMode}"
+                                                 Value="{x:Static clam:ChartStatColorMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -192,8 +214,8 @@
                                     Text="値">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatColorMode.Value}"
-                                                 Binding="{Binding SalesColorMode}">
+                                                 Binding="{Binding SalesColorMode}"
+                                                 Value="{x:Static clam:ChartStatColorMode.Value}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -206,8 +228,8 @@
                                     Text="指標">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatColorMode.Indicator}"
-                                                 Binding="{Binding SalesColorMode}">
+                                                 Binding="{Binding SalesColorMode}"
+                                                 Value="{x:Static clam:ChartStatColorMode.Indicator}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -223,8 +245,8 @@
                                     Text="背景">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartStatColorMode.Background}"
-                                                 Binding="{Binding SalesColorMode}">
+                                                 Binding="{Binding SalesColorMode}"
+                                                 Value="{x:Static clam:ChartStatColorMode.Background}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -242,8 +264,8 @@
                                     Text="単色">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Solid}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Solid}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -256,8 +278,8 @@
                                     Text="グラデーション">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Gradient}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Gradient}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

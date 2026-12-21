@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartSparklineView"
              x:DataType="{x:Type module:ChartSparklineViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartSparklineViewModel}"
@@ -29,8 +30,8 @@
                        Text="Live" />
                 <clam:ClamSparklineView Grid.Column="1"
                                         HeightRequest="28"
-                                        Kind="{Binding Kind}"
                                         LiveIndicatorVisible="True"
+                                        Kind="{Binding Kind}"
                                         Markers="{Binding Markers}"
                                         Values="{Binding LiveValues}" />
                 <Label Grid.Column="2"
@@ -78,8 +79,8 @@
                                     Text="線">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.Line}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.Line}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -92,8 +93,8 @@
                                     Text="面">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.Area}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.Area}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -106,8 +107,8 @@
                                     Text="棒">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.Bar}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.Bar}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -120,8 +121,8 @@
                                     Text="勝敗">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSparklineKind.WinLoss}"
-                                                 Binding="{Binding Kind}">
+                                                 Binding="{Binding Kind}"
+                                                 Value="{x:Static clam:ChartSparklineKind.WinLoss}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -139,8 +140,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding MarkersIndex}">
+                                                 Binding="{Binding MarkersIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -153,8 +154,8 @@
                                     Text="最後">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding MarkersIndex}">
+                                                 Binding="{Binding MarkersIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -167,8 +168,8 @@
                                     Text="両端">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding MarkersIndex}">
+                                                 Binding="{Binding MarkersIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -181,8 +182,8 @@
                                     Text="高安">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 3}"
-                                                 Binding="{Binding MarkersIndex}">
+                                                 Binding="{Binding MarkersIndex}"
+                                                 Value="{x:Int32 3}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

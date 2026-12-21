@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartLiveView"
              x:DataType="{x:Type module:ChartLiveViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartLiveViewModel}"
@@ -23,31 +24,40 @@
                 <Border Grid.Row="0"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Cpu}"
-                                       AlertAnimationEnabled="True" ColorMode="Background" FillMode="Gradient"
-                                       Thresholds="{Binding CpuThresholds}"
-                                       Title="CPU" TrendPlacement="Background"
                                        TrendValues="{Binding CpuTrend}"
-                                       Unit="%" ValueFormat="N1" />
+                                       Title="CPU"
+                                       FillMode="Gradient"
+                                       Unit="%"
+                                       ValueFormat="N1"
+                                       AlertAnimationEnabled="True"
+                                       ColorMode="Background"
+                                       Thresholds="{Binding CpuThresholds}"
+                                       TrendPlacement="Background" />
                 </Border>
                 <Border Grid.Row="1"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Memory}"
-                                       ColorMode="Background"
+                                       TrendValues="{Binding MemoryTrend}"
+                                       Title="メモリ"
                                        Fill="{AppThemeBinding Light=#3274D9,
                                                               Dark=#5794F2}"
-                                       FillMode="Gradient" Title="メモリ" TrendPlacement="Background"
-                                       TrendValues="{Binding MemoryTrend}"
-                                       Unit="MB" ValueFormat="N0" />
+                                       FillMode="Gradient"
+                                       Unit="MB"
+                                       ValueFormat="N0"
+                                       ColorMode="Background"
+                                       TrendPlacement="Background" />
                 </Border>
                 <Border Grid.Row="2"
                         Style="{StaticResource StatBorder}">
                     <clam:ClamStatView Value="{Binding Connections}"
-                                       ColorMode="Background"
+                                       TrendValues="{Binding ConnectionTrend}"
+                                       Title="接続数"
                                        Fill="{AppThemeBinding Light=#A352CC,
                                                               Dark=#B877D9}"
-                                       FillMode="Gradient" Title="接続数" TrendPlacement="Background"
-                                       TrendValues="{Binding ConnectionTrend}"
-                                       ValueFormat="N0" />
+                                       FillMode="Gradient"
+                                       ValueFormat="N0"
+                                       ColorMode="Background"
+                                       TrendPlacement="Background" />
                 </Border>
                 <Border Grid.Row="3"
                         Style="{StaticResource StatBorder}">
@@ -57,7 +67,8 @@
                                Style="{StaticResource PanelTitleLabel}"
                                Text="リクエスト (件/秒)" />
                         <clam:ClamChartView Grid.Row="1"
-                                            ContentPadding="0" TrackballMode="LongPress">
+                                            ContentPadding="0"
+                                            TrackballMode="LongPress">
                             <clam:ClamChartView.XAxis>
                                 <clam:DateTimeAxis WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
@@ -65,7 +76,10 @@
                                 <clam:NumericAxis Minimum="0" />
                             </clam:ClamChartView.YAxis>
                             <clam:AreaSeries ItemsSource="{Binding Requests}"
-                                             LiveIndicatorVisible="True" ShowMarkers="Never" Title="リクエスト" ValueFormat="{}{0:N1} 件/秒" />
+                                             Title="リクエスト"
+                                             ValueFormat="{}{0:N1} 件/秒"
+                                             ShowMarkers="Never"
+                                             LiveIndicatorVisible="True" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>

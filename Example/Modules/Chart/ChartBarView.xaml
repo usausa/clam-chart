@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartBarView"
              x:DataType="{x:Type module:ChartBarViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartBarViewModel}"
@@ -19,33 +20,38 @@
         <Grid Style="{StaticResource ChartGrid}"
               RowDefinitions="*,*">
             <clam:ClamChartView Grid.Row="0"
-                                DataLabelsMode="{Binding LabelsMode}"
+                                ValueAccessors="{x:Static models:MonthlySales.Accessors}"
+                                XKey="month"
                                 SelectedItem="{Binding SelectedSales}"
                                 SelectionMode="{Binding SelectionMode}"
-                                StackMode="{Binding StackMode}"
-                                ValueAccessors="{x:Static models:MonthlySales.Accessors}"
-                                XKey="month">
+                                DataLabelsMode="{Binding LabelsMode}"
+                                StackMode="{Binding StackMode}">
                 <clam:BarSeries ItemsSource="{Binding Sales}"
+                                YKey="store"
                                 StackGroup="{Binding StackGroup}"
-                                Title="Store" YKey="store" />
+                                Title="Store" />
                 <clam:BarSeries ItemsSource="{Binding Sales}"
+                                YKey="online"
                                 StackGroup="{Binding StackGroup}"
-                                Title="Online" YKey="online" />
+                                Title="Online" />
                 <clam:BarSeries ItemsSource="{Binding Sales}"
+                                YKey="wholesale"
                                 StackGroup="{Binding StackGroup}"
-                                Title="Wholesale" YKey="wholesale" />
+                                Title="Wholesale" />
             </clam:ClamChartView>
             <clam:ClamChartView Grid.Row="1"
                                 Orientation="Horizontal"
-                                DataLabelsMode="All"
-                                SelectionMode="{Binding SelectionMode}"
                                 ValueAccessors="{x:Static models:ProductRank.Accessors}"
-                                XKey="name">
+                                XKey="name"
+                                SelectionMode="{Binding SelectionMode}"
+                                DataLabelsMode="All">
                 <clam:ClamChartView.XAxis>
                     <clam:CategoryAxis LabelMaxLength="10" />
                 </clam:ClamChartView.XAxis>
                 <clam:BarSeries ItemsSource="{Binding Ranking}"
-                                Title="Units" TrackVisible="True" YKey="units" />
+                                YKey="units"
+                                Title="Units"
+                                TrackVisible="True" />
             </clam:ClamChartView>
         </Grid>
 
@@ -65,8 +71,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding StackIndex}">
+                                                 Binding="{Binding StackIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -79,8 +85,8 @@
                                     Text="積み上げ">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding StackIndex}">
+                                                 Binding="{Binding StackIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -93,8 +99,8 @@
                                     Text="100%">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding StackIndex}">
+                                                 Binding="{Binding StackIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -112,8 +118,8 @@
                                     Text="項目">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSelectionMode.Item}"
-                                                 Binding="{Binding SelectionMode}">
+                                                 Binding="{Binding SelectionMode}"
+                                                 Value="{x:Static clam:ChartSelectionMode.Item}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -126,8 +132,8 @@
                                     Text="分類">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSelectionMode.Category}"
-                                                 Binding="{Binding SelectionMode}">
+                                                 Binding="{Binding SelectionMode}"
+                                                 Value="{x:Static clam:ChartSelectionMode.Category}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -140,8 +146,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSelectionMode.None}"
-                                                 Binding="{Binding SelectionMode}">
+                                                 Binding="{Binding SelectionMode}"
+                                                 Value="{x:Static clam:ChartSelectionMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -159,8 +165,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartDataLabelsMode.None}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartDataLabelsMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -173,8 +179,8 @@
                                     Text="全部">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartDataLabelsMode.All}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartDataLabelsMode.All}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -187,8 +193,8 @@
                                     Text="最後">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartDataLabelsMode.Last}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartDataLabelsMode.Last}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

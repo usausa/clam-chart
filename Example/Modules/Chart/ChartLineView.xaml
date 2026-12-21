@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartLineView"
              x:DataType="{x:Type module:ChartLineViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartLineViewModel}"
@@ -23,18 +24,21 @@
                 <Label Style="{StaticResource ValueLabel}"
                        Text="{Binding Header}" />
                 <clam:ClamChartView HeightRequest="260"
+                                    ValueAccessors="{x:Static models:MonthlySales.Accessors}"
+                                    XKey="month"
                                     TrackballMode="{Binding TrackballMode}"
                                     TrackballSnapEnabled="{Binding TrackballSnapEnabled}"
-                                    TrackedItem="{Binding TrackedSales, Mode=OneWayToSource}"
-                                    ValueAccessors="{x:Static models:MonthlySales.Accessors}"
-                                    XKey="month">
+                                    TrackedItem="{Binding TrackedSales, Mode=OneWayToSource}">
                     <clam:AreaSeries ItemsSource="{Binding Sales}"
-                                     Interpolation="{Binding Interpolation}"
-                                     Title="Sales" YKey="sales" />
+                                     YKey="sales"
+                                     Title="Sales"
+                                     Interpolation="{Binding Interpolation}" />
                     <clam:LineSeries ItemsSource="{Binding Sales}"
+                                     YKey="target"
+                                     Title="Target"
                                      DashPattern="4,3"
                                      Interpolation="{Binding Interpolation}"
-                                     MarkerShape="Diamond" Title="Target" YKey="target" />
+                                     MarkerShape="Diamond" />
                 </clam:ClamChartView>
                 <Grid Style="{StaticResource TableRowGrid}"
                       ColumnDefinitions="*,*,*">
@@ -86,8 +90,8 @@
                                     Text="直線">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLineInterpolation.Linear}"
-                                                 Binding="{Binding Interpolation}">
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.Linear}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -100,8 +104,8 @@
                                     Text="なめらか">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLineInterpolation.Smooth}"
-                                                 Binding="{Binding Interpolation}">
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.Smooth}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -114,8 +118,8 @@
                                     Text="階段">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLineInterpolation.StepAfter}"
-                                                 Binding="{Binding Interpolation}">
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.StepAfter}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -128,8 +132,8 @@
                                     Text="階段(前)">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLineInterpolation.StepBefore}"
-                                                 Binding="{Binding Interpolation}">
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.StepBefore}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -147,8 +151,8 @@
                                     Text="長押し">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartTrackballMode.LongPress}"
-                                                 Binding="{Binding TrackballMode}">
+                                                 Binding="{Binding TrackballMode}"
+                                                 Value="{x:Static clam:ChartTrackballMode.LongPress}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -161,8 +165,8 @@
                                     Text="タッチ">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartTrackballMode.Touch}"
-                                                 Binding="{Binding TrackballMode}">
+                                                 Binding="{Binding TrackballMode}"
+                                                 Value="{x:Static clam:ChartTrackballMode.Touch}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -175,8 +179,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartTrackballMode.None}"
-                                                 Binding="{Binding TrackballMode}">
+                                                 Binding="{Binding TrackballMode}"
+                                                 Value="{x:Static clam:ChartTrackballMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartScatterView"
              x:DataType="{x:Type module:ChartScatterViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartScatterViewModel}"
@@ -23,23 +24,24 @@
                                 ThresholdsMode="{Binding ThresholdsMode}"
                                 TrackballMode="Touch">
                 <clam:ClamChartView.XAxis>
-                    <clam:NumericAxis Minimum="0" Maximum="100"
-                                      Title="CPU (%)" />
+                    <clam:NumericAxis Minimum="0" Maximum="100" Title="CPU (%)" />
                 </clam:ClamChartView.XAxis>
                 <clam:ClamChartView.YAxis>
                     <clam:NumericAxis Title="応答時間 (ms)" TitleOrientation="Vertical" />
                 </clam:ClamChartView.YAxis>
                 <clam:ClamChartView.Annotations>
-                    <clam:ChartReferenceBand Axis="X" End="100" Label="高負荷" Start="80" />
+                    <clam:ChartReferenceBand Label="高負荷"
+                                             Start="80" End="100"
+                                             Axis="X" />
                     <clam:ChartReferenceLine Value="400"
                                              Label="SLO" />
                 </clam:ClamChartView.Annotations>
                 <clam:ScatterSeries ItemsSource="{Binding Web}"
-                                    MarkerShape="{Binding MarkerShape}"
-                                    Title="web" />
+                                    Title="web"
+                                    MarkerShape="{Binding MarkerShape}" />
                 <clam:ScatterSeries ItemsSource="{Binding Api}"
-                                    MarkerShape="{Binding MarkerShape}"
-                                    Title="api" />
+                                    Title="api"
+                                    MarkerShape="{Binding MarkerShape}" />
             </clam:ClamChartView>
         </Grid>
 
@@ -59,8 +61,8 @@
                                     Text="丸">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartMarkerShape.Circle}"
-                                                 Binding="{Binding MarkerShape}">
+                                                 Binding="{Binding MarkerShape}"
+                                                 Value="{x:Static clam:ChartMarkerShape.Circle}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -73,8 +75,8 @@
                                     Text="四角">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartMarkerShape.Square}"
-                                                 Binding="{Binding MarkerShape}">
+                                                 Binding="{Binding MarkerShape}"
+                                                 Value="{x:Static clam:ChartMarkerShape.Square}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -87,8 +89,8 @@
                                     Text="ひし形">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartMarkerShape.Diamond}"
-                                                 Binding="{Binding MarkerShape}">
+                                                 Binding="{Binding MarkerShape}"
+                                                 Value="{x:Static clam:ChartMarkerShape.Diamond}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -106,8 +108,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -120,8 +122,8 @@
                                     Text="色分け">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -134,8 +136,8 @@
                                     Text="色分けと帯">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding ThresholdIndex}">
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

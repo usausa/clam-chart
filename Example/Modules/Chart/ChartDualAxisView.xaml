@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartDualAxisView"
              x:DataType="{x:Type module:ChartDualAxisViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartDualAxisViewModel}"
@@ -17,24 +18,24 @@
 
     <Grid>
         <Grid Style="{StaticResource ChartGrid}">
-            <clam:ClamChartView TrackballMode="LongPress"
-                                ValueAccessors="{x:Static models:WeatherSample.Accessors}"
-                                XKey="time">
+            <clam:ClamChartView ValueAccessors="{x:Static models:WeatherSample.Accessors}"
+                                XKey="time"
+                                TrackballMode="LongPress">
                 <clam:ClamChartView.YAxis>
-                    <clam:NumericAxis SoftMaximum="{Binding SoftMaximum}"
-                                      SoftMinimum="{Binding SoftMinimum}"
-                                      Title="Temperature °C" />
+                    <clam:NumericAxis Title="Temperature °C" SoftMaximum="{Binding SoftMaximum}" SoftMinimum="{Binding SoftMinimum}" />
                 </clam:ClamChartView.YAxis>
                 <clam:ClamChartView.SecondaryYAxis>
-                    <clam:NumericAxis Minimum="{Binding HumidityMinimum}"
-                                      Maximum="{Binding HumidityMaximum}"
-                                      TickAlignment="{Binding TickAlignment}"
-                                      Title="Humidity %" />
+                    <clam:NumericAxis Minimum="{Binding HumidityMinimum}" Maximum="{Binding HumidityMaximum}" Title="Humidity %" TickAlignment="{Binding TickAlignment}" />
                 </clam:ClamChartView.SecondaryYAxis>
                 <clam:AreaSeries ItemsSource="{Binding Samples}"
-                                 Title="Humidity" ValueFormat="{}{0:N0} %" YAxis="Secondary" YKey="humidity" />
+                                 YKey="humidity"
+                                 YAxis="Secondary"
+                                 Title="Humidity"
+                                 ValueFormat="{}{0:N0} %" />
                 <clam:LineSeries ItemsSource="{Binding Samples}"
-                                 Title="Temperature" ValueFormat="{}{0:N1} °C" YKey="temperature" />
+                                 YKey="temperature"
+                                 Title="Temperature"
+                                 ValueFormat="{}{0:N1} °C" />
             </clam:ClamChartView>
         </Grid>
 
@@ -54,8 +55,8 @@
                                     Text="主軸に合わせる">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartTickAlignment.AlignToPrimary}"
-                                                 Binding="{Binding TickAlignment}">
+                                                 Binding="{Binding TickAlignment}"
+                                                 Value="{x:Static clam:ChartTickAlignment.AlignToPrimary}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -68,8 +69,8 @@
                                     Text="独立">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartTickAlignment.Independent}"
-                                                 Binding="{Binding TickAlignment}">
+                                                 Binding="{Binding TickAlignment}"
+                                                 Value="{x:Static clam:ChartTickAlignment.Independent}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartMonitorView"
              x:DataType="{x:Type module:ChartMonitorViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartMonitorViewModel}"
@@ -25,21 +26,27 @@
                     <clam:ClamStatView Grid.Column="0"
                                        Style="{StaticResource BoardTile}"
                                        Value="{Binding Cpu}"
-                                       Fill="#5794F2" Title="CPU"
                                        TrendValues="{Binding CpuTrend}"
-                                       Unit="%" ValueFormat="N1" />
+                                       Title="CPU"
+                                       Fill="#5794F2"
+                                       Unit="%"
+                                       ValueFormat="N1" />
                     <clam:ClamStatView Grid.Column="1"
                                        Style="{StaticResource BoardTile}"
                                        Value="{Binding Memory}"
-                                       Fill="#B877D9" Title="Memory"
                                        TrendValues="{Binding MemoryTrend}"
-                                       Unit="%" ValueFormat="N1" />
+                                       Title="Memory"
+                                       Fill="#B877D9"
+                                       Unit="%"
+                                       ValueFormat="N1" />
                     <clam:ClamStatView Grid.Column="2"
                                        Style="{StaticResource BoardTile}"
                                        Value="{Binding Temperature}"
-                                       Fill="#F2495C" Title="Temp"
                                        TrendValues="{Binding TemperatureTrend}"
-                                       Unit="°C" ValueFormat="N0" />
+                                       Title="Temp"
+                                       Fill="#F2495C"
+                                       Unit="°C"
+                                       ValueFormat="N0" />
                 </Grid>
                 <Border Style="{StaticResource BoardPanel}">
                     <Grid Style="{StaticResource BoardPanelGrid}"
@@ -49,35 +56,59 @@
                                Text="CPU load (%)" />
                         <clam:ClamChartView Grid.Row="1"
                                             Style="{StaticResource BoardChart}"
+                                            ValueAccessors="{x:Static models:MonitorSample.Accessors}"
                                             HapticFeedbackEnabled="True"
                                             LegendMode="{Binding LegendMode}"
-                                            LegendSortEnabled="True" LegendToggleEnabled="True" LegendValues="Last,Max,Mean"
-                                            Palette="{x:Static clam:ChartPalettes.BlueShadesDark}"
-                                            ValueAccessors="{x:Static models:MonitorSample.Accessors}">
+                                            LegendSortEnabled="True"
+                                            LegendToggleEnabled="True"
+                                            LegendValues="Last,Max,Mean"
+                                            Palette="{x:Static clam:ChartPalettes.BlueShadesDark}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}"
-                                                   WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:ClamChartView.YAxis>
-                                <clam:NumericAxis Minimum="0" Maximum="100"
-                                                  GridLineColor="{StaticResource BoardLineColor}" />
+                                <clam:NumericAxis Minimum="0" Maximum="100" GridLineColor="{StaticResource BoardLineColor}" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu0" ValueFormat="{}{0:N1}%" YKey="cpu0" />
+                                             YKey="cpu0"
+                                             Title="cpu0"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu1" ValueFormat="{}{0:N1}%" YKey="cpu1" />
+                                             YKey="cpu1"
+                                             Title="cpu1"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu2" ValueFormat="{}{0:N1}%" YKey="cpu2" />
+                                             YKey="cpu2"
+                                             Title="cpu2"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu3" ValueFormat="{}{0:N1}%" YKey="cpu3" />
+                                             YKey="cpu3"
+                                             Title="cpu3"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu4" ValueFormat="{}{0:N1}%" YKey="cpu4" />
+                                             YKey="cpu4"
+                                             Title="cpu4"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu5" ValueFormat="{}{0:N1}%" YKey="cpu5" />
+                                             YKey="cpu5"
+                                             Title="cpu5"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu6" ValueFormat="{}{0:N1}%" YKey="cpu6" />
+                                             YKey="cpu6"
+                                             Title="cpu6"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="cpu7" ValueFormat="{}{0:N1}%" YKey="cpu7" />
+                                             YKey="cpu7"
+                                             Title="cpu7"
+                                             ValueFormat="{}{0:N1}%"
+                                             ShowMarkers="Never" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -89,26 +120,37 @@
                                Text="Temperature (°C)" />
                         <clam:ClamChartView Grid.Row="1"
                                             Style="{StaticResource BoardChart}"
+                                            ValueAccessors="{x:Static models:MonitorSample.Accessors}"
                                             LegendMode="{Binding LegendMode}"
-                                            LegendSortEnabled="True" LegendValues="Last"
-                                            Palette="{x:Static clam:ChartPalettes.RedShadesDark}"
-                                            ValueAccessors="{x:Static models:MonitorSample.Accessors}">
+                                            LegendSortEnabled="True"
+                                            LegendValues="Last"
+                                            Palette="{x:Static clam:ChartPalettes.RedShadesDark}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}"
-                                                   WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:ClamChartView.YAxis>
-                                <clam:NumericAxis Minimum="0" Maximum="100"
-                                                  GridLineColor="{StaticResource BoardLineColor}" />
+                                <clam:NumericAxis Minimum="0" Maximum="100" GridLineColor="{StaticResource BoardLineColor}" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="Package" ValueFormat="{}{0:N0} °C" YKey="package" />
+                                             YKey="package"
+                                             Title="Package"
+                                             ValueFormat="{}{0:N0} °C"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="Core 0" ValueFormat="{}{0:N0} °C" YKey="core0" />
+                                             YKey="core0"
+                                             Title="Core 0"
+                                             ValueFormat="{}{0:N0} °C"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="Core 1" ValueFormat="{}{0:N0} °C" YKey="core1" />
+                                             YKey="core1"
+                                             Title="Core 1"
+                                             ValueFormat="{}{0:N0} °C"
+                                             ShowMarkers="Never" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             ShowMarkers="Never" Title="PCH" ValueFormat="{}{0:N0} °C" YKey="pch" />
+                                             YKey="pch"
+                                             Title="PCH"
+                                             ValueFormat="{}{0:N0} °C"
+                                             ShowMarkers="Never" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -120,24 +162,29 @@
                                Text="Network (KB/s)" />
                         <clam:ClamChartView Grid.Row="1"
                                             Style="{StaticResource BoardChart}"
+                                            ValueAccessors="{x:Static models:MonitorSample.Accessors}"
                                             LegendMode="{Binding LegendMode}"
-                                            LegendSortEnabled="True" LegendValues="Last,Max"
-                                            Palette="{x:Static clam:ChartPalettes.PurpleShadesDark}"
-                                            ValueAccessors="{x:Static models:MonitorSample.Accessors}">
+                                            LegendSortEnabled="True"
+                                            LegendValues="Last,Max"
+                                            Palette="{x:Static clam:ChartPalettes.PurpleShadesDark}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}"
-                                                   WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:ClamChartView.YAxis>
-                                <clam:NumericAxis Minimum="0"
-                                                  GridLineColor="{StaticResource BoardLineColor}" />
+                                <clam:NumericAxis Minimum="0" GridLineColor="{StaticResource BoardLineColor}" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             LiveIndicatorVisible="True" ShowMarkers="Never" Title="wlan0 rx" ValueFormat="{}{0:N1} KB/s"
-                                             YKey="rx" />
+                                             YKey="rx"
+                                             Title="wlan0 rx"
+                                             ValueFormat="{}{0:N1} KB/s"
+                                             ShowMarkers="Never"
+                                             LiveIndicatorVisible="True" />
                             <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             LiveIndicatorVisible="True" ShowMarkers="Never" Title="wlan0 tx" ValueFormat="{}{0:N1} KB/s"
-                                             YKey="tx" />
+                                             YKey="tx"
+                                             Title="wlan0 tx"
+                                             ValueFormat="{}{0:N1} KB/s"
+                                             ShowMarkers="Never"
+                                             LiveIndicatorVisible="True" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -155,12 +202,13 @@
                                             Style="{StaticResource BoardChart}"
                                             ValueAccessors="{x:Static models:MonitorSample.Accessors}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}"
-                                                   WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:BarSeries ItemsSource="{Binding Samples}"
+                                            YKey="queue"
+                                            Title="Run queue"
                                             Color="#FF9830"
-                                            Title="Run queue" ValueFormat="{}{0:N0}" YKey="queue" />
+                                            ValueFormat="{}{0:N0}" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -183,8 +231,8 @@
                                     Text="一覧">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLegendMode.List}"
-                                                 Binding="{Binding LegendMode}">
+                                                 Binding="{Binding LegendMode}"
+                                                 Value="{x:Static clam:ChartLegendMode.List}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -197,8 +245,8 @@
                                     Text="表">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartLegendMode.Table}"
-                                                 Binding="{Binding LegendMode}">
+                                                 Binding="{Binding LegendMode}"
+                                                 Value="{x:Static clam:ChartLegendMode.Table}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

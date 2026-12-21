@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartRangeBarView"
              x:DataType="{x:Type module:ChartRangeBarViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartRangeBarViewModel}"
@@ -31,16 +32,17 @@
                         <clam:ClamChartView Grid.Row="1"
                                             Orientation="Horizontal"
                                             ContentPadding="0"
-                                            DataLabelsMode="{Binding LabelsMode}"
                                             ValueAccessors="{x:Static models:DailyTemperature.Accessors}"
-                                            XKey="day">
+                                            XKey="day"
+                                            DataLabelsMode="{Binding LabelsMode}">
                             <clam:ClamChartView.YAxis>
                                 <clam:NumericAxis GridLinesVisible="False" LabelsVisible="False" />
                             </clam:ClamChartView.YAxis>
                             <clam:RangeBarSeries ItemsSource="{Binding Week}"
-                                                 HighKey="high" LowKey="low" Title="気温"
-                                                 TrackVisible="{Binding TrackVisible}"
-                                                 ValueFormat="{}{0:0}°" />
+                                                 LowKey="low" HighKey="high"
+                                                 Title="気温"
+                                                 ValueFormat="{}{0:0}°"
+                                                 TrackVisible="{Binding TrackVisible}" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -52,15 +54,20 @@
                                Style="{StaticResource PanelTitleLabel}"
                                Text="月ごとの気温 (°C)" />
                         <clam:ClamChartView Grid.Row="1"
-                                            ContentPadding="0" TrackballMode="LongPress"
+                                            ContentPadding="0"
                                             ValueAccessors="{x:Static models:DailyTemperature.Accessors}"
-                                            XKey="day">
+                                            XKey="day"
+                                            TrackballMode="LongPress">
                             <clam:RangeBarSeries ItemsSource="{Binding Year}"
-                                                 HighKey="high" LowKey="low" Title="最低〜最高"
-                                                 TrackVisible="{Binding TrackVisible}"
-                                                 ValueFormat="{}{0:0}°" />
+                                                 LowKey="low" HighKey="high"
+                                                 Title="最低〜最高"
+                                                 ValueFormat="{}{0:0}°"
+                                                 TrackVisible="{Binding TrackVisible}" />
                             <clam:LineSeries ItemsSource="{Binding Year}"
-                                             ShowMarkers="Never" Title="平均" ValueFormat="{}{0:0.0}°" YKey="average" />
+                                             YKey="average"
+                                             Title="平均"
+                                             ValueFormat="{}{0:0.0}°"
+                                             ShowMarkers="Never" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -83,8 +90,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartDataLabelsMode.None}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartDataLabelsMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -97,8 +104,8 @@
                                     Text="全部">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartDataLabelsMode.All}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartDataLabelsMode.All}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

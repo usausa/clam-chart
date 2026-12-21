@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartOverlayView"
              x:DataType="{x:Type module:ChartOverlayViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartOverlayViewModel}"
@@ -28,9 +29,12 @@
                     </Border.GestureRecognizers>
                     <Grid>
                         <clam:ClamSparklineView Style="{StaticResource OverlayChart}"
-                                                AutomationProperties.IsInAccessibleTree="False" ContentPadding="0,56,0,0" EdgeToEdge="True"
+                                                ContentPadding="0,56,0,0"
+                                                AutomationProperties.IsInAccessibleTree="False"
+                                                EdgeToEdge="True"
                                                 IsBusy="{Binding IsBusy}"
-                                                Kind="Area" Markers="None"
+                                                Kind="Area"
+                                                Markers="None"
                                                 Values="{Binding Trend}" />
                         <VerticalStackLayout Padding="16,12">
                             <Label Style="{StaticResource PanelTitleLabel}"
@@ -59,7 +63,10 @@
                             <clam:NumericAxis Minimum="0" Maximum="100" />
                         </clam:ClamChartView.YAxis>
                         <clam:AreaSeries ItemsSource="{Binding Signal}"
-                                         GlowRadius="6" LiveIndicatorVisible="True" ShowMarkers="Never" Title="signal" />
+                                         Title="signal"
+                                         ShowMarkers="Never"
+                                         LiveIndicatorVisible="True"
+                                         GlowRadius="6" />
                     </clam:ClamChartView>
                 </Border>
                 <Border Style="{StaticResource StatBorder}">
@@ -78,7 +85,8 @@
                                     <clam:CategoryAxis CategoryWidth="36" />
                                 </clam:ClamChartView.XAxis>
                                 <clam:BarSeries ItemsSource="{Binding Hours}"
-                                                Title="気温" ValueFormat="{}{0:N0}°" />
+                                                Title="気温"
+                                                ValueFormat="{}{0:N0}°" />
                             </clam:ClamChartView>
                         </ScrollView>
                     </Grid>

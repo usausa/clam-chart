@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartPaletteView"
              x:DataType="{x:Type module:ChartPaletteViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartPaletteViewModel}"
@@ -23,19 +24,24 @@
                         <Label Style="{StaticResource PanelTitleLabel}"
                                Text="テーマの既定" />
                         <clam:ClamChartView HeightRequest="240"
-                                            FillMode="{Binding FillMode}"
                                             ValueAccessors="{x:Static models:ServiceLoad.Accessors}"
-                                            XKey="label">
+                                            XKey="label"
+                                            FillMode="{Binding FillMode}">
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="web" YKey="web" />
+                                            YKey="web"
+                                            Title="web" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="api" YKey="api" />
+                                            YKey="api"
+                                            Title="api" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="db" YKey="db" />
+                                            YKey="db"
+                                            Title="db" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="batch" YKey="batch" />
+                                            YKey="batch"
+                                            Title="batch" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="cache" YKey="cache" />
+                                            YKey="cache"
+                                            Title="cache" />
                         </clam:ClamChartView>
                     </VerticalStackLayout>
                 </Border>
@@ -44,20 +50,25 @@
                         <Label Style="{StaticResource PanelTitleLabel}"
                                Text="ライブラリの Grafana" />
                         <clam:ClamChartView HeightRequest="240"
-                                            Palette="{AppThemeBinding Light={x:Static clam:ChartPalettes.GrafanaLight},
-                                                                      Dark={x:Static clam:ChartPalettes.GrafanaDark}}"
                                             ValueAccessors="{x:Static models:ServiceLoad.Accessors}"
-                                            XKey="label">
+                                            XKey="label"
+                                            Palette="{AppThemeBinding Light={x:Static clam:ChartPalettes.GrafanaLight},
+                                                                      Dark={x:Static clam:ChartPalettes.GrafanaDark}}">
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="web" YKey="web" />
+                                            YKey="web"
+                                            Title="web" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="api" YKey="api" />
+                                            YKey="api"
+                                            Title="api" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="db" YKey="db" />
+                                            YKey="db"
+                                            Title="db" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="batch" YKey="batch" />
+                                            YKey="batch"
+                                            Title="batch" />
                             <clam:BarSeries ItemsSource="{Binding Quarters}"
-                                            Title="cache" YKey="cache" />
+                                            YKey="cache"
+                                            Title="cache" />
                         </clam:ClamChartView>
                     </VerticalStackLayout>
                 </Border>
@@ -66,20 +77,25 @@
                         <Label Style="{StaticResource PanelTitleLabel}"
                                Text="ライブラリのマテリアル" />
                         <clam:ClamChartView HeightRequest="240"
-                                            Palette="{AppThemeBinding Light={x:Static clam:ChartPalettes.MaterialLight},
-                                                                      Dark={x:Static clam:ChartPalettes.MaterialDark}}"
                                             ValueAccessors="{x:Static models:ServiceLoad.Accessors}"
-                                            XKey="label">
+                                            XKey="label"
+                                            Palette="{AppThemeBinding Light={x:Static clam:ChartPalettes.MaterialLight},
+                                                                      Dark={x:Static clam:ChartPalettes.MaterialDark}}">
                             <clam:LineSeries ItemsSource="{Binding Months}"
-                                             Title="web" YKey="web" />
+                                             YKey="web"
+                                             Title="web" />
                             <clam:LineSeries ItemsSource="{Binding Months}"
-                                             Title="api" YKey="api" />
+                                             YKey="api"
+                                             Title="api" />
                             <clam:LineSeries ItemsSource="{Binding Months}"
-                                             Title="db" YKey="db" />
+                                             YKey="db"
+                                             Title="db" />
                             <clam:LineSeries ItemsSource="{Binding Months}"
-                                             Title="batch" YKey="batch" />
+                                             YKey="batch"
+                                             Title="batch" />
                             <clam:LineSeries ItemsSource="{Binding Months}"
-                                             Title="cache" YKey="cache" />
+                                             YKey="cache"
+                                             Title="cache" />
                         </clam:ClamChartView>
                     </VerticalStackLayout>
                 </Border>
@@ -111,8 +127,8 @@
                                     Text="単色">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Solid}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Solid}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -125,8 +141,8 @@
                                     Text="グラデーション">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Gradient}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Gradient}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

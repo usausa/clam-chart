@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartBarGaugeView"
              x:DataType="{x:Type module:ChartBarGaugeViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartBarGaugeViewModel}"
@@ -23,10 +24,10 @@
                     <VerticalStackLayout Style="{StaticResource PanelStack}">
                         <Label Style="{StaticResource PanelTitleLabel}"
                                Text="店舗別の達成率" />
-                        <clam:ClamBarGaugeView ItemsSource="{Binding Stores}"
-                                               ContentPadding="0"
-                                               DisplayMode="{Binding DisplayMode}"
+                        <clam:ClamBarGaugeView ContentPadding="0"
+                                               ItemsSource="{Binding Stores}"
                                                FillMode="{Binding FillMode}"
+                                               DisplayMode="{Binding DisplayMode}"
                                                SortMode="{Binding SortMode}"
                                                Thresholds="{Binding AchievementThresholds}" />
                     </VerticalStackLayout>
@@ -35,18 +36,25 @@
                     <VerticalStackLayout Style="{StaticResource PanelStack}">
                         <Label Style="{StaticResource PanelTitleLabel}"
                                Text="ストレージ" />
-                        <clam:ClamBarGaugeView ItemsSource="{Binding Storages}"
-                                               BarThickness="16" ContentPadding="0" FillMode="Gradient" LabelPosition="Left"
+                        <clam:ClamBarGaugeView ContentPadding="0"
+                                               ItemsSource="{Binding Storages}"
+                                               FillMode="Gradient"
+                                               BarThickness="16"
+                                               LabelPosition="Left"
                                                Thresholds="{Binding UsageThresholds}"
-                                               ValueColorMode="Text" ValueMode="ValueOfMaximum" />
+                                               ValueColorMode="Text"
+                                               ValueMode="ValueOfMaximum" />
                     </VerticalStackLayout>
                 </Border>
                 <Border Style="{StaticResource StatBorder}">
                     <VerticalStackLayout Style="{StaticResource PanelStack}">
                         <Label Style="{StaticResource PanelTitleLabel}"
                                Text="CPU" />
-                        <clam:ClamBarGaugeView ItemsSource="{Binding Servers}"
-                                               BarThickness="16" ContentPadding="0" DisplayMode="Segmented" ItemSpacing="8"
+                        <clam:ClamBarGaugeView ContentPadding="0"
+                                               ItemSpacing="8"
+                                               ItemsSource="{Binding Servers}"
+                                               BarThickness="16"
+                                               DisplayMode="Segmented"
                                                LabelPosition="Left"
                                                Thresholds="{Binding LoadThresholds}" />
                     </VerticalStackLayout>
@@ -57,10 +65,12 @@
                                Text="月別の売上" />
                         <clam:ClamBarGaugeView HeightRequest="200"
                                                Orientation="Vertical"
+                                               ContentPadding="0"
                                                ItemsSource="{Binding Months}"
                                                Color="{AppThemeBinding Light=#3274D9,
                                                                        Dark=#5794F2}"
-                                               BarThickness="24" ContentPadding="0" ValueMode="Value" />
+                                               BarThickness="24"
+                                               ValueMode="Value" />
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
@@ -82,8 +92,8 @@
                                     Text="基本">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartBarGaugeMode.Basic}"
-                                                 Binding="{Binding DisplayMode}">
+                                                 Binding="{Binding DisplayMode}"
+                                                 Value="{x:Static clam:ChartBarGaugeMode.Basic}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -96,8 +106,8 @@
                                     Text="分割">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartBarGaugeMode.Segmented}"
-                                                 Binding="{Binding DisplayMode}">
+                                                 Binding="{Binding DisplayMode}"
+                                                 Value="{x:Static clam:ChartBarGaugeMode.Segmented}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -115,8 +125,8 @@
                                     Text="単色">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Solid}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Solid}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -129,8 +139,8 @@
                                     Text="グラデーション">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartFillMode.Gradient}"
-                                                 Binding="{Binding FillMode}">
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Gradient}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -148,8 +158,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSortMode.None}"
-                                                 Binding="{Binding SortMode}">
+                                                 Binding="{Binding SortMode}"
+                                                 Value="{x:Static clam:ChartSortMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -162,8 +172,8 @@
                                     Text="降順">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSortMode.Descending}"
-                                                 Binding="{Binding SortMode}">
+                                                 Binding="{Binding SortMode}"
+                                                 Value="{x:Static clam:ChartSortMode.Descending}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -176,8 +186,8 @@
                                     Text="昇順">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartSortMode.Ascending}"
-                                                 Binding="{Binding SortMode}">
+                                                 Binding="{Binding SortMode}"
+                                                 Value="{x:Static clam:ChartSortMode.Ascending}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

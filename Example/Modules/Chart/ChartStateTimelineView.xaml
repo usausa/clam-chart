@@ -2,10 +2,11 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:models="clr-namespace:Example.Models"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartStateTimelineView"
              x:DataType="{x:Type module:ChartStateTimelineViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartStateTimelineViewModel}"
@@ -28,23 +29,20 @@
                            Style="{StaticResource PanelTitleLabel}"
                            Text="サーバーの状態" />
                     <clam:ClamStateTimelineView Grid.Row="1"
+                                                ContentPadding="0"
                                                 ItemsSource="{Binding States}"
+                                                ValueAccessors="{x:Static models:ServerState.Accessors}"
+                                                RowKey="server"
                                                 Maximum="{Binding Now}"
                                                 AlignValue="{Binding AlignValue}"
-                                                ContentPadding="0"
                                                 MergeValues="{Binding MergeValues}"
-                                                RowKey="server" StartKey="start" StateKey="state" TrackballMode="Touch"
-                                                ValueAccessors="{x:Static models:ServerState.Accessors}">
+                                                StartKey="start"
+                                                StateKey="state"
+                                                TrackballMode="Touch">
                         <clam:ClamStateTimelineView.ValueMappings>
-                            <clam:ChartValueMapping Value="Running"
-                                                    Text="稼働"
-                                                    Level="Good" />
-                            <clam:ChartValueMapping Value="Degraded"
-                                                    Text="低下"
-                                                    Level="Warning" />
-                            <clam:ChartValueMapping Value="Stopped"
-                                                    Text="停止"
-                                                    Level="Critical" />
+                            <clam:ChartValueMapping Value="Running" Text="稼働" Level="Good" />
+                            <clam:ChartValueMapping Value="Degraded" Text="低下" Level="Warning" />
+                            <clam:ChartValueMapping Value="Stopped" Text="停止" Level="Critical" />
                         </clam:ClamStateTimelineView.ValueMappings>
                     </clam:ClamStateTimelineView>
                 </Grid>
@@ -57,19 +55,20 @@
                            Style="{StaticResource PanelTitleLabel}"
                            Text="CPU 使用率の段階" />
                     <clam:ClamStateTimelineView Grid.Row="1"
+                                                ContentPadding="0"
                                                 ItemsSource="{Binding Levels}"
+                                                ValueAccessors="{x:Static models:CpuLevel.Accessors}"
+                                                RowKey="host"
                                                 Maximum="{Binding Now}"
                                                 AlignValue="{Binding AlignValue}"
-                                                ContentPadding="0"
                                                 MergeValues="{Binding MergeValues}"
-                                                RowKey="host" StartKey="time" StateKey="level" TrackballMode="Touch"
-                                                ValueAccessors="{x:Static models:CpuLevel.Accessors}">
+                                                StartKey="time"
+                                                StateKey="level"
+                                                TrackballMode="Touch">
                         <clam:ClamStateTimelineView.Thresholds>
                             <clam:ChartThreshold Level="Good" />
-                            <clam:ChartThreshold Value="60"
-                                                 Level="Warning" />
-                            <clam:ChartThreshold Value="85"
-                                                 Level="Critical" />
+                            <clam:ChartThreshold Value="60" Level="Warning" />
+                            <clam:ChartThreshold Value="85" Level="Critical" />
                         </clam:ClamStateTimelineView.Thresholds>
                     </clam:ClamStateTimelineView>
                 </Grid>
@@ -92,8 +91,8 @@
                                     Text="左">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartValueAlignment.Left}"
-                                                 Binding="{Binding AlignValue}">
+                                                 Binding="{Binding AlignValue}"
+                                                 Value="{x:Static clam:ChartValueAlignment.Left}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -106,8 +105,8 @@
                                     Text="中央">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartValueAlignment.Center}"
-                                                 Binding="{Binding AlignValue}">
+                                                 Binding="{Binding AlignValue}"
+                                                 Value="{x:Static clam:ChartValueAlignment.Center}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -120,8 +119,8 @@
                                     Text="右">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartValueAlignment.Right}"
-                                                 Binding="{Binding AlignValue}">
+                                                 Binding="{Binding AlignValue}"
+                                                 Value="{x:Static clam:ChartValueAlignment.Right}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

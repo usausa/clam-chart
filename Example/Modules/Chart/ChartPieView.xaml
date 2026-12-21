@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Chart.ChartPieView"
              x:DataType="{x:Type module:ChartPieViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartPieViewModel}"
@@ -19,16 +20,19 @@
     <Grid>
         <Grid Style="{StaticResource ChartGrid}">
             <clam:ClamPieChartView ItemsSource="{Binding Expenses}"
+                                   SelectedItem="{Binding SelectedExpense}"
+                                   SelectionMode="Item"
                                    CenterLabel="合計"
+                                   StartAngle="{Binding StartAngle}"
+                                   SweepAngle="{Binding SweepAngle}"
                                    InnerRadius="{Binding InnerRadius}"
                                    LabelContent="LabelAndPercent"
                                    LabelsMode="{Binding LabelsMode}"
-                                   LegendToggleEnabled="True" LegendValueMode="Percent" LegendVisible="True" MaxSlices="6"
+                                   LegendToggleEnabled="True"
+                                   LegendValueMode="Percent"
+                                   LegendVisible="True"
+                                   MaxSlices="6"
                                    OthersLabel="その他"
-                                   SelectedItem="{Binding SelectedExpense}"
-                                   SelectionMode="Item"
-                                   StartAngle="{Binding StartAngle}"
-                                   SweepAngle="{Binding SweepAngle}"
                                    TouchMode="Interactive" />
         </Grid>
 
@@ -48,8 +52,8 @@
                                     Text="ドーナツ">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding ShapeIndex}">
+                                                 Binding="{Binding ShapeIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -62,8 +66,8 @@
                                     Text="円">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding ShapeIndex}">
+                                                 Binding="{Binding ShapeIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -76,8 +80,8 @@
                                     Text="半円">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding ShapeIndex}">
+                                                 Binding="{Binding ShapeIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -95,8 +99,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartPieLabelsMode.None}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartPieLabelsMode.None}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -109,8 +113,8 @@
                                     Text="内側">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartPieLabelsMode.Inside}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartPieLabelsMode.Inside}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -123,8 +127,8 @@
                                     Text="外側">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Static clam:ChartPieLabelsMode.Outside}"
-                                                 Binding="{Binding LabelsMode}">
+                                                 Binding="{Binding LabelsMode}"
+                                                 Value="{x:Static clam:ChartPieLabelsMode.Outside}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

@@ -2,9 +2,9 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Chart"
-             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
              x:Class="Example.Modules.Chart.ChartPerformanceView"
              x:DataType="{x:Type module:ChartPerformanceViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ChartPerformanceViewModel}"
@@ -23,64 +23,77 @@
                Text="{Binding Status}" />
         <clam:ClamChartView Grid.Row="1"
                             HeightRequest="360"
+                            VerticalOptions="Start"
                             IsVisible="{Binding LinesVisible}"
-                            FrameRendered="OnFrameRendered" VerticalOptions="Start">
+                            FrameRendered="OnFrameRendered">
             <clam:LineSeries ItemsSource="{Binding First}" />
             <clam:LineSeries ItemsSource="{Binding Second}" />
             <clam:LineSeries ItemsSource="{Binding Third}" />
         </clam:ClamChartView>
         <clam:ClamChartView Grid.Row="1"
                             HeightRequest="360"
+                            VerticalOptions="Start"
                             IsVisible="{Binding LargeVisible}"
-                            FrameRendered="OnFrameRendered" VerticalOptions="Start">
+                            FrameRendered="OnFrameRendered">
             <clam:LineSeries ItemsSource="{Binding Large}" />
         </clam:ClamChartView>
         <clam:ClamChartView Grid.Row="1"
                             HeightRequest="360"
+                            VerticalOptions="Start"
                             IsVisible="{Binding StreamVisible}"
-                            FrameRendered="OnFrameRendered" VerticalOptions="Start">
+                            FrameRendered="OnFrameRendered">
             <clam:AreaSeries ItemsSource="{Binding Stream}" />
         </clam:ClamChartView>
         <Grid Grid.Row="1"
               Style="{StaticResource StatGrid}"
               RowDefinitions="120,160,200,Auto"
               ColumnDefinitions="*,*"
-              IsVisible="{Binding DashboardVisible}"
-              VerticalOptions="Start">
+              VerticalOptions="Start"
+              IsVisible="{Binding DashboardVisible}">
             <clam:ClamStatView x:Name="SalesStat"
                                Grid.Row="0" Grid.Column="0"
+                               ContentPadding="12"
                                Value="{Binding Sales}"
-                               ContentPadding="12" DeltaCaption="前月比" FrameRendered="OnFrameRendered"
-                               PreviousValue="{Binding LastSales}"
-                               Title="今月の売上"
                                TrendValues="{Binding SalesTrend}"
-                               Unit="円" />
+                               Title="今月の売上"
+                               Unit="円"
+                               DeltaCaption="前月比"
+                               FrameRendered="OnFrameRendered"
+                               PreviousValue="{Binding LastSales}" />
             <clam:ClamStatView x:Name="ErrorStat"
                                Grid.Row="0" Grid.Column="1"
                                Value="{Binding ErrorRate}"
-                               ColorMode="Indicator" FrameRendered="OnFrameRendered" IncreaseIsGood="False"
-                               Thresholds="{Binding ErrorThresholds}"
-                               Title="エラー率" TrendKind="Line"
                                TrendValues="{Binding ErrorTrend}"
-                               Unit="%" />
+                               Title="エラー率"
+                               Unit="%"
+                               ColorMode="Indicator"
+                               FrameRendered="OnFrameRendered"
+                               IncreaseIsGood="False"
+                               Thresholds="{Binding ErrorThresholds}"
+                               TrendKind="Line" />
             <clam:ClamRadialBarView x:Name="GoalRadial"
                                     Grid.Row="1" Grid.Column="0"
                                     ItemsSource="{Binding Goals}"
-                                    FrameRendered="OnFrameRendered" OverflowMode="Wrap" />
+                                    FrameRendered="OnFrameRendered"
+                                    OverflowMode="Wrap" />
             <clam:ClamPieChartView x:Name="ChannelPie"
                                    Grid.Row="1" Grid.Column="1"
                                    ItemsSource="{Binding Channels}"
-                                   CenterLabel="合計" FrameRendered="OnFrameRendered" />
+                                   CenterLabel="合計"
+                                   FrameRendered="OnFrameRendered" />
             <clam:ClamChartView x:Name="RequestChart"
                                 Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
                                 FrameRendered="OnFrameRendered">
                 <clam:AreaSeries ItemsSource="{Binding Requests}"
-                                 ShowMarkers="Never" Title="リクエスト" />
+                                 Title="リクエスト"
+                                 ShowMarkers="Never" />
             </clam:ClamChartView>
             <clam:ClamBarGaugeView x:Name="StorageGauge"
                                    Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
                                    ItemsSource="{Binding Storages}"
-                                   FrameRendered="OnFrameRendered" LabelPosition="Left" ValueMode="ValueOfMaximum" />
+                                   FrameRendered="OnFrameRendered"
+                                   LabelPosition="Left"
+                                   ValueMode="ValueOfMaximum" />
         </Grid>
         <CollectionView Grid.Row="1"
                         ItemsSource="{Binding Rows}"
