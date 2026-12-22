@@ -92,12 +92,17 @@ public sealed partial class ChartStatViewModel : ChartViewModelBase
     public partial ChartStatLayoutMode LayoutMode { get; set; }
 
     [ObservableProperty]
+    public partial ChartDeltaPlacement DeltaPlacement { get; set; }
+
+    [ObservableProperty]
     public partial ChartStatColorMode SalesColorMode { get; set; } = ChartStatColorMode.Value;
 
     [ObservableProperty]
     public partial ChartFillMode FillMode { get; set; }
 
     public IObserveCommand SelectLayoutCommand { get; }
+
+    public IObserveCommand SelectDeltaPlacementCommand { get; }
 
     public IObserveCommand SelectColorCommand { get; }
 
@@ -126,6 +131,7 @@ public sealed partial class ChartStatViewModel : ChartViewModelBase
         LastUsers = UserTrend[^2];
         Requests = RequestTrend[^1];
         SelectLayoutCommand = MakeDelegateCommand<ChartStatLayoutMode>(x => LayoutMode = x);
+        SelectDeltaPlacementCommand = MakeDelegateCommand<ChartDeltaPlacement>(x => DeltaPlacement = x);
         SelectColorCommand = MakeDelegateCommand<ChartStatColorMode>(x => SalesColorMode = x);
         SelectFillModeCommand = MakeDelegateCommand<ChartFillMode>(x => FillMode = x);
         timer = Microsoft.Maui.Dispatching.Dispatcher.GetForCurrentThread()?.CreateTimer();

@@ -15,6 +15,7 @@ public sealed class ClamStatViewTests
         Assert.Equal(32, view.ValueFontSize);
         Assert.Equal(16, view.MinValueFontSize);
         Assert.Equal(ChartDeltaMode.Percent, view.DeltaMode);
+        Assert.Equal(ChartDeltaPlacement.Bottom, view.DeltaPlacement);
         Assert.True(view.IncreaseIsGood);
         Assert.Equal(ChartSparklineKind.Area, view.TrendKind);
         Assert.Equal(ChartTrendPlacement.Bottom, view.TrendPlacement);
@@ -100,6 +101,25 @@ public sealed class ClamStatViewTests
         Assert.Equal("+10", view.ChartLayout.Delta.Text);
         Assert.Equal(StatDeltaTone.Bad, view.ChartLayout.Delta.Tone);
         Assert.Equal("MoM", view.ChartLayout.Caption);
+    }
+
+    [Fact]
+    public void DeltaPlacementMovesTheDelta()
+    {
+        // Arrange
+        using var view = Stat(110);
+        view.PreviousValue = 100;
+
+        // Act
+        using var first = view.Paint(200, 120);
+        var bottom = view.ChartLayout.DeltaBounds;
+        view.DeltaPlacement = ChartDeltaPlacement.Right;
+        using var second = view.Paint(200, 120);
+
+        // Assert
+        Assert.True(bottom.Y >= view.ChartLayout.ValueBounds.Bottom);
+        Assert.Equal(view.ChartLayout.ValueBounds.CenterY, view.ChartLayout.DeltaBounds.CenterY, 9);
+        Assert.Equal(view.ChartLayout.Content.Right, view.ChartLayout.DeltaBounds.Right, 9);
     }
 
     [Fact]

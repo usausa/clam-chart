@@ -24,6 +24,7 @@ public partial class ClamStatView : ChartViewBase
     public static readonly BindableProperty DeltaModeProperty = BindableProperty.Create(nameof(DeltaMode), typeof(ChartDeltaMode), typeof(ClamStatView), ChartDeltaMode.Percent, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty DeltaFormatProperty = BindableProperty.Create(nameof(DeltaFormat), typeof(string), typeof(ClamStatView), propertyChanged: OnDeltaFormatChanged);
     public static readonly BindableProperty DeltaCaptionProperty = BindableProperty.Create(nameof(DeltaCaption), typeof(string), typeof(ClamStatView), propertyChanged: OnLayoutInputChanged);
+    public static readonly BindableProperty DeltaPlacementProperty = BindableProperty.Create(nameof(DeltaPlacement), typeof(ChartDeltaPlacement), typeof(ClamStatView), ChartDeltaPlacement.Bottom, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty IncreaseIsGoodProperty = BindableProperty.Create(nameof(IncreaseIsGood), typeof(bool), typeof(ClamStatView), true, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty TrendValuesProperty = BindableProperty.Create(nameof(TrendValues), typeof(IEnumerable<double>), typeof(ClamStatView), propertyChanged: OnTrendValuesChanged);
     public static readonly BindableProperty TrendKindProperty = BindableProperty.Create(nameof(TrendKind), typeof(ChartSparklineKind), typeof(ClamStatView), ChartSparklineKind.Area, propertyChanged: OnLayoutInputChanged);
@@ -121,6 +122,12 @@ public partial class ClamStatView : ChartViewBase
     {
         get => (string?)GetValue(DeltaCaptionProperty);
         set => SetValue(DeltaCaptionProperty, value);
+    }
+
+    public ChartDeltaPlacement DeltaPlacement
+    {
+        get => (ChartDeltaPlacement)GetValue(DeltaPlacementProperty);
+        set => SetValue(DeltaPlacementProperty, value);
     }
 
     public bool IncreaseIsGood
@@ -260,6 +267,7 @@ public partial class ClamStatView : ChartViewBase
             MinValueFontSize = MinValueFontSize,
             Delta = StatDelta.Create(value, PreviousValue, Delta, DeltaMode, deltaFormat, IncreaseIsGood, culture),
             Caption = DeltaCaption,
+            DeltaPlacement = DeltaPlacement,
             IconLevel = colorMode != ChartStatColorMode.None ? state?.Level ?? ChartThresholdLevel.None : ChartThresholdLevel.None,
             ShowBand = (colorMode == ChartStatColorMode.Indicator) && (stateColor is not null),
             LayoutMode = LayoutMode,

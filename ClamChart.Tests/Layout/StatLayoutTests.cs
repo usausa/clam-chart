@@ -148,6 +148,147 @@ public sealed class StatLayoutTests
     }
 
     [Fact]
+    public void RightPutsTheDeltaAtTheEndOfTheRowOfTheValue()
+    {
+        // Act
+        var layout = Layout(240, 200, new StatLayoutOptions { Title = "Sales", ValueText = "12.9M", Unit = "JPY", Delta = Up, Caption = "MoM", DeltaPlacement = ChartDeltaPlacement.Right, HasTrend = true });
+
+        // Assert
+        Assert.Equal(new ChartRect(0, 16, 80, 34), layout.ValueBounds);
+        Assert.Equal(new ChartRect(84, 16, 24, 34), layout.UnitBounds);
+        Assert.False(layout.IsValueRightAligned);
+        Assert.Equal(240 - 64.2, layout.ArrowBounds.X, Precision);
+        Assert.Equal(240 - 54, layout.DeltaBounds.X, Precision);
+        Assert.Equal(240, layout.CaptionBounds.Right, Precision);
+        Assert.Equal(layout.ValueBounds.CenterY, layout.ArrowBounds.CenterY, Precision);
+        Assert.Equal(layout.ValueBounds.CenterY, layout.DeltaBounds.CenterY, Precision);
+        Assert.Equal(layout.ValueBounds.CenterY, layout.CaptionBounds.CenterY, Precision);
+        Assert.Equal(240 - 64.2 - StatLayout.ValueGap - 28, layout.ValueMaxWidth, Precision);
+        Assert.Equal(new ChartRect(0, 56, 240, 144), layout.TrendBounds);
+    }
+
+    [Fact]
+    public void RightPutsTheValueInTheMiddleOfAHorizontalTile()
+    {
+        // Act
+        var layout = Layout(400, 100, new StatLayoutOptions { Title = "CPU", ValueText = "42.5", Unit = "%", Delta = Up, Caption = "1h", DeltaPlacement = ChartDeltaPlacement.Right, HasTrend = true });
+
+        // Assert
+        Assert.Equal(ChartStatLayoutMode.Horizontal, layout.Mode);
+        Assert.Equal(0, layout.ValueBounds.Y);
+        Assert.Equal(layout.ValueBounds.X - 18, layout.ArrowBounds.X - layout.UnitBounds.Right, Precision);
+        Assert.Equal(layout.ValueBounds.X - StatLayout.ValueGap, layout.TitleBounds.Right, Precision);
+        Assert.Equal(400, layout.CaptionBounds.Right, Precision);
+        Assert.Equal(layout.ValueBounds.CenterY, layout.DeltaBounds.CenterY, Precision);
+        Assert.True(layout.IsValueRightAligned);
+        Assert.Equal(layout.ValueBounds.Right - 18 - StatLayout.ValueGap, layout.ValueMaxWidth, Precision);
+        Assert.Equal(new ChartRect(0, 40, 400, 60), layout.TrendBounds);
+    }
+
+    [Fact]
+    public void RightWithoutATitleKeepsTheValueAtTheLeft()
+    {
+        // Act
+        var layout = Layout(400, 100, new StatLayoutOptions { ValueText = "42.5", Delta = Up, DeltaPlacement = ChartDeltaPlacement.Right });
+        var narrow = Layout(60, 20, new StatLayoutOptions { ValueText = "42.5", Delta = Up, DeltaPlacement = ChartDeltaPlacement.Right });
+
+        // Assert
+        Assert.Equal(ChartStatLayoutMode.Horizontal, layout.Mode);
+        Assert.Equal(0, layout.ValueBounds.X);
+        Assert.False(layout.IsValueRightAligned);
+        Assert.Equal(400, layout.DeltaBounds.Right, Precision);
+        Assert.Equal(ChartStatLayoutMode.Horizontal, narrow.Mode);
+        Assert.False(narrow.Delta.IsVisible);
+        Assert.Equal(0, narrow.ValueBounds.X);
+    }
+
+    [Fact]
+    public void RightLeavesTheRestOfTheRowToALongTitle()
+    {
+        // Act
+        var layout = Layout(400, 100, new StatLayoutOptions { Title = new string('A', 60), ValueText = "42.5", Delta = Up, DeltaPlacement = ChartDeltaPlacement.Right });
+
+        // Assert
+        Assert.Equal(layout.ArrowBounds.X - StatLayout.ValueGap, layout.ValueBounds.Right, Precision);
+        Assert.Equal(layout.ValueBounds.X - StatLayout.ValueGap, layout.TitleBounds.Right, Precision);
+        Assert.True(layout.TitleBounds.Width > 400 * StatLayout.TitleShare);
+    }
+
+    [Theory]
+    [InlineData(160, 120, ChartStatLayoutMode.Vertical, ChartDeltaPlacement.Bottom)]
+    [InlineData(400, 100, ChartStatLayoutMode.Horizontal, ChartDeltaPlacement.Right)]
+    public void AutoPlacementFollowsTheArrangement(double width, double height, ChartStatLayoutMode mode, ChartDeltaPlacement placement)
+    {
+        // Arrange
+        var options = new StatLayoutOptions { Title = "Sales", ValueText = "12.9M", Unit = "JPY", Delta = Up, Caption = "MoM", HasTrend = true };
+
+        // Act
+        var automatic = Layout(width, height, options with { DeltaPlacement = ChartDeltaPlacement.Auto });
+        var expected = Layout(width, height, options with { DeltaPlacement = placement });
+
+        // Assert
+        Assert.Equal(mode, automatic.Mode);
+        Assert.Equal(expected.ValueBounds, automatic.ValueBounds);
+        Assert.Equal(expected.DeltaBounds, automatic.DeltaBounds);
+        Assert.Equal(expected.TrendBounds, automatic.TrendBounds);
+    }
+
+    [Theory]
+    [InlineData(134, true, true, true)]
+    [InlineData(133, false, true, true)]
+    [InlineData(110, false, true, true)]
+    [InlineData(109, false, false, true)]
+    [InlineData(61, false, false, true)]
+    [InlineData(60, false, false, false)]
+    public void ANarrowRowDropsTheCaptionThenTheDeltaAndThenTheUnit(double width, bool caption, bool delta, bool unit)
+    {
+        // Act
+        var layout = Layout(width, 200, new StatLayoutOptions { Title = "Sales", ValueText = "12.9M", Unit = "JPY", Delta = Up, Caption = "MoM", DeltaPlacement = ChartDeltaPlacement.Right });
+
+        // Assert
+        Assert.Equal(caption, layout.Caption is not null);
+        Assert.Equal(delta, layout.Delta.IsVisible);
+        Assert.Equal(unit, layout.Unit is not null);
+        Assert.True(layout.ValueFontSize >= 16);
+        Assert.True((delta ? layout.ArrowBounds.X - StatLayout.ValueGap : width) >= Math.Max(layout.ValueBounds.Right, layout.UnitBounds.Right));
+    }
+
+    [Theory]
+    [InlineData(56, true, true, 16)]
+    [InlineData(55, false, true, 32)]
+    [InlineData(40, false, true, 22)]
+    [InlineData(30, false, true, 12)]
+    [InlineData(29, false, false, 11)]
+    public void AShortRowDropsTheTrendAndThenTheDeltaThatDoesNotFit(double height, bool trend, bool delta, double size)
+    {
+        // Act
+        var layout = Layout(200, height, new StatLayoutOptions { Title = "Sales", ValueText = "12.9M", Delta = Up, DeltaPlacement = ChartDeltaPlacement.Right, LayoutMode = ChartStatLayoutMode.Vertical, HasTrend = true });
+
+        // Assert
+        Assert.Equal(trend, layout.HasTrend);
+        Assert.Equal(delta, layout.Delta.IsVisible);
+        Assert.Equal(size, layout.ValueFontSize);
+    }
+
+    [Fact]
+    public void AValueSmallerThanTheDeltaIsCenteredInTheRow()
+    {
+        // Arrange
+        var options = new StatLayoutOptions { Title = "Sales", ValueText = "12.9M", ValueFontSize = 8, Delta = Up, DeltaPlacement = ChartDeltaPlacement.Right, LayoutMode = ChartStatLayoutMode.Vertical, HasTrend = true };
+
+        // Act
+        var layout = Layout(200, 52, options);
+        var shorter = Layout(200, 51, options);
+
+        // Assert
+        Assert.Equal(new ChartRect(0, 18, 20, 10), layout.ValueBounds);
+        Assert.Equal(16, layout.DeltaBounds.Y);
+        Assert.True(layout.HasTrend);
+        Assert.False(shorter.HasTrend);
+        Assert.True(shorter.Delta.IsVisible);
+    }
+
+    [Fact]
     public void RightTrendTakesFortyPercentOfTheWidth()
     {
         // Act

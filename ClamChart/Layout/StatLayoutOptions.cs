@@ -16,6 +16,8 @@ internal sealed record StatLayoutOptions
 
     public string? Caption { get; init; }
 
+    public ChartDeltaPlacement DeltaPlacement { get; init; }
+
     public ChartThresholdLevel IconLevel { get; init; }
 
     public bool ShowBand { get; init; }

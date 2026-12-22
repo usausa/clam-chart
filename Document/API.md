@@ -679,6 +679,7 @@ The value counts up from the shown value when it changes, and counting allocates
 | `DeltaMode` | `ChartDeltaMode` | `Percent` | ✓ | Ratio to the size of the base, or the difference itself |
 | `DeltaFormat` | `string?` | `null` | ✓ | Format of the difference; `null` writes the sign of the culture before `P1` or the compact number |
 | `DeltaCaption` | `string?` | `null` | ✓ | Text after the difference, shown only with a difference |
+| `DeltaPlacement` | `ChartDeltaPlacement` | `Bottom` | ✓ | Place of the difference |
 | `IncreaseIsGood` | `bool` | `true` | ✓ | `false` colors increases with `NegativeTextColor`, for costs and errors |
 | `TrendValues` | `IEnumerable<double>?` | `null` | ✓ | Trend line, read like `ClamSparklineView.Values` |
 | `TrendKind` | `ChartSparklineKind` | `Area` | ✓ | Shape of the trend |
@@ -694,7 +695,8 @@ The value counts up from the shown value when it changes, and counting allocates
 |---|---|
 | Vertical | Title, value and difference stacked from the top left, and a bottom trend in the rest |
 | Horizontal | Title at the top left, the value and the unit at the top right, and the difference under the value; `Auto` uses it when the width is at least 2.5 times the height |
-| Fitting | The value takes the largest size up to `ValueFontSize` in 0.5 DIP steps. A short height drops the bottom trend and then the difference before the value goes below `MinValueFontSize`, and a short width drops the unit. After that the value shrinks below the minimum down to 6 DIP and is not drawn under it, so numbers are never truncated |
+| Difference at the right | With `DeltaPlacement` set to `Right`, or to `Auto` in the horizontal arrangement, the difference and its caption are at the right end of the row of the value, centered on the height of the value. A horizontal tile puts the value halfway between the title and the difference, or at the left without a title |
+| Fitting | The value takes the largest size up to `ValueFontSize` in 0.5 DIP steps. A short height drops the bottom trend and then the difference before the value goes below `MinValueFontSize`, and a short width drops the unit. A difference at the right takes no height, so it goes only when its own line does not fit; a short width drops its caption, the difference and then the unit. After that the value shrinks below the minimum down to 6 DIP and is not drawn under it, so numbers are never truncated |
 | Difference | Nothing is shown when `Percent` mode has a base of 0. With the default format, a difference that rounds to zero is neutral (`SecondaryTextColor`, no arrow), which in `Absolute` mode means exactly zero because the compact format writes no other value as 0; others get a vector arrow in `PositiveTextColor` or `NegativeTextColor` |
 | Trend | A line of 1 DIP in the tile color (`Fill`, then the threshold color even with `None`, then the first palette color) over a fill of the same color at 20%; on a filled background, the line is the tile color brightened by 40% over a flat white fill at 40% that `FillMode` does not turn into a gradient, as in the Grafana stat panel. `Bottom` keeps at least 16 DIP under the text, `Right` takes the right 40% of the content, and `Background` fills the bottom 60% of the tile edge to edge, as in the Grafana stat panel with `graphMode` set to `area`. `TrendFadeEnabled` fades that background trend from the middle of its area to nothing at the top |
 | Colors | `None` draws the text in ink colors. `Value` writes the value, the unit and the trend in the tile color. `Indicator` adds a 4 DIP band in the state color at the left edge, and `Background` tints the tile with the state color at 15%, or, with `FillMode` set to `Gradient`, fills the tile at 120° from the tile color shifted by +8° in hue and -15 in lightness to -8° and -5, each multiplied by `GradientStrength`. Text on the gradient is `#202226` when the brightness of the tile color is above 180 and `#F7F8FA` otherwise |
@@ -1573,6 +1575,9 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | | `Last` | Only the last segment in full color |
 | `ChartDeltaMode` | `Percent` | Ratio to the size of the base |
 | | `Absolute` | Difference of the values |
+| `ChartDeltaPlacement` | `Bottom` | Under the value |
+| | `Right` | At the right end of the row of the value |
+| | `Auto` | `Bottom` in the vertical arrangement and `Right` in the horizontal one, as in the Grafana stat panel |
 | `ChartTrendPlacement` | `Bottom` | Under the text |
 | | `Background` | Behind the text in the bottom of the tile, edge to edge |
 | | `Right` | Right of the text |

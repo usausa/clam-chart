@@ -315,7 +315,7 @@ internal sealed class StatRenderer : IDisposable
 
         if (layout.Unit is { } unit)
         {
-            var x = layout.Mode == ChartStatLayoutMode.Horizontal ? (float)layout.UnitBounds.X : right + (float)layout.UnitGap;
+            var x = layout.IsValueRightAligned ? (float)layout.UnitBounds.X : right + (float)layout.UnitGap;
             text.Draw(canvas, text.Create(unit, (float)layout.UnitFontSize), x, baseline, SKTextAlign.Left, secondary, halo, haloWidth);
         }
     }
@@ -328,7 +328,7 @@ internal sealed class StatRenderer : IDisposable
         var width = spans.Measure(text, chars, size);
         var scale = (width > 0) && (width > layout.ValueMaxWidth) ? (float)(layout.ValueMaxWidth / width) : 1f;
         var drawn = width * scale;
-        var x = layout.Mode == ChartStatLayoutMode.Horizontal ? (float)layout.ValueBounds.Right - drawn : (float)layout.ValueBounds.X;
+        var x = layout.IsValueRightAligned ? (float)layout.ValueBounds.Right - drawn : (float)layout.ValueBounds.X;
         if (scale < 1)
         {
             canvas.Save();

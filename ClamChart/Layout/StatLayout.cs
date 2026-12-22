@@ -66,6 +66,8 @@ internal sealed class StatLayout
 
     public double ValueMaxWidth { get; private set; }
 
+    public bool IsValueRightAligned { get; private set; }
+
     public string? Unit { get; private set; }
 
     public double UnitFontSize { get; private set; }
@@ -132,10 +134,12 @@ internal sealed class StatLayout
         var iconBlock = iconSize > 0 ? iconSize + (Title is not null ? IconGap : 0) : 0;
         var titleHeight = (Title is not null) || (iconSize > 0) ? measurer.GetLineHeight(TitleFontSize) : 0;
         var titleWidth = Title is null ? 0 : measurer.Measure(Title, TitleFontSize, Double.PositiveInfinity);
-        var deltaWidth = PrepareDelta(text.Width, measurer, out var arrowWidth, out var captionWidth);
-        var deltaHeight = Delta.IsVisible ? measurer.GetLineHeight(DeltaFontSize) : 0;
         var horizontal = Mode == ChartStatLayoutMode.Horizontal;
-        var widthLimit = horizontal && (titleHeight > 0) ? text.Width - Math.Min(titleWidth + iconBlock, text.Width * TitleShare) - ValueGap : text.Width;
+        var rowWidth = horizontal && (titleHeight > 0) ? text.Width - Math.Min(titleWidth + iconBlock, text.Width * TitleShare) - ValueGap : text.Width;
+        var beside = Delta.IsVisible && ((options.DeltaPlacement == ChartDeltaPlacement.Right) || ((options.DeltaPlacement == ChartDeltaPlacement.Auto) && horizontal));
+        IsValueRightAligned = horizontal && (!beside || (titleHeight > 0));
+        var deltaWidth = PrepareDelta(beside ? Double.PositiveInfinity : text.Width, measurer, out var arrowWidth, out var captionWidth);
+        var deltaHeight = Delta.IsVisible ? measurer.GetLineHeight(DeltaFontSize) : 0;
 
         var size = 0d;
         if (ValueText is not null)
@@ -143,25 +147,36 @@ internal sealed class StatLayout
             var maximum = options.ValueFontSize;
             var minimum = Math.Min(options.MinValueFontSize, maximum);
             var heightSize = FitHeight(GetHeightLimit(), maximum, measurer);
-            if ((heightSize < minimum) && bottomTrend)
+            if (bottomTrend && ((heightSize < minimum) || IsDeltaCut()))
             {
                 bottomTrend = false;
                 heightSize = FitHeight(GetHeightLimit(), maximum, measurer);
             }
 
-            if ((heightSize < minimum) && Delta.IsVisible)
+            if (IsDeltaCut() || (!beside && Delta.IsVisible && (heightSize < minimum)))
             {
-                Delta = default;
-                Caption = null;
-                deltaHeight = 0;
+                DropDelta();
                 heightSize = FitHeight(GetHeightLimit(), maximum, measurer);
             }
 
-            var widthSize = FitWidth(ValueText, Unit, widthLimit, maximum, measurer);
+            var widthSize = FitWidth(ValueText, Unit, GetWidthLimit(), maximum, measurer);
+            if ((widthSize < minimum) && beside && (Caption is not null))
+            {
+                Caption = null;
+                deltaWidth -= CaptionGap + captionWidth;
+                widthSize = FitWidth(ValueText, Unit, GetWidthLimit(), maximum, measurer);
+            }
+
+            if ((widthSize < minimum) && beside)
+            {
+                DropDelta();
+                widthSize = FitWidth(ValueText, Unit, GetWidthLimit(), maximum, measurer);
+            }
+
             if ((widthSize < minimum) && (Unit is not null))
             {
                 Unit = null;
-                widthSize = FitWidth(ValueText, Unit, widthLimit, maximum, measurer);
+                widthSize = FitWidth(ValueText, Unit, GetWidthLimit(), maximum, measurer);
             }
 
             size = Math.Min(heightSize, widthSize);
@@ -180,38 +195,45 @@ internal sealed class StatLayout
         var unitWidth = Unit is not null ? measurer.Measure(Unit, UnitFontSize, Double.PositiveInfinity) : 0;
         var valueHeight = ValueText is not null ? measurer.GetLineHeight(size) : 0;
         var unitBlock = Unit is not null ? UnitGap + unitWidth : 0;
-        ValueMaxWidth = Math.Max(0, widthLimit - unitBlock);
+        var valueX = text.X;
+        if (IsValueRightAligned)
+        {
+            valueX = text.Right - (beside ? deltaWidth + ValueGap : 0) - unitBlock - valueWidth;
+            if (beside)
+            {
+                valueX = (valueX + Math.Min(valueX, text.X + iconBlock + titleWidth + ValueGap)) / 2;
+            }
+        }
+
+        ValueMaxWidth = Math.Max(0, IsValueRightAligned ? valueX + valueWidth - (text.Right - rowWidth) : GetWidthLimit() - unitBlock);
 
         var y = Content.Y;
         if (horizontal)
         {
-            var rowHeight = Math.Max(titleHeight, valueHeight);
-            var unitX = text.Right - unitWidth;
-            var valueX = text.Right - unitBlock - valueWidth;
-            ValueBounds = ValueText is not null ? new ChartRect(valueX, y, valueWidth, valueHeight) : default;
-            UnitBounds = Unit is not null ? new ChartRect(unitX, y, unitWidth, valueHeight) : default;
             var titleRight = ValueText is not null ? valueX - ValueGap : text.Right;
             PlaceTitle(text.X, y, titleRight - text.X, titleHeight, iconSize, iconBlock);
-            y += rowHeight;
         }
-        else
+        else if (titleHeight > 0)
         {
-            if (titleHeight > 0)
-            {
-                PlaceTitle(text.X, y, text.Width, titleHeight, iconSize, iconBlock);
-                y += titleHeight + RowGap;
-            }
-
-            ValueBounds = ValueText is not null ? new ChartRect(text.X, y, valueWidth, valueHeight) : default;
-            UnitBounds = Unit is not null ? new ChartRect(text.X + valueWidth + UnitGap, y, unitWidth, valueHeight) : default;
-            y += valueHeight;
+            PlaceTitle(text.X, y, text.Width, titleHeight, iconSize, iconBlock);
+            y += titleHeight + RowGap;
         }
 
+        var rowHeight = beside ? Math.Max(valueHeight, deltaHeight) : valueHeight;
+        var valueY = y + ((rowHeight - valueHeight) / 2);
+        var deltaY = y + ((rowHeight - deltaHeight) / 2);
+        ValueBounds = ValueText is not null ? new ChartRect(valueX, valueY, valueWidth, valueHeight) : default;
+        UnitBounds = Unit is not null ? new ChartRect(valueX + valueWidth + UnitGap, valueY, unitWidth, valueHeight) : default;
+        y += horizontal ? Math.Max(titleHeight, rowHeight) : rowHeight;
         if (Delta.Text is { } deltaText)
         {
-            y += RowGap;
-            PlaceDelta(deltaText, horizontal ? text.Right - deltaWidth : text.X, y, arrowWidth, captionWidth, deltaHeight, measurer);
-            y += deltaHeight;
+            if (!beside)
+            {
+                deltaY = y + RowGap;
+                y = deltaY + deltaHeight;
+            }
+
+            PlaceDelta(deltaText, horizontal || beside ? text.Right - deltaWidth : text.X, deltaY, arrowWidth, captionWidth, deltaHeight, measurer);
         }
 
         if (bottomTrend)
@@ -223,13 +245,25 @@ internal sealed class StatLayout
 
         double GetHeightLimit()
         {
-            var fixedHeight = (deltaHeight > 0 ? RowGap + deltaHeight : 0) + (bottomTrend ? TrendGap + MinTrendHeight : 0);
+            var fixedHeight = (!beside && (deltaHeight > 0) ? RowGap + deltaHeight : 0) + (bottomTrend ? TrendGap + MinTrendHeight : 0);
             if (!horizontal && (titleHeight > 0))
             {
                 fixedHeight += titleHeight + RowGap;
             }
 
             return Content.Height - fixedHeight;
+        }
+
+        double GetWidthLimit() => beside ? rowWidth - deltaWidth - ValueGap : rowWidth;
+
+        bool IsDeltaCut() => beside && (deltaHeight > GetHeightLimit());
+
+        void DropDelta()
+        {
+            Delta = default;
+            Caption = null;
+            deltaHeight = 0;
+            beside = false;
         }
     }
 
