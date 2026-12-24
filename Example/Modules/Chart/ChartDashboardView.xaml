@@ -135,8 +135,8 @@
                                            Title="平均心拍"
                                            Fill="{AppThemeBinding Light=#E02F44,
                                                                   Dark=#F2495C}"
-                                           Unit="bpm"
                                            ValueFormat="N0"
+                                           Unit="bpm"
                                            ColorMode="Value"
                                            TrendKind="Line" />
                     </Border>
@@ -192,8 +192,8 @@
                                            Fill="{AppThemeBinding Light=#A352CC,
                                                                   Dark=#B877D9}"
                                            FillMode="Gradient"
-                                           Unit="円"
                                            ValueFormat="N0"
+                                           Unit="円"
                                            ColorMode="Background"
                                            DeltaCaption="30 日前比"
                                            PreviousValue="{Binding LastBalance}"

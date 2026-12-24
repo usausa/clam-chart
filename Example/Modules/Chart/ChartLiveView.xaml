@@ -27,8 +27,8 @@
                                        TrendValues="{Binding CpuTrend}"
                                        Title="CPU"
                                        FillMode="Gradient"
-                                       Unit="%"
                                        ValueFormat="N1"
+                                       Unit="%"
                                        AlertAnimationEnabled="True"
                                        ColorMode="Background"
                                        Thresholds="{Binding CpuThresholds}"
@@ -42,8 +42,8 @@
                                        Fill="{AppThemeBinding Light=#3274D9,
                                                               Dark=#5794F2}"
                                        FillMode="Gradient"
-                                       Unit="MB"
                                        ValueFormat="N0"
+                                       Unit="MB"
                                        ColorMode="Background"
                                        TrendPlacement="Background" />
                 </Border>

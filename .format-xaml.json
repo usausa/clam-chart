@@ -125,6 +125,7 @@
     "Canvas.Left, Canvas.Top, Canvas.Right, Canvas.Bottom",
     "AbsoluteLayout.LayoutBounds",
     "AbsoluteLayout.LayoutFlags",
+    "FlexLayout.*",
 
     // Data type and binding context
     "x:DataType",
@@ -151,7 +152,7 @@
     // Size
     "RowDefinitions",
     "ColumnDefinitions",
-    "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, WidthRequest, HeightRequest",
+    "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, WidthRequest, HeightRequest, MinimumWidthRequest, MinimumHeightRequest, MaximumWidthRequest, MaximumHeightRequest",
 
     // Platform-specific and attached properties
     "android:*",
@@ -172,6 +173,8 @@
     "Span",
     "ItemSpacing, HorizontalItemSpacing, VerticalItemSpacing",
     "HorizontalOptions, VerticalOptions",
+    "TranslationX, TranslationY",
+    "Rotation, Scale",
     "HorizontalTextAlignment, VerticalTextAlignment, HorizontalContentAlignment, VerticalContentAlignment, Panel.ZIndex",
     "Alignment, VerticalAlignment",
 
@@ -251,6 +254,7 @@
 
     // Appearance
     "FontFamily, FontSize, FontAttributes",
+    "LineHeight, CharacterSpacing",
     "Color, BackgroundColor, Background, TextColor",
     "ProgressColor",
     "OnColor, OffColor, ThumbColor",
@@ -259,7 +263,6 @@
     "Data, Points",
     "Fill, FillMode, FillOpacity",
     "Opacity",
-    "Rotation, Scale",
     "IsClippedToBounds",
     "Stroke, StrokeThickness, StrokeShape",
     "BorderColor, BorderWidth, CornerRadius",
@@ -276,20 +279,21 @@
     "ReturnType, ReturnCommand",
 
     // Gauge
+    "MinValue, MaxValue",
+    "StartAngle, SweepAngle",
     "ValueColor",
+    "ValueFormat, ValueVisible, ValueFontSize, ValueOffsetY",
+    "Unit, UnitPosition, UnitFontSize, UnitColor",
 
     // Speed
     "Speed",
 
     // Control-specific
     "CurrentStep, TotalSteps",
-    "MinValue, MaxValue",
     "MinDate, MaxDate",
     "NormalRangeMinimum, NormalRangeMaximum",
     "OffsetX, OffsetY",
     "TranslateX, TranslateY",
-    "Unit, UnitPosition",
-    "ValueFormat, ValueVisible",
     "StartValue, StartColor",
     "EndValue, EndColor",
     "Start, End",
@@ -302,7 +306,6 @@
     "HorizontalLinesVisible, VerticalLinesVisible",
     "IsBoolean",
     "IsReadOnly",
-    "StartAngle, SweepAngle",
     "DrawerWidth, DrawerHeaderHeight, DrawerFooterHeight",
     "SegmentWidth, SegmentHeight",
 
