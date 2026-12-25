@@ -214,6 +214,39 @@ public sealed class HeatmapLayoutTests
     }
 
     [Fact]
+    public void SpanBelowThePrecisionOfTheValuesIsTreatedAsASingleValue()
+    {
+        // Arrange
+        ChartEntry[] items = [new("A", 0.3), new("B", 0.1 + 0.2)];
+
+        // Act
+        var automatic = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { LegendVisible = true });
+        var above = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { Minimum = 0.3 });
+        var below = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { Maximum = 0.1 + 0.2 });
+
+        // Assert
+        Assert.Equal(automatic.Maximum, automatic.Minimum);
+        Assert.Equal("0.3", Assert.Single(automatic.ScaleLabels).Text);
+        Assert.Equal(0.3, above.Minimum);
+        Assert.Equal(0.33, above.Maximum, Precision);
+        Assert.Equal(0.27, below.Minimum, Precision);
+        Assert.Equal(0.1 + 0.2, below.Maximum);
+    }
+
+    [Fact]
+    public void TwoFixedEndsAreKeptHoweverNearTheyAre()
+    {
+        // Arrange
+        ChartEntry[] items = [new("A", 0.3), new("B", 0.1 + 0.2)];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), new HeatmapLayoutOptions { Minimum = 0.3, Maximum = 0.1 + 0.2 });
+
+        // Assert
+        Assert.Equal((0.3, 0.1 + 0.2), (layout.Minimum, layout.Maximum));
+    }
+
+    [Fact]
     public void MatrixFillsTheAreaBesideTheLabels()
     {
         // Arrange

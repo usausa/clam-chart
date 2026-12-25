@@ -452,7 +452,7 @@ The range is decided in this order.
 4. `NiceRange` widens the automatic ends to a multiple of the interval.
 
 A `Maximum` that is not greater than `Minimum` falls back to the automatic range and is reported once through `Trace.TraceWarning`, so that a binding updating the ends one by one never blanks the chart.  
-Without data the range is 0 to 1, and a single value is widened by 10%.  
+Without data the range is 0 to 1, and a single value is widened by 10%; values that differ by no more than 10^-12 of their size count as equal.  
 The default label format is the compact number format, and an axis carrying only 100% stacks labels percentages (`0%` to `100%`).  
 
 | `TickAlignment` | Secondary axis |
@@ -650,7 +650,7 @@ It is drawn without allocations of its own: bars and win-loss allocate nothing, 
 
 | Item | Rule |
 |---|---|
-| Range | Lines and areas span the values, bars include 0 and win-loss uses only the sign, together with `ReferenceValue` and the normal range; equal values are widened by a tenth of the value on each side (by 1 at 0), a fixed end that the values are beyond is kept with the other end as far away, and an inverted `Minimum` / `Maximum` falls back to the automatic range with a warning |
+| Range | Lines and areas span the values, bars include 0 and win-loss uses only the sign, together with `ReferenceValue` and the normal range; equal values are widened by a tenth of the value on each side (by 1 at 0), values that differ by no more than 10^-12 of their size count as equal, a fixed end that the values are beyond is kept with the other end as far away, and an inverted `Minimum` / `Maximum` falls back to the automatic range with a warning |
 | Markers | Diameter 2.5 times the line width with a cut-out of half the width, in the line color; the highest and the lowest are their first points, and points sharing a position get one marker |
 | Bars | Width of the slot minus a gap, at most `MaxBarWidth`, from 0 (or the nearer edge) with square corners |
 | Win-loss | Wins fill the upper half and losses the lower half with 1 DIP between them; zeros and missing values are not drawn |
@@ -976,7 +976,7 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `LayoutMode` | `ChartHeatmapLayoutMode` | `Matrix` | ✓ | A matrix or a calendar |
-| `Minimum`, `Maximum` | `double?` | `null` | ✓ | Values at the two ends of the colors, finite values; `null` takes the smallest and the largest value, and a `Maximum` not greater than `Minimum` falls back to them with a warning; a fixed end that the values are beyond is kept with the other end a tenth of the end away, or 1 away when the end is 0 |
+| `Minimum`, `Maximum` | `double?` | `null` | ✓ | Values at the two ends of the colors, finite values; `null` takes the smallest and the largest value, and a `Maximum` not greater than `Minimum` falls back to them with a warning; values that differ by no more than 10^-12 of their size count as equal and take one color; a fixed end that the values are beyond is kept with the other end a tenth of the end away, or 1 away when the end is 0 |
 | `ColorScale` | `IReadOnlyList<Color>` | `ChartPalettes.OrangesLight` | ✓ | Colors from low to high values, two or more; `null` throws `ArgumentNullException` |
 | `CellGap` | `double` | `1` | ✓ | Space after each cell, 0 or more |
 | `ValueFormat`, `ValueConverter` | `string?`, `IValueConverter?` | `null` | ✓ | Format of the values of the legend and the tooltip (see [Formats](#formats)); the default is the compact number |

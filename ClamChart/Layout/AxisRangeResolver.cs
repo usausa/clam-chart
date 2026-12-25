@@ -128,6 +128,9 @@ internal static class AxisRangeResolver
 
     public static double GetPadding(double value) => value == 0 ? 1 : Math.Abs(value) / 10;
 
+    public static bool HasSpan(double low, double high) =>
+        (high - low) > Math.Max(MinimumSpan, Math.Max(Math.Abs(low), Math.Abs(high)) * RelativeSpan);
+
     private static (double Low, double High) GetBounds(double dataMinimum, double dataMaximum, AxisRangeOptions options, double? minimum, double? maximum)
     {
         var low = Min(ClampValue(dataMinimum), ClampOption(options.SoftMinimum));
@@ -179,9 +182,6 @@ internal static class AxisRangeResolver
         var padding = GetPadding(low);
         return (low - padding, low + padding);
     }
-
-    private static bool HasSpan(double low, double high) =>
-        (high - low) > Math.Max(MinimumSpan, Math.Max(Math.Abs(low), Math.Abs(high)) * RelativeSpan);
 
     private static double SnapIndex(double value)
     {

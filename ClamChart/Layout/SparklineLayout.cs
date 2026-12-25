@@ -205,7 +205,7 @@ internal sealed class SparklineLayout
             maximum = Above(minimum);
         }
 
-        if (maximum <= minimum)
+        if (((fixedMinimum is null) || (fixedMaximum is null)) && !AxisRangeResolver.HasSpan(minimum, maximum))
         {
             if ((fixedMinimum is null) && (fixedMaximum is null))
             {

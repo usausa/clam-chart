@@ -464,15 +464,15 @@ internal sealed class HeatmapLayout
         var (fixedMinimum, fixedMaximum) = AxisRangeResolver.GetFixedBounds(new AxisRangeOptions { Minimum = options.Minimum, Maximum = options.Maximum });
         Minimum = fixedMinimum ?? (HasValues ? minimum : 0);
         Maximum = fixedMaximum ?? (HasValues ? maximum : 1);
-        if ((Maximum <= Minimum) && ((fixedMinimum is null) != (fixedMaximum is null)))
+        if (((fixedMinimum is null) || (fixedMaximum is null)) && !AxisRangeResolver.HasSpan(Minimum, Maximum))
         {
-            if (fixedMaximum is null)
+            if (fixedMinimum is not null)
             {
                 Maximum = Minimum + AxisRangeResolver.GetPadding(Minimum);
             }
             else
             {
-                Minimum = Maximum - AxisRangeResolver.GetPadding(Maximum);
+                Minimum = fixedMaximum is null ? Maximum : Maximum - AxisRangeResolver.GetPadding(Maximum);
             }
         }
     }

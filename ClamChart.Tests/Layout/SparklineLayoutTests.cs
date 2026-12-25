@@ -58,6 +58,30 @@ public sealed class SparklineLayoutTests
         Assert.Equal(large.Plot.Y + (large.Plot.Height / 2), large.ToY(2e16, large.Scale), 6);
     }
 
+    [Theory]
+    [InlineData(null, null, 0.27, 0.33)]
+    [InlineData(0.3, null, 0.3, 0.33)]
+    [InlineData(null, 0.3, 0.27, 0.3)]
+    public void SpanBelowThePrecisionOfTheValuesIsTreatedAsASingleValue(double? minimum, double? maximum, double low, double high)
+    {
+        // Act
+        var layout = Layout([0.3, 0.1 + 0.2, 0.3], new SparklineLayoutOptions { Minimum = minimum, Maximum = maximum });
+
+        // Assert
+        Assert.Equal(low, layout.Scale.Minimum, Precision);
+        Assert.Equal(high, layout.Scale.Maximum, Precision);
+    }
+
+    [Fact]
+    public void TwoFixedBoundsAreKeptHoweverNearTheyAre()
+    {
+        // Act
+        var layout = Layout([0.3, 0.1 + 0.2, 0.3], new SparklineLayoutOptions { Minimum = 0.3, Maximum = 0.1 + 0.2 });
+
+        // Assert
+        Assert.Equal((0.3, 0.1 + 0.2), (layout.Scale.Minimum, layout.Scale.Maximum));
+    }
+
     [Fact]
     public void FixedBoundsAreKept()
     {
