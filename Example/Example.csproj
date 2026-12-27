@@ -40,7 +40,7 @@
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">none</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Components.Maui.Controls" Version="2.3.0" />
+    <PackageReference Include="Components.Maui.Controls" Version="3.0.0" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageReference Include="Microsoft.Maui.Essentials" Version="11.0.20" />
     <PackageReference Include="SkiaSharp" Version="4.159.0" />
