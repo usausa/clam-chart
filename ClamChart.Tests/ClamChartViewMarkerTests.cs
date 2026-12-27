@@ -127,7 +127,8 @@ public sealed class ClamChartViewMarkerTests
     public void CompactDensityKeepsEveryMarker()
     {
         // Arrange
-        using var view = new TestClamChartView { YAxis = new NumericAxis { GridLinesVisible = false } };
+        using var view = new TestClamChartView();
+        view.YAxis = new NumericAxis { GridLinesVisible = false };
         view.Series.Add(new LineSeries { ItemsSource = Flat(3), Color = Colors.Lime });
 
         // Act

@@ -3,7 +3,6 @@ namespace ClamChart.Tests;
 using Microsoft.Maui;
 
 using SkiaSharp;
-using SkiaSharp.Views.Maui;
 
 [Collection(nameof(ClamChartSettings))]
 public sealed class ChartEffectTests
@@ -354,7 +353,9 @@ public sealed class ChartEffectTests
         // Arrange
         var driver = new TestAnimationDriver();
         using var chart = Live(true, driver);
-        using var busy = new TestChartView { AnimationDriver = driver, IsBusy = true };
+        using var busy = new TestChartView();
+        busy.AnimationDriver = driver;
+        busy.IsBusy = true;
         var window = new Window(new ContentPage { Content = new VerticalStackLayout { chart, busy } });
         using var first = chart.Paint(360, 240);
         busy.Paint(200, 100);

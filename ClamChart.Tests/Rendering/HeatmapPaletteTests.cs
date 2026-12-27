@@ -61,5 +61,17 @@ public sealed class HeatmapPaletteTests
         Assert.Equal(0, HeatmapPalette.GetIndex(10, 10, 10, 64));
     }
 
+    [Theory]
+    [InlineData(-1.7e308, 0)]
+    [InlineData(-1e308, 13)]
+    [InlineData(0, 32)]
+    [InlineData(1e308, 50)]
+    [InlineData(1.7e308, 63)]
+    public void TheWidestRangeIsDividedLikeAnyOther(double value, int expected)
+    {
+        // Act & Assert
+        Assert.Equal(expected, HeatmapPalette.GetIndex(value, -1.7e308, 1.7e308, 64));
+    }
+
     private static string ToHex(SKColor color) => $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
 }

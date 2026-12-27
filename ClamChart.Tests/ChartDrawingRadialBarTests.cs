@@ -282,7 +282,7 @@ public sealed class ChartDrawingRadialBarTests
 
     private static void AssertSameAsView(TestClamRadialBarView view, double[] values, RadialBarDrawOptions options)
     {
-        using var expected = view.Paint(Size, Size, Scale);
+        using var expected = view.Paint(Size, Size);
         using var actual = Draw(Size, Size, canvas => ChartDrawing.DrawRadialBar(canvas, new SKRect(0, 0, (float)Size, (float)Size), values, options));
         Assert.Equal(0, CountDifferences(expected, actual));
     }

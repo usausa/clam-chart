@@ -735,7 +735,7 @@ internal sealed class HeatmapLayout
         }
 
         var size = style.AxisLabelFontSize;
-        var span = Maximum - Minimum;
+        var span = (Maximum / 2) - (Minimum / 2);
         var count = 1;
         if (span > 0)
         {
@@ -752,7 +752,7 @@ internal sealed class HeatmapLayout
         {
             var text = scaleTexts[i];
             var width = measurer.Measure(text, size, Double.PositiveInfinity);
-            var ratio = count > 1 ? (GetScaleValue(i, count) - Minimum) / span : 0;
+            var ratio = count > 1 ? ((GetScaleValue(i, count) / 2) - (Minimum / 2)) / span : 0;
             var anchor = i == 0 ? 0 : i == count - 1 ? 1 : 0.5;
             ChartRect bounds;
             if (IsScaleVertical)
@@ -772,7 +772,8 @@ internal sealed class HeatmapLayout
 
     private double GetScaleValue(int index, int count)
     {
-        var value = Minimum + ((Maximum - Minimum) * index / (count - 1));
+        var share = (double)index / (count - 1);
+        var value = (Minimum * (1 - share)) + (Maximum * share);
         if (Double.IsInteger(Minimum) && Double.IsInteger(Maximum))
         {
             return Math.Floor(value + 0.5);

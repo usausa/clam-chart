@@ -50,6 +50,27 @@ public sealed class ChartDrawingTests
     }
 
     [Fact]
+    public void LineOfTheWidestValuesIsDrawnLikeAnyOther()
+    {
+        // Arrange
+        using var wide = new SKBitmap(100, 40);
+        using var wideCanvas = new SKCanvas(wide);
+        wideCanvas.Clear();
+        using var plain = new SKBitmap(100, 40);
+        using var plainCanvas = new SKCanvas(plain);
+        plainCanvas.Clear();
+        var options = new SparklineDrawOptions { Color = SKColors.Red, Markers = ChartSparklineMarkers.High | ChartSparklineMarkers.Low };
+
+        // Act
+        ChartDrawing.DrawSparkline(wideCanvas, new SKRect(0, 0, 100, 40), [1.5e308, -1.5e308, 0], options);
+        ChartDrawing.DrawSparkline(plainCanvas, new SKRect(0, 0, 100, 40), [1.5, -1.5, 0], options);
+
+        // Assert
+        Assert.Contains(SKColors.Red, plain.Pixels);
+        Assert.Equal(plain.Pixels, wide.Pixels);
+    }
+
+    [Fact]
     public void LineOfALargeConstantIsDrawnAcrossTheMiddle()
     {
         // Arrange

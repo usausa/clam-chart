@@ -70,14 +70,14 @@ public sealed class ChartSpanTextTests
         Draw(spans, painter, canvas);
 
         // Act
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            Draw(spans, painter, canvas);
-        });
+        var allocated = MeasureDraw(spans, painter, canvas);
 
         // Assert
         Assert.Equal(0, allocated);
     }
+
+    private static long MeasureDraw(ChartSpanText spans, ChartTextPainter painter, SKCanvas canvas) =>
+        ChartAllocation.Measure(() => Draw(spans, painter, canvas));
 
     private static void Draw(ChartSpanText spans, ChartTextPainter painter, SKCanvas canvas)
     {

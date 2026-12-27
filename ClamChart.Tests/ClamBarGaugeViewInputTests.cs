@@ -158,7 +158,7 @@ public sealed class ClamBarGaugeViewInputTests
 
     private static TestClamBarGaugeView Gauge(params double[] values) => Gauge(Entries(values));
 
-    private static TestClamBarGaugeView Gauge(List<ChartEntry> entries) => new() { ItemsSource = entries, ItemSpacing = 24 };
+    private static TestClamBarGaugeView Gauge(IEnumerable<ChartEntry> entries) => new() { ItemsSource = entries, ItemSpacing = 24 };
 
     private static List<ChartEntry> Entries(params double[] values) =>
         [.. values.Select(static (value, index) => new ChartEntry($"C{index}", value))];

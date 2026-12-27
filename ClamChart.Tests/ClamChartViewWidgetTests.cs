@@ -181,7 +181,8 @@ public sealed class ClamChartViewWidgetTests
     public void CategoryWidthRequestsTheLengthOfTheCategories()
     {
         // Arrange
-        using var view = new TestClamChartView { XAxis = new CategoryAxis { CategoryWidth = 40 } };
+        using var view = new TestClamChartView();
+        view.XAxis = new CategoryAxis { CategoryWidth = 40 };
         view.Series.Add(new BarSeries { ItemsSource = Enumerable.Range(0, 12).Select(static i => new ChartEntry($"M{i}", i)).ToList() });
         using var bitmap = view.Paint(360, 240);
         var extent = 360 - view.ChartLayout.PlotBounds.Width;
@@ -197,9 +198,13 @@ public sealed class ClamChartViewWidgetTests
     public void CategoryWidthFollowsTheOrientationAndYieldsToARequest()
     {
         // Arrange
-        using var ranking = new TestClamChartView { Orientation = ChartOrientation.Horizontal, XAxis = new CategoryAxis { CategoryWidth = 30 } };
+        using var ranking = new TestClamChartView();
+        ranking.Orientation = ChartOrientation.Horizontal;
+        ranking.XAxis = new CategoryAxis { CategoryWidth = 30 };
         ranking.Series.Add(new BarSeries { ItemsSource = Enumerable.Range(0, 5).Select(static i => new ChartEntry($"P{i}", i)).ToList() });
-        using var requested = new TestClamChartView { WidthRequest = 300, XAxis = new CategoryAxis { CategoryWidth = 40 } };
+        using var requested = new TestClamChartView();
+        requested.WidthRequest = 300;
+        requested.XAxis = new CategoryAxis { CategoryWidth = 40 };
         requested.Series.Add(new BarSeries { ItemsSource = Enumerable.Range(0, 12).Select(static i => new ChartEntry($"M{i}", i)).ToList() });
         Paint(ranking, requested);
         var extent = 240 - ranking.ChartLayout.PlotBounds.Height;
@@ -255,7 +260,7 @@ public sealed class ClamChartViewWidgetTests
         Assert.Equal(line, GetPixel(bitmap, layout.XAxis.ToPixel(10000), layout.YAxis.ToPixel(8)));
     }
 
-    private static TestClamChartView Chart(string group, string[] categories)
+    private static TestClamChartView Chart(string group, IEnumerable<string> categories)
     {
         var view = new TestClamChartView { TrackballMode = ChartTrackballMode.Touch, TrackingGroup = group };
         view.Series.Add(new LineSeries { ItemsSource = categories.Select(static (x, i) => new ChartEntry(x, i + 1)).ToList() });

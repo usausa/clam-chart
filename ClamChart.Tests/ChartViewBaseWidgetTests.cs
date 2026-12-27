@@ -12,7 +12,8 @@ public sealed class ChartViewBaseWidgetTests
     public void BusyDrawsTheSkeletonInsteadOfTheChart()
     {
         // Arrange
-        using var view = new TestChartView { IsBusy = true };
+        using var view = new TestChartView();
+        view.IsBusy = true;
 
         // Act
         view.Paint(200, 100);
@@ -33,7 +34,9 @@ public sealed class ChartViewBaseWidgetTests
     public void BusyRingIsDrawnInTheSkeletonColor()
     {
         // Arrange
-        using var view = new TestClamPieChartView { IsBusy = true, ItemsSource = new List<ChartEntry> { new("A", 1) } };
+        using var view = new TestClamPieChartView();
+        view.IsBusy = true;
+        view.ItemsSource = new List<ChartEntry> { new("A", 1) };
 
         // Act
         using var bitmap = view.Paint(200, 200);
@@ -50,7 +53,8 @@ public sealed class ChartViewBaseWidgetTests
     {
         // Arrange
         var driver = new TestAnimationDriver();
-        using var view = new TestChartView { AnimationDriver = driver };
+        using var view = new TestChartView();
+        view.AnimationDriver = driver;
 
         // Act
         view.IsBusy = true;
@@ -82,7 +86,9 @@ public sealed class ChartViewBaseWidgetTests
     {
         // Arrange
         var driver = new TestAnimationDriver();
-        using var view = new TestChartView { AnimationDriver = driver, AnimationEnabled = false };
+        using var view = new TestChartView();
+        view.AnimationDriver = driver;
+        view.AnimationEnabled = false;
 
         // Act
         view.IsBusy = true;
@@ -97,7 +103,8 @@ public sealed class ChartViewBaseWidgetTests
     public void BusyViewLetsTouchesThrough()
     {
         // Arrange
-        using var view = new TestClamChartView { TouchMode = ChartTouchMode.Interactive };
+        using var view = new TestClamChartView();
+        view.TouchMode = ChartTouchMode.Interactive;
 
         // Act
         view.IsBusy = true;
@@ -114,10 +121,12 @@ public sealed class ChartViewBaseWidgetTests
         line.Series.Add(new LineSeries());
         using var bars = new TestClamChartView();
         bars.Series.Add(new BarSeries());
-        using var ranking = new TestClamChartView { Orientation = ChartOrientation.Horizontal };
+        using var ranking = new TestClamChartView();
+        ranking.Orientation = ChartOrientation.Horizontal;
         ranking.Series.Add(new BarSeries());
         using var pie = new TestClamPieChartView();
-        using var sparkline = new TestClamSparklineView { Kind = ChartSparklineKind.WinLoss };
+        using var sparkline = new TestClamSparklineView();
+        sparkline.Kind = ChartSparklineKind.WinLoss;
         using var stat = new TestClamStatView();
         using var gauge = new TestClamBarGaugeView();
         using var radial = new TestClamRadialBarView();
@@ -162,7 +171,8 @@ public sealed class ChartViewBaseWidgetTests
     public void RenderToImageWorksWithoutAHandler()
     {
         // Arrange
-        using var view = new ClamSparklineView { Values = [1, 3, 2] };
+        using var view = new ClamSparklineView();
+        view.Values = [1, 3, 2];
 
         // Act
         using var image = view.RenderToImage(new Size(60, 20), 1);
@@ -187,7 +197,8 @@ public sealed class ChartViewBaseWidgetTests
     public async Task SaveAsPngWritesAPng()
     {
         // Arrange
-        using var view = new ClamSparklineView { Values = [1, 3, 2] };
+        using var view = new ClamSparklineView();
+        view.Values = [1, 3, 2];
         using var stream = new MemoryStream();
 
         // Act
@@ -201,7 +212,8 @@ public sealed class ChartViewBaseWidgetTests
     public void SummaryDescribesEachSeries()
     {
         // Arrange
-        using var view = new TestClamChartView { Culture = CultureInfo.InvariantCulture };
+        using var view = new TestClamChartView();
+        view.Culture = CultureInfo.InvariantCulture;
         view.Series.Add(new LineSeries { Title = "Sales", ItemsSource = Entries(10, 30, 20) });
         view.Series.Add(new LineSeries { Title = "Cost", ItemsSource = Entries(5, 4, 6) });
 
@@ -216,7 +228,8 @@ public sealed class ChartViewBaseWidgetTests
     public void SummaryOfARangeUsesItsLowEnd()
     {
         // Arrange
-        using var view = new TestClamChartView { Culture = CultureInfo.InvariantCulture };
+        using var view = new TestClamChartView();
+        view.Culture = CultureInfo.InvariantCulture;
         view.Series.Add(new RangeBarSeries { Title = "Temp", ItemsSource = new List<ChartEntry> { new("C0", 25, Target: 12), new("C1", 18, Target: 8) }, LowSelector = static x => ((ChartEntry)x).Target });
 
         // Act
@@ -230,7 +243,8 @@ public sealed class ChartViewBaseWidgetTests
     public void SummaryIsJapaneseForAJapaneseCulture()
     {
         // Arrange
-        using var view = new TestClamChartView { Culture = CultureInfo.GetCultureInfo("ja-JP") };
+        using var view = new TestClamChartView();
+        view.Culture = CultureInfo.GetCultureInfo("ja-JP");
         view.Series.Add(new LineSeries { Title = "売上", ItemsSource = Entries(10, 30, 20) });
 
         // Act
@@ -244,7 +258,8 @@ public sealed class ChartViewBaseWidgetTests
     public void SummaryKeepsTheDescriptionOfTheApplication()
     {
         // Arrange
-        using var view = new TestClamChartView { Culture = CultureInfo.InvariantCulture };
+        using var view = new TestClamChartView();
+        view.Culture = CultureInfo.InvariantCulture;
         view.Series.Add(new LineSeries { ItemsSource = Entries(10, 30) });
         SemanticProperties.SetDescription(view, "Revenue");
 
@@ -259,7 +274,8 @@ public sealed class ChartViewBaseWidgetTests
     public void SummaryFormatterReplacesTheText()
     {
         // Arrange
-        using var view = new TestClamChartView { Culture = CultureInfo.InvariantCulture };
+        using var view = new TestClamChartView();
+        view.Culture = CultureInfo.InvariantCulture;
         view.Series.Add(new LineSeries { ItemsSource = Entries(10, 30) });
         using var first = view.Paint(360, 240);
 
@@ -275,10 +291,21 @@ public sealed class ChartViewBaseWidgetTests
     public void SummaryOfTheOtherViews()
     {
         // Arrange
-        using var pie = new TestClamPieChartView { Culture = CultureInfo.InvariantCulture, ItemsSource = new List<ChartEntry> { new("A", 3), new("B", 1) } };
-        using var sparkline = new TestClamSparklineView { Culture = CultureInfo.InvariantCulture, Values = [1, 5, 3] };
-        using var stat = new TestClamStatView { Culture = CultureInfo.InvariantCulture, Title = "CPU", Value = 42, Unit = "%" };
-        using var gauge = new TestClamBarGaugeView { Culture = CultureInfo.InvariantCulture, ItemsSource = new List<ChartEntry> { new("disk", 40) }, Maximum = 100 };
+        using var pie = new TestClamPieChartView();
+        pie.Culture = CultureInfo.InvariantCulture;
+        pie.ItemsSource = new List<ChartEntry> { new("A", 3), new("B", 1) };
+        using var sparkline = new TestClamSparklineView();
+        sparkline.Culture = CultureInfo.InvariantCulture;
+        sparkline.Values = [1, 5, 3];
+        using var stat = new TestClamStatView();
+        stat.Culture = CultureInfo.InvariantCulture;
+        stat.Title = "CPU";
+        stat.Value = 42;
+        stat.Unit = "%";
+        using var gauge = new TestClamBarGaugeView();
+        gauge.Culture = CultureInfo.InvariantCulture;
+        gauge.ItemsSource = new List<ChartEntry> { new("disk", 40) };
+        gauge.Maximum = 100;
 
         // Act
         using var pieBitmap = pie.Paint(200, 200);

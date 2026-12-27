@@ -192,5 +192,5 @@ public sealed class ClamRadialBarViewTests
 
     private static TestClamRadialBarView Rings(IEnumerable items) => new() { ItemsSource = items };
 
-    private static TestClamRadialBarView Rings(List<ChartEntry> entries) => new() { ItemsSource = entries };
+    private static TestClamRadialBarView Rings(IEnumerable<ChartEntry> entries) => new() { ItemsSource = entries };
 }

@@ -102,7 +102,7 @@ public sealed class ClamChartViewLineShapeTests
         Assert.Equal(0, GetPixel(bitmap, layout.XAxis.ToPixel(0.5), layout.YAxis.ToPixel(1.42)).Alpha);
     }
 
-    private static TestClamChartView Stack(ChartLineInterpolation lower, List<ChartPoint> lowerPoints, List<ChartPoint> upperPoints)
+    private static TestClamChartView Stack(ChartLineInterpolation lower, IEnumerable<ChartPoint> lowerPoints, IEnumerable<ChartPoint> upperPoints)
     {
         var view = new TestClamChartView();
         view.Series.Add(new AreaSeries { ItemsSource = lowerPoints, StackGroup = "total", Interpolation = lower, FillOpacity = 0, Thickness = 0, ShowMarkers = ChartVisibilityMode.Never });

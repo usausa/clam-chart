@@ -246,20 +246,25 @@ public sealed class ClamRadarChartViewInputTests
         Render(view, surface.Canvas);
 
         // Act
+        var allocated = MeasureMoves(view, surface.Canvas, layout);
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    private static long MeasureMoves(TestClamRadarChartView view, SKCanvas canvas, RadarLayout layout)
+    {
         var time = 20;
-        var allocated = ChartAllocation.Measure(() =>
+        return ChartAllocation.Measure(() =>
         {
             for (var i = 0; i < 10; i++)
             {
                 view.HandleTouch(1, SKTouchAction.Moved, new Point(layout.CenterX + 60 + i, layout.CenterY + (i % 3)), time + i);
-                Render(view, surface.Canvas);
+                Render(view, canvas);
             }
 
             time += 10;
         });
-
-        // Assert
-        Assert.Equal(0, allocated);
     }
 
     private static TestClamRadarChartView Chart(params RadarSeries[] series)

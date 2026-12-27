@@ -709,6 +709,43 @@ public sealed class CartesianLayoutTests
         Assert.Equal(5, end, 9);
     }
 
+    [Theory]
+    [InlineData(nameof(ChartSeriesKind.Bar), 0, 0, 0, -1, 1)]
+    [InlineData(nameof(ChartSeriesKind.RangeBar), 0, 0, 0, -1, 1)]
+    [InlineData(nameof(ChartSeriesKind.Bar), 5, 5, 5, 4.5, 5.5)]
+    [InlineData(nameof(ChartSeriesKind.Bar), 0, 0, 10, 0, 10)]
+    [InlineData(nameof(ChartSeriesKind.Bar), 0, -10, 0, -10, 0)]
+    [InlineData(nameof(ChartSeriesKind.Line), 0, 0, 0, 0, 1)]
+    public void ASingleBarAtZeroIsNotCut(string kind, double x, double lineStart, double lineEnd, double minimum, double maximum)
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddPoints(Enum.Parse<ChartSeriesKind>(kind), [(x, 1)]);
+        set.AddPoints(ChartSeriesKind.Line, [(lineStart, 1), (lineEnd, 2)]);
+        var options = CategoryBars with { XAxis = new AxisLayoutOptions { Range = new AxisRangeOptions { NiceRange = false } } };
+
+        // Act
+        using var layout = Update(set, options);
+
+        // Assert
+        Assert.Equal(minimum, layout.XAxis.Scale.Minimum);
+        Assert.Equal(maximum, layout.XAxis.Scale.Maximum);
+    }
+
+    [Fact]
+    public void ASingleBarAtTheFirstTimeKeepsADayOfTheTimeAxis()
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddTimes(ChartSeriesKind.Bar, [(default(DateTime), 1)]);
+
+        // Act
+        using var layout = Update(set, CategoryBars with { XAxis = new AxisLayoutOptions { Kind = ChartAxisKind.DateTime } });
+
+        // Assert
+        Assert.Equal(TimeSpan.TicksPerDay, layout.XAxis.Scale.Maximum);
+    }
+
     [Fact]
     public void ClusteredBarsArePackedAtTheCenterOfTheColumn()
     {

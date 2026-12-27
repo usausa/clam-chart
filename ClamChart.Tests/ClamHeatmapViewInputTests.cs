@@ -167,20 +167,25 @@ public sealed class ClamHeatmapViewInputTests
         Render(view, surface.Canvas);
 
         // Act
+        var allocated = MeasureMoves(view, surface.Canvas, center);
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    private static long MeasureMoves(TestClamHeatmapView view, SKCanvas canvas, Point center)
+    {
         var time = 20;
-        var allocated = ChartAllocation.Measure(() =>
+        return ChartAllocation.Measure(() =>
         {
             for (var i = 0; i < 10; i++)
             {
                 view.HandleTouch(1, SKTouchAction.Moved, new Point(center.X + i, center.Y + (i % 3)), time + i);
-                Render(view, surface.Canvas);
+                Render(view, canvas);
             }
 
             time += 10;
         });
-
-        // Assert
-        Assert.Equal(0, allocated);
     }
 
     private static TestClamHeatmapView Matrix() =>

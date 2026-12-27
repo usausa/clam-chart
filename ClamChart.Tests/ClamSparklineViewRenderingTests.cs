@@ -409,10 +409,10 @@ public sealed class ClamSparklineViewRenderingTests
         Assert.True(allocated <= path * paths, $"allocated={allocated} path={path}");
     }
 
-    private static TestClamSparklineView Spark(double[] values) => new() { Values = values };
+    private static TestClamSparklineView Spark(IEnumerable<double> values) => new() { Values = values };
 
     private static List<ChartThreshold> Steps(double value) =>
-        [new ChartThreshold { Color = Colors.Lime }, new ChartThreshold { Value = value, Color = Colors.Red }];
+        [new() { Color = Colors.Lime }, new() { Value = value, Color = Colors.Red }];
 
     private static (double X, double Y) Point(SparklineLayout layout, double position, double value) =>
         (layout.ToX(position, layout.Scale), layout.ToY(value, layout.Scale));
@@ -429,8 +429,17 @@ public sealed class ClamSparklineViewRenderingTests
     public void EdgeToEdgeReachesTheEdgesAndKeepsTheMarkerInside()
     {
         // Arrange
-        using var view = new TestClamSparklineView { Values = [2, 2], Minimum = 0, Kind = ChartSparklineKind.Area, EdgeToEdge = true, Color = Colors.Blue };
-        using var inset = new TestClamSparklineView { Values = [2, 2], Minimum = 0, Kind = ChartSparklineKind.Area, Color = Colors.Blue };
+        using var view = new TestClamSparklineView();
+        view.Values = [2, 2];
+        view.Minimum = 0;
+        view.Kind = ChartSparklineKind.Area;
+        view.EdgeToEdge = true;
+        view.Color = Colors.Blue;
+        using var inset = new TestClamSparklineView();
+        inset.Values = [2, 2];
+        inset.Minimum = 0;
+        inset.Kind = ChartSparklineKind.Area;
+        inset.Color = Colors.Blue;
 
         // Act
         using var bitmap = view.Paint(100, 40);
@@ -468,7 +477,9 @@ public sealed class ClamSparklineViewRenderingTests
         using var builder = new SKPathBuilder();
         Build(builder);
         Build(builder);
-        return ChartAllocation.Measure(() => Build(builder));
+        return Measure(builder);
+
+        static long Measure(SKPathBuilder builder) => ChartAllocation.Measure(() => Build(builder));
 
         static void Build(SKPathBuilder builder)
         {

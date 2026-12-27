@@ -345,6 +345,6 @@ public static partial class ChartDrawing
             return Count > 1 ? Plot.Left + (Plot.Width * index / (Count - 1)) : Plot.MidX;
         }
 
-        public float ToY(double value) => (float)(Plot.Bottom - ((value - Minimum) / (Maximum - Minimum) * Plot.Height));
+        public float ToY(double value) => (float)(Plot.Bottom - (((value / 2) - (Minimum / 2)) / ((Maximum / 2) - (Minimum / 2)) * Plot.Height));
     }
 }

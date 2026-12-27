@@ -11,7 +11,8 @@ public sealed class ChartAnimatorTests
     {
         // Arrange
         var driver = new TestAnimationDriver();
-        using var view = new TestChartView { AnimationDriver = driver };
+        using var view = new TestChartView();
+        view.AnimationDriver = driver;
         var progress = new List<double>();
         var animator = new ChartAnimator(view, Name, progress.Add);
 
@@ -34,7 +35,8 @@ public sealed class ChartAnimatorTests
     {
         // Arrange
         var driver = new TestAnimationDriver();
-        using var view = new TestChartView { AnimationDriver = driver };
+        using var view = new TestChartView();
+        view.AnimationDriver = driver;
         var animator = new ChartAnimator(view, Name, static _ => { });
         animator.Start(1000, true);
 
@@ -52,7 +54,8 @@ public sealed class ChartAnimatorTests
     {
         // Arrange
         var driver = new TestAnimationDriver();
-        using var view = new TestChartView { AnimationDriver = driver };
+        using var view = new TestChartView();
+        view.AnimationDriver = driver;
         var animator = new ChartAnimator(view, Name, static _ => { });
         animator.Start(1000, true);
 
@@ -69,7 +72,8 @@ public sealed class ChartAnimatorTests
     {
         // Arrange
         var driver = new TestAnimationDriver();
-        using var view = new TestChartView { AnimationDriver = driver };
+        using var view = new TestChartView();
+        view.AnimationDriver = driver;
         var animator = new ChartAnimator(view, Name, static _ => { });
         animator.Start(1000);
 

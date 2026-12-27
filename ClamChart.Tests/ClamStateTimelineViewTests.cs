@@ -77,7 +77,10 @@ public sealed class ClamStateTimelineViewTests
     {
         // Arrange
         using var capture = new TraceCapture();
-        using var view = new TestClamStateTimelineView { ValueAccessors = TestStateItem.Accessors, StartKey = "start", ItemsSource = Items() };
+        using var view = new TestClamStateTimelineView();
+        view.ValueAccessors = TestStateItem.Accessors;
+        view.StartKey = "start";
+        view.ItemsSource = Items();
         var message = "The state timeline needs StartKey and StateKey.";
         var before = capture.Count(message);
 

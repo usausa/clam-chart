@@ -62,10 +62,7 @@ public sealed class ChartTextPainterTests
         DrawRepeatedly(painter, canvas);
 
         // Act
-        var allocated = ChartAllocation.Measure(() =>
-        {
-            DrawRepeatedly(painter, canvas);
-        });
+        var allocated = MeasureDraw(painter, canvas);
 
         // Assert
         Assert.Equal(0, allocated);
@@ -86,6 +83,9 @@ public sealed class ChartTextPainterTests
         Assert.InRange(left, 30, 40);
         Assert.InRange(right, 30 - (int)Math.Ceiling(text.Width) - 1, 30);
     }
+
+    private static long MeasureDraw(ChartTextPainter painter, SKCanvas canvas) =>
+        ChartAllocation.Measure(() => DrawRepeatedly(painter, canvas));
 
     private static void DrawRepeatedly(ChartTextPainter painter, SKCanvas canvas)
     {

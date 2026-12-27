@@ -58,6 +58,18 @@ public sealed class SparklineLayoutTests
         Assert.Equal(large.Plot.Y + (large.Plot.Height / 2), large.ToY(2e16, large.Scale), 6);
     }
 
+    [Fact]
+    public void TheWidestValuesArePlacedLikeAnyOther()
+    {
+        // Act
+        var layout = Layout([1.5e308, -1.5e308, 0]);
+
+        // Assert
+        Assert.Equal(layout.Plot.Y, layout.ToY(1.5e308, layout.Scale), Precision);
+        Assert.Equal(layout.Plot.Bottom, layout.ToY(-1.5e308, layout.Scale), Precision);
+        Assert.Equal(layout.Plot.Y + (layout.Plot.Height / 2), layout.ToY(0, layout.Scale), Precision);
+    }
+
     [Theory]
     [InlineData(null, null, 0.27, 0.33)]
     [InlineData(0.3, null, 0.3, 0.33)]

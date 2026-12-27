@@ -749,6 +749,12 @@ internal sealed class CartesianLayout : IDisposable
             }
         }
 
+        // The range of 0 to 1 for a lone 0 would cut the bar in half
+        if (bars && (XAxis.Options.Kind == ChartAxisKind.Numeric) && (minimum == 0) && (maximum == 0))
+        {
+            return (-1, 1);
+        }
+
         return (minimum, maximum);
     }
 

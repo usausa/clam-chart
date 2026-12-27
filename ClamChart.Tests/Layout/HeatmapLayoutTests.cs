@@ -343,6 +343,24 @@ public sealed class HeatmapLayoutTests
         Assert.Equal(["20.001", "20.004", "20.006", "20.009"], layout.ScaleLabels.Select(static x => x.Text));
     }
 
+    [Theory]
+    [InlineData(ChartLegendPosition.Bottom)]
+    [InlineData(ChartLegendPosition.Right)]
+    public void ScaleOfTheWidestValuesIsPlacedLikeAnyOther(ChartLegendPosition position)
+    {
+        // Arrange
+        var options = new HeatmapLayoutOptions { LegendVisible = true, LegendPosition = position, ValueFormatter = static x => $"{(Math.Abs(x) > 1e300 ? x / 1e308 : x):0.0}" };
+        ChartEntry[] wide = [new("A", -1.5e308), new("B", 0.5), new("C", 1.5e308)];
+        ChartEntry[] plain = [new("A", -1.5), new("B", 0.5), new("C", 1.5)];
+
+        // Act
+        var layout = Layout(wide, new ChartValueOptions(), options);
+
+        // Assert
+        Assert.True(layout.ScaleLabels.Count > 2);
+        Assert.Equal(Layout(plain, new ChartValueOptions(), options).ScaleLabels, layout.ScaleLabels);
+    }
+
     [Fact]
     public void ScaleLabelsOfUnevenEndsBelowOneKeepThreeSignificantDigits()
     {

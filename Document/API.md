@@ -363,6 +363,7 @@ Derives from `LineSeries`.
 | `TrackVisible` | `bool` | `false` | ✓ | Draws a faint track behind each bar across the whole value range, like a progress bar |
 
 A value axis with bars includes 0 unless `IncludeZero` is `false`, and bars on a numeric or date and time X axis widen the range by half of the smallest gap so that the end bars are not cut.  
+A single bar at 0 on a numeric X axis gets the range -1 to 1.  
 The track uses `TrackColor`, takes the width and position of the bar with square corners, and is drawn once for a stack.  
 A gradient is measured from the value farthest from the baseline in the series, separately for positive and negative values, so short bars are faint; it is solid while thresholds color the series.  
 
@@ -717,6 +718,7 @@ The value counts up from the shown value when it changes, and counting allocates
 
 The threshold with the largest `Value` at or below the value applies, and the later one wins a tie.  
 Changes of a notifying list are followed, and so are changes of the properties of a `ChartThreshold` in it, since `ChartThreshold` is an `Element` whose properties are bindable.  
+A `Color` set with `AppThemeBinding` or `DynamicResource` keeps its first value when the theme changes, because a `ChartThreshold` is not in the element tree. To follow the theme, use `Level`, whose colors come from the style, or replace the whole `Thresholds`.  
 
 ## 📶 ClamBarGaugeView
 
@@ -1081,6 +1083,8 @@ A value mapping of Grafana for `ValueMappings`.
 | `Text` | `string?` | `null` | Text shown for the state; `null` keeps the value |
 | `Color` | `Color?` | `null` | Color of the state; `null` uses the color of `Level` |
 | `Level` | `ChartThresholdLevel` | `None` | Status color from the style, used when `Color` is `null` |
+
+A `Color` set with `AppThemeBinding` or `DynamicResource` does not follow the theme, as in [ChartThreshold](#chartthreshold).  
 
 ### 📣 Events
 

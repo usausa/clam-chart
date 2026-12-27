@@ -22,14 +22,14 @@ public sealed class LttbDownsamplerTests
     public void LongRunsKeepTwoPointsPerUnitWithTheEndsAndThePeak()
     {
         // Arrange
-        const int Count = 1000;
-        var along = Enumerable.Range(0, Count).Select(static i => i * 0.1f).ToArray();
-        var across = new float[Count];
-        var baseline = Enumerable.Repeat(9f, Count).ToArray();
+        const int length = 1000;
+        var along = Enumerable.Range(0, length).Select(static i => i * 0.1f).ToArray();
+        var across = new float[length];
+        var baseline = Enumerable.Repeat(9f, length).ToArray();
         across[500] = 50;
 
         // Act
-        var count = LttbDownsampler.Reduce(along, across, baseline, Count);
+        var count = LttbDownsampler.Reduce(along, across, baseline, length);
 
         // Assert
         Assert.Equal(200, count);
@@ -44,13 +44,13 @@ public sealed class LttbDownsamplerTests
     public void GapsStaySeparated()
     {
         // Arrange
-        const int Count = 601;
-        var along = Enumerable.Range(0, Count).Select(static i => i * 0.01f).ToArray();
-        var across = Enumerable.Range(0, Count).Select(static i => i == 300 ? Single.NaN : (float)Math.Sin(i)).ToArray();
-        var baseline = new float[Count];
+        const int length = 601;
+        var along = Enumerable.Range(0, length).Select(static i => i * 0.01f).ToArray();
+        var across = Enumerable.Range(0, length).Select(static i => i == 300 ? Single.NaN : (float)Math.Sin(i)).ToArray();
+        var baseline = new float[length];
 
         // Act
-        var count = LttbDownsampler.Reduce(along, across, baseline, Count);
+        var count = LttbDownsampler.Reduce(along, across, baseline, length);
 
         // Assert
         var gaps = Enumerable.Range(0, count).Where(i => Single.IsNaN(across[i])).ToArray();

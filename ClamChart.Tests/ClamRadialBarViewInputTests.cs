@@ -144,7 +144,7 @@ public sealed class ClamRadialBarViewInputTests
 
     private static TestClamRadialBarView Chart(params double[] values) => Chart(Entries(values));
 
-    private static TestClamRadialBarView Chart(List<ChartEntry> entries) => new() { ItemsSource = entries };
+    private static TestClamRadialBarView Chart(IEnumerable<ChartEntry> entries) => new() { ItemsSource = entries };
 
     private static List<ChartEntry> Entries(params double[] values) =>
         [.. values.Select(static (value, index) => new ChartEntry($"C{index}", value))];

@@ -244,5 +244,5 @@ public sealed class ClamBarGaugeViewTests
 
     private static TestClamBarGaugeView Gauge(IEnumerable items) => new() { ItemsSource = items };
 
-    private static TestClamBarGaugeView Gauge(List<ChartEntry> entries) => new() { ItemsSource = entries };
+    private static TestClamBarGaugeView Gauge(IEnumerable<ChartEntry> entries) => new() { ItemsSource = entries };
 }

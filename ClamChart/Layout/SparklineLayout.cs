@@ -96,7 +96,7 @@ internal sealed class SparklineLayout
         return scale.Last > 0 ? Plot.X + (Plot.Width * position / scale.Last) : Plot.CenterX;
     }
 
-    public double ToY(double value, SparklineScale scale) => Plot.Bottom - ((value - scale.Minimum) / (scale.Maximum - scale.Minimum) * Plot.Height);
+    public double ToY(double value, SparklineScale scale) => Plot.Bottom - (((value / 2) - (scale.Minimum / 2)) / ((scale.Maximum / 2) - (scale.Minimum / 2)) * Plot.Height);
 
     private void PrepareThresholds(IList<ChartThreshold>? source)
     {

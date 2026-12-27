@@ -30,11 +30,8 @@
         <!-- view container -->
         <AbsoluteLayout Grid.Row="1"
                         Style="{StaticResource ContainerLayout}"
-                        IsClippedToBounds="True">
-            <AbsoluteLayout.Behaviors>
-                <navigation:NavigationContainerBehavior Navigator="{Binding Navigator}" />
-            </AbsoluteLayout.Behaviors>
-        </AbsoluteLayout>
+                        IsClippedToBounds="True"
+                        navigation:NavigationContainer.Navigator="{Binding Navigator}" />
 
         <!-- function -->
         <Grid Grid.Row="2"
