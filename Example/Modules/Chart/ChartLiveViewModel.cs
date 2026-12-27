@@ -58,10 +58,7 @@ public sealed partial class ChartLiveViewModel : ChartViewModelBase
             {
                 field = value;
                 RaisePropertyChanged(nameof(FastSpeed));
-                if (timer is not null)
-                {
-                    timer.Interval = value ? FastInterval : SlowInterval;
-                }
+                timer?.Interval = value ? FastInterval : SlowInterval;
             }
         }
     }

@@ -4,7 +4,7 @@ using Example.Models;
 
 public sealed partial class ChartMonitorViewModel : ChartViewModelBase
 {
-    private const int CoreCount = 8;
+    private const int CoreCount = 4;
 
     private const int Capacity = 300;
 

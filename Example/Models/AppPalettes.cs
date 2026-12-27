@@ -14,6 +14,22 @@ public static class AppPalettes
         Color.FromArgb("#26A69A")
     ]);
 
+    public static IReadOnlyList<Color> MonitorBlue { get; } = Array.AsReadOnly<Color>(
+    [
+        ChartPalettes.BlueShadesDark[9],
+        ChartPalettes.BlueShadesDark[3],
+        ChartPalettes.BlueShadesDark[2],
+        ChartPalettes.BlueShadesDark[8]
+    ]);
+
+    public static IReadOnlyList<Color> MonitorRed { get; } = Array.AsReadOnly<Color>(
+    [
+        ChartPalettes.RedShadesDark[9],
+        ChartPalettes.RedShadesDark[3],
+        ChartPalettes.RedShadesDark[2],
+        ChartPalettes.RedShadesDark[6]
+    ]);
+
     public static IReadOnlyList<Color> BlueScale { get; } = Array.AsReadOnly<Color>(
     [
         Color.FromArgb("#1A3274D9"),

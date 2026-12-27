@@ -50,7 +50,7 @@
                 </Grid>
                 <Border Style="{StaticResource BoardPanel}">
                     <Grid Style="{StaticResource BoardPanelGrid}"
-                          RowDefinitions="Auto,500">
+                          RowDefinitions="Auto,420">
                         <Label Grid.Row="0"
                                Style="{StaticResource BoardTitleLabel}"
                                Text="CPU load (%)" />
@@ -62,7 +62,7 @@
                                             LegendSortEnabled="True"
                                             LegendToggleEnabled="True"
                                             LegendValues="Last,Max,Mean"
-                                            Palette="{x:Static clam:ChartPalettes.BlueShadesDark}">
+                                            Palette="{x:Static models:AppPalettes.MonitorBlue}">
                             <clam:ClamChartView.XAxis>
                                 <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
@@ -89,26 +89,6 @@
                                              Title="cpu3"
                                              ValueFormat="{}{0:N1}%"
                                              ShowMarkers="Never" />
-                            <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             YKey="cpu4"
-                                             Title="cpu4"
-                                             ValueFormat="{}{0:N1}%"
-                                             ShowMarkers="Never" />
-                            <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             YKey="cpu5"
-                                             Title="cpu5"
-                                             ValueFormat="{}{0:N1}%"
-                                             ShowMarkers="Never" />
-                            <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             YKey="cpu6"
-                                             Title="cpu6"
-                                             ValueFormat="{}{0:N1}%"
-                                             ShowMarkers="Never" />
-                            <clam:LineSeries ItemsSource="{Binding Samples}"
-                                             YKey="cpu7"
-                                             Title="cpu7"
-                                             ValueFormat="{}{0:N1}%"
-                                             ShowMarkers="Never" />
                         </clam:ClamChartView>
                     </Grid>
                 </Border>
@@ -124,7 +104,7 @@
                                             LegendMode="{Binding LegendMode}"
                                             LegendSortEnabled="True"
                                             LegendValues="Last"
-                                            Palette="{x:Static clam:ChartPalettes.RedShadesDark}">
+                                            Palette="{x:Static models:AppPalettes.MonitorRed}">
                             <clam:ClamChartView.XAxis>
                                 <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
