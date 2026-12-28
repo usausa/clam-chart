@@ -502,8 +502,7 @@ public sealed class ClamChartViewRenderingTests
             new BarSeries { ItemsSource = Entries(5), StackGroup = "total", Color = Colors.Yellow });
         view.DataLabelsMode = ChartDataLabelsMode.All;
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedSeries = view.Series[0];
-        view.SelectedIndex = 0;
+        view.SelectedItems = [view.Series[0].At(0)];
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -568,7 +567,7 @@ public sealed class ClamChartViewRenderingTests
         // Arrange
         using var view = Bars(new BarSeries { ItemsSource = Entries(10, 20, 30) });
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -588,7 +587,7 @@ public sealed class ClamChartViewRenderingTests
         view.Series.Add(new LineSeries { ItemsSource = Entries(10, 20, 30, 40) });
         view.Series.Add(new LineSeries { ItemsSource = Entries(40, 30, 20, 10), Color = Colors.Lime });
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -1258,6 +1257,166 @@ public sealed class ClamChartViewRenderingTests
         Assert.Equal(0, CountPixels(descending, top, static x => x.Alpha > 0));
         Assert.True(CountPixels(ascending, top, static x => x.Alpha > 0) > 0);
         Assert.Equal(0, CountPixels(ascending, bottom, static x => x.Alpha > 0));
+    }
+
+    [Fact]
+    public void EverySelectedBarKeepsItsColor()
+    {
+        // Arrange
+        using var view = Bars(new BarSeries { ItemsSource = Entries(10, 20, 30) }, new BarSeries { ItemsSource = Entries(10, 20, 30) });
+        view.MultiSelectEnabled = true;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.SelectedItems = [view.Series[0].At(0), view.Series[1].At(2)];
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var dimmed = (byte)Math.Round(255 * ChartStyles.Light.DimmedOpacity);
+        Assert.Equal([255, dimmed, dimmed], GetBarAlphas(view, bitmap, 0));
+        Assert.Equal([dimmed, dimmed, 255], GetBarAlphas(view, bitmap, 1));
+    }
+
+    [Fact]
+    public void EverySelectedColumnKeepsItsColor()
+    {
+        // Arrange
+        using var view = Bars(new BarSeries { ItemsSource = Entries(10, 20, 30) }, new BarSeries { ItemsSource = Entries(10, 20, 30) });
+        view.MultiSelectEnabled = true;
+        view.SelectionMode = ChartSelectionMode.Category;
+        view.SelectedItems = [view.Series[0].At(0), view.Series[1].At(2)];
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var dimmed = (byte)Math.Round(255 * ChartStyles.Light.DimmedOpacity);
+        Assert.Equal([255, dimmed, 255], GetBarAlphas(view, bitmap, 0));
+        Assert.Equal([255, dimmed, 255], GetBarAlphas(view, bitmap, 1));
+    }
+
+    private static byte[] GetBarAlphas(TestClamChartView view, SKBitmap bitmap, int seriesIndex) =>
+        Enumerable.Range(0, 3).Select(x => GetBarBounds(view, seriesIndex, x)).Select(x => GetPixelAlpha(bitmap, x.MidX, x.MidY + 4)).ToArray();
+
+    [Fact]
+    public void SeriesWithoutTheSelectedXGetsNoMarker()
+    {
+        // Arrange
+        var first = new LineSeries { ItemsSource = new List<ChartPoint> { new(0, 12), new(1, 12), new(2, 12) }, ShowMarkers = ChartVisibilityMode.Never };
+        var second = new LineSeries { ItemsSource = new List<ChartPoint> { new(0, 26), new(2, 26) }, ShowMarkers = ChartVisibilityMode.Never };
+        using var view = new TestClamChartView();
+        view.SelectionMode = ChartSelectionMode.Category;
+        view.MultiSelectEnabled = true;
+        view.LegendVisible = false;
+        view.Series.Add(first);
+        view.Series.Add(second);
+        using var idle = view.Paint(360, 240);
+
+        // Act
+        view.SelectedItems = [first.At(1), new ChartSelection(null, new ChartPoint(9, 9))];
+        using var one = view.Paint(360, 240);
+        view.SelectedItems = [first.At(1), first.At(2)];
+        using var two = view.Paint(360, 240);
+
+        // Assert
+        Assert.Equal([false, true, false], Enumerable.Range(0, 3).Select(x => IsChanged(one, x, 12)));
+        Assert.Equal([false, false, false], Enumerable.Range(0, 3).Select(x => IsChanged(one, x, 26)));
+        Assert.Equal([false, true, true], Enumerable.Range(0, 3).Select(x => IsChanged(two, x, 12)));
+        Assert.Equal([false, false, true], Enumerable.Range(0, 3).Select(x => IsChanged(two, x, 26)));
+
+        bool IsChanged(SKBitmap bitmap, double x, double y)
+        {
+            var layout = view.ChartLayout;
+            var left = layout.XAxis.ToPixel(x);
+            var top = layout.YAxis.ToPixel(y) + 3;
+            return GetPixel(bitmap, left, top) != GetPixel(idle, left, top);
+        }
+    }
+
+    [Fact]
+    public void LinesWithoutASelectedPointAreDimmed()
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.LegendVisible = false;
+        for (var i = 1; i <= 3; i++)
+        {
+            view.Series.Add(new LineSeries { ItemsSource = Entries((i * 7) + 5, (i * 7) + 5, (i * 7) + 5), ShowMarkers = ChartVisibilityMode.Never, Thickness = 6 });
+        }
+
+        view.SelectedItems = [view.Series[0].At(0), view.Series[2].At(0)];
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var x = layout.XAxis.ToPixel(1.5);
+        Assert.Equal(255, GetPixelAlpha(bitmap, x, layout.YAxis.ToPixel(12)));
+        Assert.InRange(GetPixelAlpha(bitmap, x, layout.YAxis.ToPixel(19)), 1, 200);
+        Assert.Equal(255, GetPixelAlpha(bitmap, x, layout.YAxis.ToPixel(26)));
+    }
+
+    [Fact]
+    public void OneSelectionInHiddenSeriesDoesNotDimTheOthers()
+    {
+        // Arrange
+        using var view = Bars(new BarSeries { ItemsSource = Entries(10, 20, 30) }, new BarSeries { ItemsSource = Entries(10, 20, 30), IsVisible = false });
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.SelectedItems = [view.Series[1].At(2)];
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var bar = GetBarBounds(view, 0, 0);
+        Assert.Equal(255, GetPixelAlpha(bitmap, bar.MidX, bar.MidY));
+    }
+
+    [Fact]
+    public void SelectionInHiddenSeriesDoesNotDimTheOthers()
+    {
+        // Arrange
+        using var view = Bars(new BarSeries { ItemsSource = Entries(10, 20, 30) }, new BarSeries { ItemsSource = Entries(10, 20, 30), IsVisible = false });
+        view.MultiSelectEnabled = true;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.SelectedItems = [view.Series[1].At(0), view.Series[1].At(2)];
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var bar = GetBarBounds(view, 0, 0);
+        Assert.Equal(255, GetPixelAlpha(bitmap, bar.MidX, bar.MidY));
+    }
+
+    [Theory]
+    [InlineData(ChartSelectionMode.Item, false)]
+    [InlineData(ChartSelectionMode.Category, true)]
+    public void EverySelectedPointGetsAMarkerWithoutAllocation(ChartSelectionMode mode, bool both)
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.Series.Add(new LineSeries { ItemsSource = Entries(10, 10, 10, 10), Color = Colors.Red, ShowMarkers = ChartVisibilityMode.Never });
+        view.Series.Add(new LineSeries { ItemsSource = Entries(20, 20, 20, 20), Color = Colors.Lime, ShowMarkers = ChartVisibilityMode.Never });
+        view.MultiSelectEnabled = true;
+        view.SelectionMode = mode;
+        using var first = view.Paint(360, 240);
+        using var surface = SKSurface.Create(new SKImageInfo(720, 480));
+        var idle = MeasureFrame(view, surface.Canvas);
+
+        // Act
+        view.SelectedItems = [view.Series[0].At(1), view.Series[1].At(2)];
+        using var bitmap = view.Paint(360, 240);
+        var selected = MeasureFrame(view, surface.Canvas);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal([false, true, both, false], Enumerable.Range(0, 4).Select(x => GetPixel(bitmap, layout.XAxis.ToPixel(x), layout.YAxis.ToPixel(10) - 3) == Red));
+        Assert.Equal([false, both, true, false], Enumerable.Range(0, 4).Select(x => GetPixel(bitmap, layout.XAxis.ToPixel(x), layout.YAxis.ToPixel(20) - 3) == Lime));
+        Assert.Equal(idle, selected);
     }
 
     private static SKColor GetPixel(SKBitmap bitmap, double x, double y) => bitmap.GetPixel((int)(x * Scale), (int)(y * Scale));

@@ -172,8 +172,7 @@ public sealed class ClamRadarChartViewAnimationTests
         using var first = view.Paint(300, 300);
 
         // Act
-        view.SelectedSeries = second;
-        view.SelectedIndex = 0;
+        view.SelectedItems = [second.At(0)];
 
         // Assert
         Assert.Equal([(Selection, 150u)], driver.Starts);
@@ -184,6 +183,31 @@ public sealed class ClamRadarChartViewAnimationTests
 
         // Assert
         Assert.False(view.IsAnimating);
+    }
+
+    [Fact]
+    public void SelectionAfterAHiddenOneStartsFromTheFullColors()
+    {
+        // Arrange
+        var first = Series("First", 9, 9, 9, 9);
+        var hidden = Series("Hidden", 5, 5, 5, 5);
+        hidden.IsVisible = false;
+        using var view = Quiet(first, hidden, Series("Third", 5, 5, 5, 5));
+        view.Maximum = 10;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.SelectedItems = [hidden.At(1)];
+        var driver = Driver(view);
+        using var start = view.Paint(300, 300);
+
+        // Act
+        view.SelectedItems = [first.At(1)];
+        driver.Frame(Selection, 0.01);
+        using var bitmap = view.Paint(300, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var edge = layout.Radius * 0.25;
+        Assert.InRange(bitmap.GetPixel((int)((layout.CenterX + edge) * Scale), (int)((layout.CenterY - edge) * Scale)).Alpha, 245, 255);
     }
 
     [Fact]
@@ -208,6 +232,32 @@ public sealed class ClamRadarChartViewAnimationTests
         // Assert
         Assert.Equal(0, idle);
         Assert.InRange(moving, 1, 4 * 3 * 200);
+    }
+
+    [Theory]
+    [InlineData(ChartSelectionMode.Item)]
+    [InlineData(ChartSelectionMode.Category)]
+    public void OnlyTheAddedMarkerGrows(ChartSelectionMode mode)
+    {
+        // Arrange
+        var series = Series("First", 10, 10, 10, 10);
+        using var view = Quiet(series);
+        view.MultiSelectEnabled = true;
+        view.SelectionMode = mode;
+        var driver = Driver(view);
+        using var first = view.Paint(300, 300);
+        view.SelectedItems = [series.At(1)];
+        driver.Finish(Selection);
+
+        // Act
+        view.SelectedItems = [series.At(1), series.At(3)];
+        driver.Frame(Selection, 0.01);
+        using var middle = view.Paint(300, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal(255, middle.GetPixel((int)((layout.CenterX + layout.Radius + 3) * 2), (int)(layout.CenterY * 2)).Alpha);
+        Assert.NotEqual(255, middle.GetPixel((int)((layout.CenterX - layout.Radius - 3) * 2), (int)(layout.CenterY * 2)).Alpha);
     }
 
     private static TestClamRadarChartView Chart(params RadarSeries[] series)

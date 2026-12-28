@@ -20,7 +20,7 @@ public sealed class ClamHeatmapViewTests
         Assert.Null(view.LegendVisible);
         Assert.Equal(ChartLegendPosition.Bottom, view.LegendPosition);
         Assert.Equal(ChartSelectionMode.None, view.SelectionMode);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Equal(ChartTrackballMode.None, view.TrackballMode);
         Assert.True(view.TooltipVisible);
         Assert.True(view.TrackItemChanges);

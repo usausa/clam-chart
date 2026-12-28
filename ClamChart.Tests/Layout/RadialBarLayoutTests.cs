@@ -98,7 +98,7 @@ public sealed class RadialBarLayoutTests
         Assert.Equal(new ChartRect(144, 161, 12, 14), center.CaptionBounds);
         Assert.Equal(0.5, center.Number, Precision);
         Assert.True(center.IsPercent);
-        Assert.Equal(0, layout.GetCenterKey(-1));
+        Assert.Equal(0, layout.GetCenterKey(null));
     }
 
     [Fact]
@@ -112,10 +112,10 @@ public sealed class RadialBarLayoutTests
         Assert.Equal("3/4", text.Center.Value);
         Assert.Equal("Done", text.Center.Caption);
         Assert.True(Double.IsNaN(text.Center.Number));
-        Assert.Equal(RadialBarLayout.DefaultCenterKey, text.GetCenterKey(-1));
+        Assert.Equal(RadialBarLayout.DefaultCenterKey, text.GetCenterKey(null));
         Assert.Equal("50%", label.Center.Value);
         Assert.Equal("Goal", label.Center.Caption);
-        Assert.Equal(RadialBarLayout.DefaultCenterKey, label.GetCenterKey(-1));
+        Assert.Equal(RadialBarLayout.DefaultCenterKey, label.GetCenterKey(null));
     }
 
     [Fact]
@@ -162,11 +162,11 @@ public sealed class RadialBarLayoutTests
         Assert.Equal("Sum", total.Center.Caption);
         Assert.False(total.Center.IsPercent);
         Assert.False(selected.Center.IsVisible);
-        Assert.Equal("25%", selected.GetCenter(1).Value);
-        Assert.Equal("C1", selected.GetCenter(1).Caption);
-        Assert.Equal(1, selected.GetCenterKey(1));
+        Assert.Equal("25%", selected.GetCenter(TestSelectionPoints.Create(1)).Value);
+        Assert.Equal("C1", selected.GetCenter(TestSelectionPoints.Create(1)).Caption);
+        Assert.Equal(1, selected.GetCenterKey(TestSelectionPoints.Create(1)));
         Assert.False(none.Center.IsVisible);
-        Assert.False(none.GetCenter(1).IsVisible);
+        Assert.False(none.GetCenter(TestSelectionPoints.Create(1)).IsVisible);
     }
 
     [Fact]
@@ -288,6 +288,30 @@ public sealed class RadialBarLayoutTests
         Assert.Equal((4d, 2d), RadialBarLayout.GetMarkerSize(8));
         Assert.Equal(0.2 * Math.Pow(60, 0.92), RadialBarLayout.GetMarkerSize(60).Width, Precision);
         Assert.Equal((12d, 6d), RadialBarLayout.GetMarkerSize(400));
+    }
+
+    [Fact]
+    public void RingWithoutAValueIsSkippedInTheCenter()
+    {
+        // Arrange
+        var layout = Layout([Entry(0, "C0", 50), Entry(1, "C1", Double.NaN), Entry(2, "C2", 75)], new RadialBarLayoutOptions { CenterValueMode = ChartCenterValueMode.Auto, Selectable = true });
+
+        // Act & Assert
+        Assert.Equal("75%", layout.GetCenter(TestSelectionPoints.Create(2, 1)).Value);
+        Assert.Equal(2, layout.GetCenterKey(TestSelectionPoints.Create(2, 1)));
+    }
+
+    [Fact]
+    public void CenterOfSeveralRingsIsTheLastSelected()
+    {
+        // Arrange
+        var layout = Layout([Entry(0, "C0", 50), Entry(1, "C1", 25), Entry(2, "C2", 75)], new RadialBarLayoutOptions { CenterValueMode = ChartCenterValueMode.Auto, Selectable = true });
+
+        // Act & Assert
+        Assert.Equal("25%", layout.GetCenter(TestSelectionPoints.Create(2, 1)).Value);
+        Assert.Equal(1, layout.GetCenterKey(TestSelectionPoints.Create(2, 1)));
+        Assert.Equal("75%", layout.GetCenter(TestSelectionPoints.Create(2)).Value);
+        Assert.Equal("75%", layout.GetCenter(TestSelectionPoints.Create(2, 9)).Value);
     }
 
     private static GaugeEntry Entry(int index, string? label, double value, double maximum = Double.NaN) =>

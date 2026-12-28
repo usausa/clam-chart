@@ -87,12 +87,7 @@ public partial class ClamPieChartView
         }
     }
 
-    private ChartHit HitTest(Point point)
-    {
-        var selectable = IsSelectable;
-        var exploded = selectable ? ChartLayout.FindSlice(interaction.SelectedKey) : -1;
-        return ChartLayout.HitTest(point.X, point.Y, exploded, selectable ? ExplodeOffset : 0);
-    }
+    private ChartHit HitTest(Point point) => ChartLayout.HitTest(point.X, point.Y, interaction.Selected, IsSelectable ? ExplodeOffset : 0);
 
     private void TapSlice(int sliceIndex, Point position)
     {
@@ -185,14 +180,24 @@ public partial class ClamPieChartView
             }
 
             hiddenLabels.Add(slice.Label);
-            if (interaction.SelectedKey == slice.DataIndex)
-            {
-                ClearSelection();
-            }
+            RemoveHiddenSelection(slice.Label);
         }
 
         hiddenChanged = true;
         InvalidateLayout();
+    }
+
+    private void RemoveHiddenSelection(string label)
+    {
+        for (var i = selection.Count - 1; i >= 0; i--)
+        {
+            if (selection[i].IsFound && String.Equals(snapshot.GetLabel(selection[i].Point.Index), label, StringComparison.Ordinal))
+            {
+                selection.RemoveAt(i);
+            }
+        }
+
+        UpdateSelection(true, false);
     }
 
     private bool HasOtherVisibleSlice(string label)

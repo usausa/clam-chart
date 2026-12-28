@@ -122,22 +122,6 @@ public partial class ClamHeatmapView
         return true;
     }
 
-    private void SetSelectionState(int index, bool animate)
-    {
-        if (interaction.Select(index))
-        {
-            AnimateSelection(animate);
-        }
-    }
-
-    private void ClearSelectionState(bool animate)
-    {
-        if (interaction.ClearSelection())
-        {
-            AnimateSelection(animate);
-        }
-    }
-
     private void AnimateSelection(bool animate)
     {
         interaction.SelectionProgress = 0;

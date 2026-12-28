@@ -1,5 +1,7 @@
 namespace ClamChart.Tests;
 
+using ClamChart.Tests.Data;
+
 using SkiaSharp;
 using SkiaSharp.Views.Maui;
 
@@ -40,7 +42,7 @@ public sealed class ClamRadarChartViewInputTests
         // Assert
         Assert.Equal(ChartTouchMode.Interactive, view.EffectiveTouchMode);
         Assert.Equal(1, taps);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.False(view.IsTracking);
     }
 
@@ -82,16 +84,16 @@ public sealed class ClamRadarChartViewInputTests
         Tap(view, point);
 
         // Assert
-        Assert.Same(second, view.SelectedSeries);
-        Assert.Equal(3, view.SelectedIndex);
+        Assert.Same(second, Assert.Single(view.SelectedItems).Series);
+        Assert.Equal(3, view.GetSelectedIndex());
         Assert.Same(((IList<ChartEntry>)second.ItemsSource!)[3], view.SelectedItem);
 
         // Act
         Tap(view, point);
 
         // Assert
-        Assert.Null(view.SelectedSeries);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Empty(view.SelectedItems);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Null(view.SelectedItem);
         Assert.Equal(2, changes);
     }
@@ -110,15 +112,15 @@ public sealed class ClamRadarChartViewInputTests
         Tap(view, Vertex(view, 1, 1));
 
         // Assert
-        Assert.Null(view.SelectedSeries);
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Null(Assert.Single(view.SelectedItems).Series);
+        Assert.Equal(1, view.GetSelectedIndex());
         Assert.Same(((IList<ChartEntry>)first.ItemsSource!)[1], view.SelectedItem);
 
         // Act
         Tap(view, new Point(layout.CenterX - 30, layout.CenterY + (layout.Radius * 0.9)));
 
         // Assert
-        Assert.Equal(2, view.SelectedIndex);
+        Assert.Equal(2, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -127,7 +129,7 @@ public sealed class ClamRadarChartViewInputTests
         // Arrange
         using var view = Chart(Series("First", 10, 8, 6, 4));
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 0;
+        view.Select(0);
         var taps = 0;
         view.ChartTapped += (_, _) => taps++;
         using var bitmap = view.Paint(300, 300);
@@ -137,7 +139,7 @@ public sealed class ClamRadarChartViewInputTests
 
         // Assert
         Assert.Equal(1, taps);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -250,6 +252,73 @@ public sealed class ClamRadarChartViewInputTests
 
         // Assert
         Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void TappingAnotherSeriesOfTheSameItemRaisesTheChange()
+    {
+        // Arrange
+        var items = Enumerable.Range(0, 4).Select(static x => new TestSalesItem { Month = $"M{x}", Sales = 10, Target = 5 }).ToList();
+        var first = new RadarSeries { ItemsSource = items, ValueAccessors = TestSalesItem.Accessors, XKey = "month", YKey = "sales" };
+        var second = new RadarSeries { ItemsSource = items, ValueAccessors = TestSalesItem.Accessors, XKey = "month", YKey = "target" };
+        using var view = Chart(first, second);
+        view.SelectionMode = ChartSelectionMode.Item;
+        var events = new List<ChartSelectionChangedEventArgs>();
+        view.SelectionChanged += (_, e) => events.Add(e);
+        using var bitmap = view.Paint(300, 300);
+
+        // Act
+        Tap(view, Vertex(view, 0, 1));
+        Tap(view, Vertex(view, 1, 1));
+
+        // Assert
+        Assert.Equal([first.At(1)], events[1].OldItems);
+        Assert.Equal([second.At(1)], events[1].NewItems);
+    }
+
+    [Fact]
+    public void MultiSelectAddsAndRemovesTheVertices()
+    {
+        // Arrange
+        var first = Series("First", 10, 8, 6, 4);
+        var second = Series("Second", 5, 5, 5, 5);
+        using var view = Chart(first, second);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        using var bitmap = view.Paint(300, 300);
+
+        // Act
+        Tap(view, Vertex(view, 1, 3));
+        Tap(view, Vertex(view, 0, 1));
+
+        // Assert
+        Assert.Equal([second.At(3), first.At(1)], view.SelectedItems);
+        Assert.Same(second.At(3).Item, view.SelectedItem);
+
+        // Act
+        Tap(view, Vertex(view, 1, 3));
+
+        // Assert
+        Assert.Equal([first.At(1)], view.SelectedItems);
+    }
+
+    [Fact]
+    public void MultiSelectAddsAndRemovesTheAxes()
+    {
+        // Arrange
+        var first = Series("First", 10, 8, 6, 4);
+        var second = Series("Second", 5, 5, 5, 5);
+        using var view = Chart(first, second);
+        view.SelectionMode = ChartSelectionMode.Category;
+        view.MultiSelectEnabled = true;
+        view.SelectedItems = [second.At(1), first.At(1), first.At(2)];
+        using var bitmap = view.Paint(300, 300);
+
+        // Act
+        Tap(view, Vertex(view, 1, 1));
+
+        // Assert
+        Assert.Equal([new ChartSelection(null, first.At(2).Item)], view.SelectedItems);
     }
 
     private static long MeasureMoves(TestClamRadarChartView view, SKCanvas canvas, RadarLayout layout)

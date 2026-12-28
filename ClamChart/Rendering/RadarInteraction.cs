@@ -1,21 +1,7 @@
 namespace ClamChart.Rendering;
 
-internal sealed class RadarInteraction
+internal sealed class RadarInteraction : SelectionInteraction
 {
-    public int SelectedSeries { get; private set; } = -1;
-
-    public int SelectedIndex { get; private set; } = -1;
-
-    public bool CategorySelection { get; private set; }
-
-    public bool HasSelection => (SelectedSeries >= 0) && (SelectedIndex >= 0);
-
-    public int PreviousSeries { get; private set; } = -1;
-
-    public bool PreviousCategory { get; private set; }
-
-    public double SelectionProgress { get; set; } = 1;
-
     public bool IsTracking { get; set; }
 
     public int TrackedAxis { get; set; } = -1;
@@ -29,23 +15,6 @@ internal sealed class RadarInteraction
     public List<int> TrackedIndices { get; } = [];
 
     public List<string?> TrackedTexts { get; } = [];
-
-    public bool Select(int seriesIndex, int index, bool category)
-    {
-        if ((SelectedSeries == seriesIndex) && (SelectedIndex == index) && (CategorySelection == category))
-        {
-            return false;
-        }
-
-        PreviousSeries = SelectedSeries;
-        PreviousCategory = CategorySelection;
-        SelectedSeries = seriesIndex;
-        SelectedIndex = index;
-        CategorySelection = category;
-        return true;
-    }
-
-    public bool ClearSelection() => Select(-1, -1, false);
 
     public void ClearTracking()
     {

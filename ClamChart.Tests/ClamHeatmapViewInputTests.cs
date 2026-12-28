@@ -76,14 +76,14 @@ public sealed class ClamHeatmapViewInputTests
         Tap(view, point);
 
         // Assert
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Equal(1, view.GetSelectedIndex());
         Assert.Same(((IList<TestHeatItem>)view.ItemsSource!)[1], view.SelectedItem);
 
         // Act
         Tap(view, point);
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Null(view.SelectedItem);
         Assert.Equal(2, changes);
     }
@@ -94,7 +94,7 @@ public sealed class ClamHeatmapViewInputTests
         // Arrange
         using var view = Matrix();
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 0;
+        view.Select(0);
         var taps = 0;
         view.ChartTapped += (_, _) => taps++;
         using var bitmap = view.Paint(300, 200);
@@ -104,7 +104,7 @@ public sealed class ClamHeatmapViewInputTests
 
         // Assert
         Assert.Equal(1, taps);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -171,6 +171,34 @@ public sealed class ClamHeatmapViewInputTests
 
         // Assert
         Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void MultiSelectAddsAndRemovesTheCells()
+    {
+        // Arrange
+        using var view = Matrix();
+        var items = (IList<TestHeatItem>)view.ItemsSource!;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        var events = new List<ChartSelectionChangedEventArgs>();
+        view.SelectionChanged += (_, e) => events.Add(e);
+        using var bitmap = view.Paint(300, 200);
+
+        // Act
+        Tap(view, Center(view, 2));
+        Tap(view, Center(view, 0));
+
+        // Assert
+        Assert.Equal([items[1], items[0]], view.SelectedItems);
+        Assert.Same(items[1], view.SelectedItem);
+        Assert.Equal([new ChartSelection(null, items[1]), new ChartSelection(null, items[0])], events[1].NewItems);
+
+        // Act
+        Tap(view, Center(view, 2));
+
+        // Assert
+        Assert.Equal([items[0]], view.SelectedItems);
     }
 
     private static long MeasureMoves(TestClamHeatmapView view, SKCanvas canvas, Point center)

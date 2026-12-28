@@ -158,7 +158,7 @@ public sealed class ClamHeatmapViewRenderingTests
         // Arrange
         using var view = Strip(0, 50, 100);
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 1;
+        view.Select(1);
         var palette = Palette(ChartPalettes.OrangesLight);
 
         // Act
@@ -237,7 +237,7 @@ public sealed class ClamHeatmapViewRenderingTests
 
         // Act
         var idle = MeasureFrame(view, surface.Canvas);
-        view.SelectedIndex = 2;
+        view.Select(2);
         var selected = MeasureFrame(view, surface.Canvas);
         var (x, y) = Center(layout, 1);
         view.HandleTouch(1, SKTouchAction.Pressed, new Point(x, y), 0);
@@ -248,6 +248,29 @@ public sealed class ClamHeatmapViewRenderingTests
         Assert.Equal(0, selected);
         Assert.Equal(0, tracked);
     }
+
+    [Fact]
+    public void EverySelectedCellIsOutlinedWithoutAllocation()
+    {
+        // Arrange
+        using var view = Strip(0, 50, 100);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        using var idle = view.Paint(300, 120);
+        using var surface = SKSurface.Create(new SKImageInfo(600, 240));
+
+        // Act
+        view.Select(0, 2);
+        using var bitmap = view.Paint(300, 120);
+        var allocated = MeasureFrame(view, surface.Canvas);
+
+        // Assert
+        Assert.Equal([true, false, true], GetOutlined(view, idle, bitmap));
+        Assert.Equal(0, allocated);
+    }
+
+    private static bool[] GetOutlined(TestClamHeatmapView view, SKBitmap idle, SKBitmap bitmap) =>
+        Enumerable.Range(0, 3).Select(view.ChartLayout.GetCellBounds).Select(x => GetPixel(bitmap, x.CenterX, x.Y - 0.5) != GetPixel(idle, x.CenterX, x.Y - 0.5)).ToArray();
 
     private static TestClamHeatmapView Strip(params double[] values) =>
         new() { ItemsSource = values.Select(static (value, index) => new ChartEntry($"C{index}", value)).ToList() };

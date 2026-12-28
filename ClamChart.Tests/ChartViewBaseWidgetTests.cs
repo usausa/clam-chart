@@ -202,10 +202,23 @@ public sealed class ChartViewBaseWidgetTests
         using var stream = new MemoryStream();
 
         // Act
-        await view.SaveAsPngAsync(stream, new Size(60, 20), 2);
+        await view.SaveAsPngAsync(stream, new Size(60, 20), 2, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([0x89, 0x50, 0x4E, 0x47], stream.ToArray().Take(4));
+    }
+
+    [Fact]
+    public async Task CanceledSaveAsPngDrawsAndWritesNothing()
+    {
+        // Arrange
+        using var view = new ClamSparklineView();
+        view.Values = [1, 3, 2];
+        using var stream = new MemoryStream();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(() => view.SaveAsPngAsync(stream, new Size(0, 0), 2, new CancellationToken(true)));
+        Assert.Equal(0, stream.Length);
     }
 
     [Fact]

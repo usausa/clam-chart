@@ -1,5 +1,7 @@
 namespace ClamChart.Tests;
 
+using ClamChart.Tests.Data;
+
 using SkiaSharp;
 using SkiaSharp.Views.Maui;
 
@@ -290,7 +292,7 @@ public sealed class ClamPieChartViewAnimationTests
         var layout = view.ChartLayout;
 
         // Act
-        view.SelectedIndex = 0;
+        view.Select(0);
         driver.Frame(Selection, 0.5);
         using var middle = view.Paint(300, 300);
 
@@ -326,7 +328,7 @@ public sealed class ClamPieChartViewAnimationTests
         using var second = view.Paint(300, 300);
 
         // Assert
-        Assert.Equal(2, view.SelectedIndex);
+        Assert.Equal(2, view.GetSelectedIndex());
         Assert.DoesNotContain(driver.Starts, static x => x.Name == Selection);
     }
 
@@ -422,6 +424,99 @@ public sealed class ClamPieChartViewAnimationTests
         Assert.True(view.CenterCount.IsRunning);
         Assert.Equal(0, allocated);
     }
+
+    [Fact]
+    public void SumInTheCenterCountsOnlyWhenTheDataChanges()
+    {
+        // Arrange
+        var entries = new ObservableCollection<ChartEntry>(Entries(10, 20, 30));
+        using var view = Quiet(entries);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.CenterValueMode = ChartCenterValueMode.Auto;
+        view.OnAttached();
+        view.Select(0, 1);
+        using var first = view.Paint(300, 300);
+
+        // Assert
+        Assert.Equal(30, view.CenterCount.Target);
+
+        // Act
+        entries.Add(new ChartEntry("New", 5));
+        entries[2] = new ChartEntry("C2", 60);
+        using var second = view.Paint(300, 300);
+
+        // Assert
+        Assert.Equal(30, view.CenterCount.Target);
+        Assert.False(view.CenterCount.IsRunning);
+
+        // Act
+        view.Select(0, 1, 2);
+        entries.Add(new ChartEntry("Last", 5));
+        using var third = view.Paint(300, 300);
+
+        // Assert
+        Assert.Equal(90, view.CenterCount.Target);
+        Assert.False(view.CenterCount.IsRunning);
+    }
+
+    [Fact]
+    public void SumInTheCenterFollowsAValueOfTheSameItem()
+    {
+        // Arrange
+        List<TestSalesItem> items = [new() { Month = "A", Sales = 10 }, new() { Month = "B", Sales = 20 }, new() { Month = "C", Sales = 30 }];
+        using var view = Quiet(items);
+        view.ValueAccessors = TestSalesItem.Accessors;
+        view.LabelKey = "month";
+        view.ValueKey = "sales";
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.CenterValueMode = ChartCenterValueMode.Auto;
+        view.Select(0, 1);
+        using var first = view.Paint(300, 300);
+
+        // Act
+        items[0].Sales = 40;
+        using var second = view.Paint(300, 300);
+
+        // Assert
+        Assert.Equal([0, 1], view.SelectedPoints.GetIndexes());
+        Assert.Equal(60, view.CenterCount.Target);
+    }
+
+    [Fact]
+    public void SumsFadeWithoutAllocation()
+    {
+        // Arrange
+        using var view = Quiet(Entries(10, 20, 30, 40));
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.CenterValueMode = ChartCenterValueMode.Auto;
+        var driver = Driver(view);
+        view.Select(0, 1);
+        using var first = view.Paint(340, 340);
+        driver.Finish(Selection);
+        view.Select(0, 1, 2);
+        using var surface = SKSurface.Create(new SKImageInfo(680, 680));
+        surface.Canvas.Scale(Scale);
+
+        // Act
+        var allocated = MeasureSelectionFrames(view, driver, surface.Canvas);
+
+        // Assert
+        Assert.True(driver.IsRunning(Selection));
+        Assert.Equal(0, allocated);
+    }
+
+    private static long MeasureSelectionFrames(TestClamPieChartView view, TestAnimationDriver driver, SKCanvas canvas) =>
+        ChartAllocation.Measure(() =>
+        {
+            for (var i = 1; i <= 4; i++)
+            {
+                driver.Frame(Selection, i * 0.2);
+                view.Render(canvas, 340, 340);
+            }
+        });
 
     private static TestClamPieChartView Chart(IEnumerable entries)
     {

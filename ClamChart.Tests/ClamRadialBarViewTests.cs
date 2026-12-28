@@ -31,7 +31,7 @@ public sealed class ClamRadialBarViewTests
         Assert.Equal(ChartLegendPosition.Right, view.LegendPosition);
         Assert.Equal(ChartLegendValueMode.None, view.LegendValueMode);
         Assert.Equal(ChartSelectionMode.None, view.SelectionMode);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.True(view.TrackItemChanges);
     }
 
@@ -165,11 +165,11 @@ public sealed class ClamRadialBarViewTests
         view.SelectionMode = ChartSelectionMode.Item;
 
         // Act
-        view.SelectedIndex = 1;
+        view.Select(1);
         using var bitmap = view.Paint(300, 300);
 
         // Assert
-        Assert.Equal("75%", view.ChartLayout.GetCenter(1).Value);
+        Assert.Equal("75%", view.ChartLayout.GetCenter(view.SelectedPoints).Value);
         Assert.Equal("50%", view.ChartLayout.Center.Value);
         Assert.Same(view.ItemsSource!.Cast<object>().ElementAt(1), view.SelectedItem);
     }

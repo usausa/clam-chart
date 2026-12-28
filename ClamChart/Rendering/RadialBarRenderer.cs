@@ -3,6 +3,7 @@ namespace ClamChart.Rendering;
 using System.Runtime.InteropServices;
 
 using ClamChart.Animation;
+using ClamChart.Data;
 using ClamChart.Layout;
 
 using SkiaSharp;
@@ -68,8 +69,8 @@ internal sealed class RadialBarRenderer : IDisposable
         }
 
         var progress = interaction.SelectionProgress < 1 ? display.Ease(interaction.SelectionProgress) : 1;
-        var current = display.FindKey(interaction.SelectedKey) >= 0 ? interaction.SelectedKey : -1;
-        var previous = (progress < 1) && (display.FindKey(interaction.PreviousKey) >= 0) ? interaction.PreviousKey : -1;
+        var current = FindSelection(display, interaction.Selected);
+        var previous = progress < 1 ? FindSelection(display, interaction.Previous) : null;
         var selection = new PieSelection(previous, current, progress, style.DimmedOpacity, 0);
         DrawRings(canvas, layout, display, selection, state, style);
         DrawCenter(canvas, layout, display, style, selection, centerCount, countedKey);
@@ -103,6 +104,19 @@ internal sealed class RadialBarRenderer : IDisposable
     {
         var (x, y) = PieLayout.GetDirection(clockAngle);
         return new SKPoint((float)(x * radius), (float)(y * radius));
+    }
+
+    private static SelectionPoints? FindSelection(GaugeInterpolator<RadialBarRow> display, SelectionPoints points)
+    {
+        for (var i = 0; i < points.Count; i++)
+        {
+            if (display.FindKey(points[i].Index) >= 0)
+            {
+                return points;
+            }
+        }
+
+        return null;
     }
 
     private void DrawRings(SKCanvas canvas, RadialBarLayout layout, GaugeInterpolator<RadialBarRow> display, PieSelection selection, RadialBarRenderState state, ChartStyle style)

@@ -244,7 +244,7 @@ public sealed class ClamChartViewAnimationTests
         using var first = view.Paint(360, 240);
 
         // Act
-        view.SelectedIndex = 1;
+        view.Select(1);
         driver.Frame(Selection, 0.5);
         using var middle = view.Paint(360, 240);
         driver.Finish(Selection);
@@ -431,6 +431,57 @@ public sealed class ClamChartViewAnimationTests
         Assert.True(view.Interpolator.IsMorphing);
         Assert.Equal(baseline, idle);
         Assert.Equal(idle, moving);
+    }
+
+    [Theory]
+    [InlineData(ChartSelectionMode.Item)]
+    [InlineData(ChartSelectionMode.Category)]
+    public void OnlyTheAddedMarkerGrows(ChartSelectionMode mode)
+    {
+        // Arrange
+        using var view = Quiet(new LineSeries { ItemsSource = Entries(10, 10, 10), Color = Colors.Red, MarkerSize = 20, ShowMarkers = ChartVisibilityMode.Never });
+        view.MultiSelectEnabled = true;
+        view.SelectionMode = mode;
+        var driver = Driver(view);
+        using var first = view.Paint(360, 240);
+        view.SelectedItems = [view.Series[0].At(0)];
+        driver.Finish(Selection);
+
+        // Act
+        view.SelectedItems = [view.Series[0].At(0), view.Series[0].At(1)];
+        driver.Frame(Selection, 0.5);
+        using var middle = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var y = layout.YAxis.ToPixel(10) - 9;
+        Assert.Equal(255, GetPixel(middle, layout.XAxis.ToPixel(0), y).Alpha);
+        Assert.Equal(0, GetPixel(middle, layout.XAxis.ToPixel(1), y).Alpha);
+    }
+
+    [Fact]
+    public void AddedColumnIsBlendedWhileTheOthersStay()
+    {
+        // Arrange
+        var series = new BarSeries { ItemsSource = Entries(10, 10, 10, 10) };
+        using var view = Quiet(series);
+        view.SelectionMode = ChartSelectionMode.Category;
+        view.MultiSelectEnabled = true;
+        var driver = Driver(view);
+        using var first = view.Paint(360, 240);
+        view.SelectedItems = [series.At(0), series.At(1)];
+        driver.Finish(Selection);
+
+        // Act
+        view.SelectedItems = [series.At(0), series.At(1), series.At(2)];
+        driver.Frame(Selection, 0.5);
+        using var middle = view.Paint(360, 240);
+
+        // Assert
+        var alpha = Enumerable.Range(0, 4).Select(x => GetPixel(middle, GetBarBounds(view, 0, x).MidX, GetBarBounds(view, 0, x).MidY + 4).Alpha).ToArray();
+        Assert.Equal(255, alpha[0]);
+        Assert.Equal(255, alpha[1]);
+        Assert.InRange(alpha[2], alpha[3] + 1, 254);
     }
 
     private static TestClamChartView Scatter()

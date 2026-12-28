@@ -248,7 +248,7 @@ public sealed class ClamRadialBarViewRenderingTests
         // Arrange
         using var view = Rings(new ChartEntry("A", 50), new ChartEntry("B", 50));
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         using var bitmap = view.Paint(300, 300);
@@ -300,7 +300,7 @@ public sealed class ClamRadialBarViewRenderingTests
         view.LegendVisible = true;
         view.LegendValueMode = ChartLegendValueMode.Percent;
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 1;
+        view.Select(1);
         view.Thresholds.Add(new ChartThreshold { Level = ChartThresholdLevel.Good });
         view.Thresholds.Add(new ChartThreshold { Value = 60, Level = ChartThresholdLevel.Warning });
         using var bitmap = view.Paint(400, 240);

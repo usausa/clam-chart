@@ -1,6 +1,7 @@
 namespace ClamChart.Rendering;
 
 using ClamChart.Animation;
+using ClamChart.Data;
 using ClamChart.Layout;
 
 using SkiaSharp;
@@ -40,14 +41,27 @@ internal sealed class PieRenderer : IDisposable
     public void Render(SKCanvas canvas, PieLayout layout, PieInterpolator display, PieInteraction interaction, ChartCountUp centerCount, int countedKey, IReadOnlyList<Color> palette, ChartStyle style)
     {
         var progress = interaction.SelectionProgress < 1 ? display.Ease(interaction.SelectionProgress) : 1;
-        var current = display.FindKey(interaction.SelectedKey) >= 0 ? interaction.SelectedKey : -1;
-        var previous = (progress < 1) && (display.FindKey(interaction.PreviousKey) >= 0) ? interaction.PreviousKey : -1;
+        var current = FindSelection(display, interaction.Selected);
+        var previous = progress < 1 ? FindSelection(display, interaction.Previous) : null;
         var selection = new PieSelection(previous, current, progress, style.DimmedOpacity, interaction.ExplodeOffset);
         DrawSlices(canvas, layout, display, palette, style, selection);
         DrawLabels(canvas, layout, display, palette, style, selection);
         DrawOutsideLabels(canvas, layout, display, palette, style, selection);
         DrawCenter(canvas, layout, display, style, selection, centerCount, countedKey);
         DrawLegend(canvas, layout, palette, style);
+    }
+
+    private static SelectionPoints? FindSelection(PieInterpolator display, SelectionPoints points)
+    {
+        for (var i = 0; i < points.Count; i++)
+        {
+            if (display.FindKey(points[i].Index) >= 0)
+            {
+                return points;
+            }
+        }
+
+        return null;
     }
 
     private static SKColor GetColor(PieColorSource source, IReadOnlyList<Color> palette, ChartStyle style)
@@ -337,11 +351,11 @@ internal sealed class PieRenderer : IDisposable
             return;
         }
 
-        var current = layout.GetCenter(selection.Current);
-        var counting = centerCount.IsRunning && (layout.GetCenterKey(selection.Current) == countedKey);
+        var current = layout.GetCenter(selection.Current, style, text);
+        var counting = centerCount.IsRunning && (layout.GetCenterKey(selection.Current, style, text) == countedKey);
         if (selection.Progress < 1)
         {
-            var previous = layout.GetCenter(selection.Previous);
+            var previous = layout.GetCenter(selection.Previous, style, text);
             if (previous != current)
             {
                 DrawCenterText(canvas, layout, previous, alpha * (1 - selection.Progress), style, null);

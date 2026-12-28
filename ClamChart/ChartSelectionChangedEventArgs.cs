@@ -1,12 +1,8 @@
 namespace ClamChart;
 
-public sealed class ChartSelectionChangedEventArgs(object? oldItem, object? newItem, int oldIndex, int newIndex) : EventArgs
+public sealed class ChartSelectionChangedEventArgs(IReadOnlyList<ChartSelection> oldItems, IReadOnlyList<ChartSelection> newItems) : EventArgs
 {
-    public object? OldItem { get; } = oldItem;
+    public IReadOnlyList<ChartSelection> OldItems { get; } = oldItems;
 
-    public object? NewItem { get; } = newItem;
-
-    public int OldIndex { get; } = oldIndex;
-
-    public int NewIndex { get; } = newIndex;
+    public IReadOnlyList<ChartSelection> NewItems { get; } = newItems;
 }

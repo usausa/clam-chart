@@ -45,6 +45,8 @@ internal sealed partial class CartesianRenderer : IDisposable
     private readonly List<LineSeries> staleGlows = [];
     private readonly List<BarSeries> staleBarGradients = [];
     private readonly List<SKRect> placedLabels = [];
+    private readonly HashSet<double> selectedValues = [];
+    private readonly HashSet<double> previousValues = [];
     private float[] along = [];
     private float[] across = [];
     private float[] baseAcross = [];
@@ -105,10 +107,10 @@ internal sealed partial class CartesianRenderer : IDisposable
     {
         frame++;
         var scale = canvas.TotalMatrix.ScaleX;
-        var previous = GetSelection(layout, series, interaction.PreviousSeries, interaction.PreviousIndex, interaction.PreviousCategory);
-        var current = GetSelection(layout, series, interaction.SelectedSeries, interaction.SelectedIndex, interaction.CategorySelection);
         var progress = interaction.SelectionProgress;
-        var selection = new SelectionBlend(progress < 1 ? previous : default, current, progress < 1 ? display.Ease(progress) : 1, style.DimmedOpacity);
+        var previous = progress < 1 ? GetSelection(layout, series, interaction.Previous, previousValues) : default;
+        var current = GetSelection(layout, series, interaction.Selected, selectedValues);
+        var selection = new SelectionBlend(previous, current, progress < 1 ? display.Ease(progress) : 1, style.DimmedOpacity);
         DrawGrid(canvas, layout, scale);
         DrawBaseline(canvas, layout, scale);
         DrawSecondaryTicks(canvas, layout, scale);
@@ -147,16 +149,41 @@ internal sealed partial class CartesianRenderer : IDisposable
 
     private static float Snap(double value, float scale) => (MathF.Floor((float)value * scale) + 0.5f) / scale;
 
-    private static CartesianSelection GetSelection(CartesianLayout layout, IReadOnlyList<ChartSeries> series, int seriesIndex, int index, bool category)
+    private static CartesianSelection GetSelection(CartesianLayout layout, IReadOnlyList<ChartSeries> series, SelectionPoints points, HashSet<double> values)
     {
-        if ((seriesIndex < 0) || (index < 0) || (seriesIndex >= series.Count) || (seriesIndex >= layout.Geometries.Count) || (index >= layout.Geometries[seriesIndex].Count))
+        if (points.Count == 0)
         {
             return default;
         }
 
-        var x = layout.Geometries[seriesIndex].X[index];
-        var visible = category || series[seriesIndex].IsVisible;
-        return visible && Double.IsFinite(x) ? new CartesianSelection(true, category, seriesIndex, index, x) : default;
+        var category = points.IsCategory;
+        if (points.Count == 1)
+        {
+            var value = GetSelectedValue(layout, series, points[0], category);
+            return Double.IsFinite(value) ? new CartesianSelection(true, category, points[0].Series, points[0].Index, value) : default;
+        }
+
+        values.Clear();
+        for (var i = 0; i < points.Count; i++)
+        {
+            var value = GetSelectedValue(layout, series, points[i], category);
+            if (Double.IsFinite(value))
+            {
+                values.Add(value);
+            }
+        }
+
+        return values.Count > 0 ? new CartesianSelection(true, category, -1, -1, Double.NaN, points, values) : default;
+    }
+
+    private static double GetSelectedValue(CartesianLayout layout, IReadOnlyList<ChartSeries> series, SelectionPoint point, bool category)
+    {
+        if ((point.Series >= series.Count) || (point.Series >= layout.Geometries.Count) || (point.Index >= layout.Geometries[point.Series].Count))
+        {
+            return Double.NaN;
+        }
+
+        return category || series[point.Series].IsVisible ? layout.Geometries[point.Series].X[point.Index] : Double.NaN;
     }
 
     private static double GetBase(AxisLayout axis) => Math.Clamp(0, axis.DisplayScale.Minimum, axis.DisplayScale.Maximum);
@@ -890,8 +917,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             }
 
             var radius = (float)line.MarkerSize / 2;
-            var target = GetSelectedIndex(layout, s, selection.Current);
-            if ((radius <= 0) || ((line.ShowMarkers == ChartVisibilityMode.Never) && !line.LiveIndicatorVisible && (target < 0)))
+            if ((radius <= 0) || ((line.ShowMarkers == ChartVisibilityMode.Never) && !line.LiveIndicatorVisible && !HasSelectedPoint(layout, s, selection.Current)))
             {
                 continue;
             }
@@ -924,14 +950,52 @@ internal sealed partial class CartesianRenderer : IDisposable
                 }
             }
 
-            var selected = display.ToDisplayIndex(s, target);
-            if ((selected >= 0) && (selected < count) && Single.IsFinite(along[selected]) && Single.IsFinite(across[selected]))
+            if (selection.Current.Points is not { } points)
             {
-                var scale = 0.6f + (0.4f * (float)selection.Progress);
-                var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, values[selected], colors[s]), opacity);
-                DrawMarkerInPlot(canvas, plot, LinePathBuilder.ToPoint(along[selected], across[selected], horizontal), radius * scale, knockout * scale, line.MarkerShape, color, width, height);
+                DrawSelectedMarker(canvas, layout, display, plot, line, s, GetSelectedIndex(layout, s, selection.Current), count, values, colors[s], opacity, style, selection, state, width, height);
+            }
+            else if (selection.Current.Category)
+            {
+                foreach (var x in selectedValues)
+                {
+                    DrawSelectedMarker(canvas, layout, display, plot, line, s, FindIndexOf(layout, s, x), count, values, colors[s], opacity, style, selection, state, width, height);
+                }
+            }
+            else
+            {
+                for (var i = 0; i < points.Count; i++)
+                {
+                    if (points[i].Series == s)
+                    {
+                        DrawSelectedMarker(canvas, layout, display, plot, line, s, points[i].Index, count, values, colors[s], opacity, style, selection, state, width, height);
+                    }
+                }
             }
         }
+    }
+
+    private void DrawSelectedMarker(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ChartRect plot, LineSeries line, int seriesIndex, int index, int count, ReadOnlySpan<double> values, SKColor seriesColor, double opacity, ChartStyle style, SelectionBlend selection, CartesianRenderState state, float width, float height)
+    {
+        var selected = display.ToDisplayIndex(seriesIndex, index);
+        if ((index < 0) || (selected < 0) || (selected >= count) || !Single.IsFinite(along[selected]) || !Single.IsFinite(across[selected]))
+        {
+            return;
+        }
+
+        var scale = selection.Previous.Contains(seriesIndex, index, layout.Geometries[seriesIndex].X[index]) ? 1 : 0.6f + (0.4f * (float)selection.Progress);
+        var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, values[selected], seriesColor), opacity);
+        var point = LinePathBuilder.ToPoint(along[selected], across[selected], layout.Orientation == ChartOrientation.Horizontal);
+        DrawMarkerInPlot(canvas, plot, point, (float)line.MarkerSize / 2 * scale, (float)style.MarkerKnockout * scale, line.MarkerShape, color, width, height);
+    }
+
+    private static bool HasSelectedPoint(CartesianLayout layout, int seriesIndex, CartesianSelection selection)
+    {
+        if (selection.Points is not { } points)
+        {
+            return GetSelectedIndex(layout, seriesIndex, selection) >= 0;
+        }
+
+        return selection.Category || points.ContainsSeries(seriesIndex);
     }
 
     private static int GetSelectedIndex(CartesianLayout layout, int seriesIndex, CartesianSelection selection)
@@ -941,13 +1005,18 @@ internal sealed partial class CartesianRenderer : IDisposable
             return -1;
         }
 
-        if (!selection.Category)
+        if (selection.Category)
         {
-            return selection.Series == seriesIndex ? selection.Index : -1;
+            return FindIndexOf(layout, seriesIndex, selection.X);
         }
 
-        var index = CartesianHitMap.FindNearestIndexAt(layout, seriesIndex, selection.X);
-        return (index >= 0) && layout.Geometries[seriesIndex].X[index].Equals(selection.X) ? index : -1;
+        return selection.Series == seriesIndex ? selection.Index : -1;
+    }
+
+    private static int FindIndexOf(CartesianLayout layout, int seriesIndex, double x)
+    {
+        var index = CartesianHitMap.FindNearestIndexAt(layout, seriesIndex, x);
+        return (index >= 0) && layout.Geometries[seriesIndex].X[index].Equals(x) ? index : -1;
     }
 
     private static bool IsSparse(CartesianLayout layout, SeriesGeometry geometry, double thickness)

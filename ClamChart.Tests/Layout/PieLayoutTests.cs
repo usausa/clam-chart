@@ -436,11 +436,11 @@ public sealed class PieLayoutTests
         var layout = Layout([25, 75]);
 
         // Act & Assert
-        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(Polar(layout, 45, 80).X, Polar(layout, 45, 80).Y, -1, 0));
-        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 1), layout.HitTest(Polar(layout, 180, 80).X, Polar(layout, 180, 80).Y, -1, 0));
-        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(Polar(layout, 0, 95).X, Polar(layout, 0, 95).Y, -1, 0));
-        Assert.Equal(ChartHit.None, layout.HitTest(100, 100, -1, 0));
-        Assert.Equal(ChartHit.None, layout.HitTest(199, 199, -1, 0));
+        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(Polar(layout, 45, 80).X, Polar(layout, 45, 80).Y, null, 0));
+        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 1), layout.HitTest(Polar(layout, 180, 80).X, Polar(layout, 180, 80).Y, null, 0));
+        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(Polar(layout, 0, 95).X, Polar(layout, 0, 95).Y, null, 0));
+        Assert.Equal(ChartHit.None, layout.HitTest(100, 100, null, 0));
+        Assert.Equal(ChartHit.None, layout.HitTest(199, 199, null, 0));
     }
 
     [Fact]
@@ -452,8 +452,8 @@ public sealed class PieLayoutTests
         var (aboveX, aboveY) = Polar(layout, 300, layout.OuterRadius / 2);
 
         // Act & Assert
-        Assert.Equal(ChartHit.None, layout.HitTest(belowX, belowY, -1, 0));
-        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(aboveX, aboveY, -1, 0));
+        Assert.Equal(ChartHit.None, layout.HitTest(belowX, belowY, null, 0));
+        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(aboveX, aboveY, null, 0));
     }
 
     [Fact]
@@ -465,9 +465,9 @@ public sealed class PieLayoutTests
         var (vacatedX, vacatedY) = Polar(layout, 45, 61);
 
         // Act & Assert
-        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(movedX, movedY, 0, 6));
-        Assert.Equal(ChartHit.None, layout.HitTest(movedX, movedY, -1, 0));
-        Assert.Equal(ChartHit.None, layout.HitTest(vacatedX, vacatedY, 0, 6));
+        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 0), layout.HitTest(movedX, movedY, TestSelectionPoints.Create(0), 6));
+        Assert.Equal(ChartHit.None, layout.HitTest(movedX, movedY, null, 0));
+        Assert.Equal(ChartHit.None, layout.HitTest(vacatedX, vacatedY, TestSelectionPoints.Create(0), 6));
     }
 
     [Fact]
@@ -478,7 +478,7 @@ public sealed class PieLayoutTests
         var item = layout.Legend.Items[1].Bounds;
 
         // Act
-        var hit = layout.HitTest(item.CenterX, item.CenterY, -1, 0);
+        var hit = layout.HitTest(item.CenterX, item.CenterY, null, 0);
 
         // Assert
         Assert.Equal(new ChartHit(ChartHitKind.Legend, -1, 1), hit);
@@ -495,6 +495,60 @@ public sealed class PieLayoutTests
         Assert.Equal(0, layout.FindSlice(2));
         Assert.Equal(-1, layout.FindSlice(5));
         Assert.Equal(-1, layout.FindSlice(-1));
+    }
+
+    [Fact]
+    public void CenterOfSeveralSlicesIsTheirSumAndItsShare()
+    {
+        // Arrange
+        var layout = Layout([10, 20, 70], new PieLayoutOptions { InnerRadius = 0.6, CenterValueMode = ChartCenterValueMode.Auto, CenterLabel = "Total", Selectable = true });
+        var points = TestSelectionPoints.Create(3, [2, 0]);
+
+        // Act
+        var center = layout.GetCenter(points, new ChartStyle(), Measurer);
+
+        // Assert
+        Assert.Equal("80", center.Value);
+        Assert.Equal("80%", center.Caption);
+        Assert.Equal(PieLayout.SumCenterKey - 3, layout.GetCenterKey(points, new ChartStyle(), Measurer));
+        Assert.Same(center.Value, layout.GetCenter(points, new ChartStyle(), Measurer).Value);
+        Assert.Equal("30", layout.GetCenter(TestSelectionPoints.Create(4, [0, 1]), new ChartStyle(), Measurer).Value);
+        Assert.Equal("20", layout.GetCenter(TestSelectionPoints.Create(5, [1, 9]), new ChartStyle(), Measurer).Value);
+        Assert.Equal("C1 20%", layout.GetCenter(TestSelectionPoints.Create(5, [1, 9]), new ChartStyle(), Measurer).Caption);
+        Assert.Equal("100", layout.GetCenter(null, new ChartStyle(), Measurer).Value);
+    }
+
+    [Fact]
+    public void TotalInTheCenterIgnoresTheSelection()
+    {
+        // Arrange
+        var layout = Layout([10, 20, 70], new PieLayoutOptions { InnerRadius = 0.6, CenterValueMode = ChartCenterValueMode.Total, Selectable = true });
+        var points = TestSelectionPoints.Create(0, 1);
+
+        // Act & Assert
+        Assert.Equal("100", layout.GetCenter(points, new ChartStyle(), Measurer).Value);
+        Assert.Equal(PieLayout.TotalCenterKey, layout.GetCenterKey(points, new ChartStyle(), Measurer));
+    }
+
+    [Fact]
+    public void EveryMovedSliceIsHitWhereItIsDrawn()
+    {
+        // Arrange
+        var layout = Layout([25, 25, 25, 25]);
+        var points = TestSelectionPoints.Create(0, 2);
+
+        // Act & Assert
+        foreach (var slice in (int[])[0, 2])
+        {
+            var angle = 45 + (90 * slice);
+            var (outsideX, outsideY) = Polar(layout, angle, layout.OuterRadius + 3);
+            var (vacatedX, vacatedY) = Polar(layout, angle, layout.InnerRadius + 3);
+            Assert.Equal(new ChartHit(ChartHitKind.Item, -1, slice), layout.HitTest(outsideX, outsideY, points, 6));
+            Assert.Equal(ChartHit.None, layout.HitTest(vacatedX, vacatedY, points, 6));
+        }
+
+        var (otherX, otherY) = Polar(layout, 135, layout.OuterRadius - 3);
+        Assert.Equal(new ChartHit(ChartHitKind.Item, -1, 1), layout.HitTest(otherX, otherY, points, 6));
     }
 
     private static (double X, double Y) Polar(PieLayout layout, double angle, double radius)

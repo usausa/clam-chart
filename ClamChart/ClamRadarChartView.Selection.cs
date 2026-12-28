@@ -2,18 +2,19 @@ namespace ClamChart;
 
 using System.Windows.Input;
 
+using ClamChart.Data;
 using ClamChart.Platform;
 
 public partial class ClamRadarChartView
 {
     public static readonly BindableProperty SelectionModeProperty = BindableProperty.Create(nameof(SelectionMode), typeof(ChartSelectionMode), typeof(ClamRadarChartView), ChartSelectionMode.None, propertyChanged: OnSelectionModeChanged);
+    public static readonly BindableProperty MultiSelectEnabledProperty = BindableProperty.Create(nameof(MultiSelectEnabled), typeof(bool), typeof(ClamRadarChartView), false, propertyChanged: OnMultiSelectEnabledChanged);
     public static readonly BindableProperty SelectedItemProperty = BindableProperty.Create(nameof(SelectedItem), typeof(object), typeof(ClamRadarChartView), defaultBindingMode: BindingMode.TwoWay, propertyChanged: OnSelectedItemChanged);
-    public static readonly BindableProperty SelectedIndexProperty = BindableProperty.Create(nameof(SelectedIndex), typeof(int), typeof(ClamRadarChartView), -1, BindingMode.TwoWay, propertyChanged: OnSelectedIndexChanged);
-    public static readonly BindableProperty SelectedSeriesProperty = BindableProperty.Create(nameof(SelectedSeries), typeof(RadarSeries), typeof(ClamRadarChartView), defaultBindingMode: BindingMode.TwoWay, propertyChanged: OnSelectedSeriesChanged);
+    public static readonly BindableProperty SelectedItemsProperty = BindableProperty.Create(nameof(SelectedItems), typeof(IReadOnlyList<ChartSelection>), typeof(ClamRadarChartView), Array.Empty<ChartSelection>(), BindingMode.TwoWay, propertyChanged: OnSelectedItemsChanged, coerceValue: static (_, value) => value ?? Array.Empty<ChartSelection>());
     public static readonly BindableProperty SelectionChangedCommandProperty = BindableProperty.Create(nameof(SelectionChangedCommand), typeof(ICommand), typeof(ClamRadarChartView));
 
+    private readonly SelectionTracker selection = new();
     private bool synchronizingSelection;
-    private bool selectionFound;
 
     public event EventHandler<ChartSelectionChangedEventArgs>? SelectionChanged;
 
@@ -23,22 +24,22 @@ public partial class ClamRadarChartView
         set => SetValue(SelectionModeProperty, value);
     }
 
+    public bool MultiSelectEnabled
+    {
+        get => (bool)GetValue(MultiSelectEnabledProperty);
+        set => SetValue(MultiSelectEnabledProperty, value);
+    }
+
     public object? SelectedItem
     {
         get => GetValue(SelectedItemProperty);
         set => SetValue(SelectedItemProperty, value);
     }
 
-    public int SelectedIndex
+    public IReadOnlyList<ChartSelection> SelectedItems
     {
-        get => (int)GetValue(SelectedIndexProperty);
-        set => SetValue(SelectedIndexProperty, value);
-    }
-
-    public RadarSeries? SelectedSeries
-    {
-        get => (RadarSeries?)GetValue(SelectedSeriesProperty);
-        set => SetValue(SelectedSeriesProperty, value);
+        get => (IReadOnlyList<ChartSelection>)GetValue(SelectedItemsProperty);
+        set => SetValue(SelectedItemsProperty, value);
     }
 
     public ICommand? SelectionChangedCommand
@@ -46,6 +47,8 @@ public partial class ClamRadarChartView
         get => (ICommand?)GetValue(SelectionChangedCommandProperty);
         set => SetValue(SelectionChangedCommandProperty, value);
     }
+
+    internal SelectionPoints SelectedPoints => interaction.Selected;
 
     private static void OnSelectionModeChanged(BindableObject bindable, object oldValue, object newValue)
     {
@@ -56,7 +59,19 @@ public partial class ClamRadarChartView
         }
         else
         {
-            view.ResolveSelection(view.SelectedItem, view.SelectedIndex, true, true);
+            view.ResolveSelection(true);
+        }
+    }
+
+    private static void OnMultiSelectEnabledChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ClamRadarChartView)bindable;
+        var multiple = (bool)newValue;
+        view.selection.Set(view.SelectedItems, multiple);
+        view.ResolveSelection(true);
+        if (!multiple)
+        {
+            view.SynchronizeSelection(true);
         }
     }
 
@@ -65,62 +80,46 @@ public partial class ClamRadarChartView
         var view = (ClamRadarChartView)bindable;
         if (!view.synchronizingSelection)
         {
-            view.selectionFound = false;
-            view.ResolveSelection(oldValue, view.SelectedIndex, true, true);
+            view.selection.Set(newValue);
+            view.ResolveSelection(true);
         }
     }
 
-    private static void OnSelectedIndexChanged(BindableObject bindable, object oldValue, object newValue)
+    private static void OnSelectedItemsChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamRadarChartView)bindable;
         if (!view.synchronizingSelection)
         {
-            var oldItem = view.SelectedItem;
-            view.selectionFound = false;
-            view.SynchronizeSelection(null, (int)newValue, view.SelectedSeries);
-            view.ResolveSelection(oldItem, (int)oldValue, true, true);
+            view.selection.Set((IReadOnlyList<ChartSelection>)newValue, view.MultiSelectEnabled);
+            view.ResolveSelection(true);
         }
     }
 
-    private static void OnSelectedSeriesChanged(BindableObject bindable, object oldValue, object newValue)
+    private void ResolveSelection(bool render)
     {
-        var view = (ClamRadarChartView)bindable;
-        if (!view.synchronizingSelection)
+        FindSelection();
+        UpdateSelection(render, false);
+    }
+
+    private void FindSelection()
+    {
+        if (SelectionMode != ChartSelectionMode.None)
         {
-            var oldItem = view.SelectedItem;
-            view.selectionFound = false;
-            view.SynchronizeSelection(null, view.SelectedIndex, (RadarSeries?)newValue);
-            view.ResolveSelection(oldItem, view.SelectedIndex, true, true);
+            selection.Resolve(attached, SelectionMode == ChartSelectionMode.Category);
         }
     }
 
-    private void ResolveSelection(object? oldItem, int oldIndex, bool indexChanges, bool render)
+    private void UpdateSelection(bool render, bool always)
     {
-        if (SelectionMode == ChartSelectionMode.None)
+        var oldItems = selection.Items;
+        var changed = selection.Publish() || always;
+        if (SynchronizeSelection(MultiSelectEnabled))
         {
-            ClearSelectionState(render);
+            changed = !oldItems.SequenceEqual(selection.Items);
         }
-        else
+        if (interaction.Select(SelectionMode == ChartSelectionMode.None ? null : selection, SelectionMode == ChartSelectionMode.Category))
         {
-            var (seriesIndex, index) = FindSelection();
-            if (seriesIndex >= 0)
-            {
-                var series = attached[seriesIndex];
-                selectionFound = true;
-                SynchronizeSelection(SelectedItem ?? series.Snapshot.GetItem(index), index, SelectionMode == ChartSelectionMode.Item ? series : null);
-                SetSelectionState(seriesIndex, index, SelectionMode == ChartSelectionMode.Category, render);
-            }
-            else if (selectionFound)
-            {
-                selectionFound = false;
-                SynchronizeSelection(null, -1, null);
-                ClearSelectionState(render);
-            }
-            else
-            {
-                SynchronizeSelection(SelectedItem, SelectedItem is null ? SelectedIndex : -1, SelectedSeries);
-                ClearSelectionState(render);
-            }
+            AnimateSelection(render);
         }
 
         if (render)
@@ -128,66 +127,10 @@ public partial class ClamRadarChartView
             InvalidateRender();
         }
 
-        NotifySelection(oldItem, oldIndex, indexChanges);
-    }
-
-    private (int Series, int Index) FindSelection()
-    {
-        if (SelectedItem is { } item)
+        if (changed)
         {
-            if ((SelectionMode == ChartSelectionMode.Item) && (SelectedSeries is { } preferred))
-            {
-                var preferredIndex = attached.IndexOf(preferred);
-                var found = preferredIndex >= 0 ? attached[preferredIndex].Snapshot.IndexOf(item) : -1;
-                if (found >= 0)
-                {
-                    return (preferredIndex, found);
-                }
-            }
-
-            var hidden = (Series: -1, Index: -1);
-            for (var s = 0; s < attached.Count; s++)
-            {
-                var index = attached[s].Snapshot.IndexOf(item);
-                if (index < 0)
-                {
-                    continue;
-                }
-
-                if (attached[s].IsVisible)
-                {
-                    return (s, index);
-                }
-
-                if (hidden.Series < 0)
-                {
-                    hidden = (s, index);
-                }
-            }
-
-            return hidden;
+            NotifySelection(oldItems);
         }
-
-        if (SelectedIndex < 0)
-        {
-            return (-1, -1);
-        }
-
-        var target = (SelectionMode == ChartSelectionMode.Item) && (SelectedSeries is { } series) ? attached.IndexOf(series) : FindFirstVisibleSeries();
-        return (target >= 0) && (SelectedIndex < attached[target].Snapshot.Count) ? (target, SelectedIndex) : (-1, -1);
-    }
-
-    private int FindFirstVisibleSeries()
-    {
-        for (var s = 0; s < attached.Count; s++)
-        {
-            if (attached[s].IsVisible)
-            {
-                return s;
-            }
-        }
-
-        return -1;
     }
 
     private void ToggleSelection(int seriesIndex, int index)
@@ -202,90 +145,98 @@ public partial class ClamRadarChartView
             }
         }
 
-        var oldItem = SelectedItem;
-        var oldIndex = SelectedIndex;
-        if (IsSelected(seriesIndex, index))
-        {
-            selectionFound = false;
-            SynchronizeSelection(null, -1, null);
-            ClearSelectionState(true);
-        }
-        else
+        if (!RemoveSelection(seriesIndex, index))
         {
             var series = attached[seriesIndex];
-            selectionFound = true;
-            SynchronizeSelection(series.Snapshot.GetItem(index), index, SelectionMode == ChartSelectionMode.Item ? series : null);
-            SetSelectionState(seriesIndex, index, SelectionMode == ChartSelectionMode.Category, true);
+            selection.Add(SelectionMode == ChartSelectionMode.Item ? series : null, series.Snapshot.GetItem(index), series, new SelectionPoint(seriesIndex, index), MultiSelectEnabled);
             PerformHaptic(ChartHaptic.Selection);
         }
 
-        InvalidateRender();
-        NotifySelection(oldItem, oldIndex, true);
+        UpdateSelection(true, true);
     }
 
-    private bool IsSelected(int seriesIndex, int index)
+    private bool RemoveSelection(int seriesIndex, int index)
     {
-        if (!interaction.HasSelection)
+        var removed = false;
+        for (var i = selection.Count - 1; i >= 0; i--)
         {
-            return false;
+            if (selection[i].IsFound && IsSelected(selection[i].Point, seriesIndex, index))
+            {
+                selection.RemoveAt(i);
+                removed = true;
+            }
         }
 
-        if (!interaction.CategorySelection)
+        return removed;
+    }
+
+    private bool IsSelected(SelectionPoint selected, int seriesIndex, int index)
+    {
+        if (SelectionMode == ChartSelectionMode.Item)
         {
-            return (interaction.SelectedSeries == seriesIndex) && (interaction.SelectedIndex == index);
+            return (selected.Series == seriesIndex) && (selected.Index == index);
         }
 
-        var layout = ChartLayout;
-        var selected = interaction.SelectedSeries < layout.SeriesCount ? layout.FindAxis(interaction.SelectedSeries, interaction.SelectedIndex) : -1;
-        return (selected >= 0) && (selected == layout.FindAxis(seriesIndex, index));
+        var axis = selected.Series < ChartLayout.SeriesCount ? ChartLayout.FindAxis(selected.Series, selected.Index) : -1;
+        return (axis >= 0) && (axis == ChartLayout.FindAxis(seriesIndex, index));
     }
 
     private void ClearSelection()
     {
-        if ((SelectedItem is null) && (SelectedIndex < 0) && (SelectedSeries is null) && !interaction.HasSelection)
+        if ((selection.Count == 0) && !interaction.HasSelection)
         {
             return;
         }
 
-        var oldItem = SelectedItem;
-        var oldIndex = SelectedIndex;
-        selectionFound = false;
-        SynchronizeSelection(null, -1, null);
-        ClearSelectionState(true);
-        InvalidateRender();
-        NotifySelection(oldItem, oldIndex, true);
+        selection.Clear();
+        UpdateSelection(true, false);
     }
 
-    private void SynchronizeSelection(object? item, int index, RadarSeries? series)
+    private bool SynchronizeSelection(bool multiple)
     {
+        var isReplaced = false;
         synchronizingSelection = true;
         try
         {
-            SelectedSeries = series;
-            SelectedIndex = index;
+            if (!selection.Matches(SelectedItems, multiple))
+            {
+                SelectedItems = selection.Items;
+                if (!selection.Matches(SelectedItems, MultiSelectEnabled))
+                {
+                    selection.Set(SelectedItems, MultiSelectEnabled);
+                    FindSelection();
+                    selection.Publish();
+                    isReplaced = true;
+                }
+            }
+
+            var item = selection.Items.Count > 0 ? selection.Items[0].Item : null;
             SelectedItem = item;
+            if (!Equals(SelectedItem, item))
+            {
+                selection.Set(SelectedItem);
+                FindSelection();
+                selection.Publish();
+                SelectedItems = selection.Items;
+                isReplaced = true;
+            }
         }
         finally
         {
             synchronizingSelection = false;
         }
+
+        return isReplaced;
     }
 
-    private void NotifySelection(object? oldItem, int oldIndex, bool indexChanges)
+    private void NotifySelection(IReadOnlyList<ChartSelection> oldItems)
     {
-        var item = SelectedItem;
-        var index = SelectedIndex;
-        if (Equals(oldItem, item) && (!indexChanges || (oldIndex == index)))
-        {
-            return;
-        }
-
         if ((SelectionChanged is null) && (SelectionChangedCommand is null))
         {
             return;
         }
 
-        var args = new ChartSelectionChangedEventArgs(oldItem, item, oldIndex, index);
+        var args = new ChartSelectionChangedEventArgs(oldItems, selection.Items);
         SelectionChanged?.Invoke(this, args);
         ExecuteCommand(SelectionChangedCommand, args);
     }

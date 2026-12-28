@@ -50,14 +50,15 @@ public abstract partial class ChartViewBase
         }
     }
 
-    public async Task SaveAsPngAsync(Stream stream, Size size, float scale)
+    public async Task SaveAsPngAsync(Stream stream, Size size, float scale, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var image = RenderToImage(size, scale);
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         var source = data.AsStream();
         await using (source.ConfigureAwait(false))
         {
-            await source.CopyToAsync(stream).ConfigureAwait(false);
+            await source.CopyToAsync(stream, cancellationToken).ConfigureAwait(false);
         }
     }
 }

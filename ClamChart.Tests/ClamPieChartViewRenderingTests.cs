@@ -98,7 +98,7 @@ public sealed class ClamPieChartViewRenderingTests
         // Arrange
         using var view = Chart(1, 1);
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 0;
+        view.Select(0);
 
         // Act
         using var bitmap = view.Paint(300, 300);
@@ -132,7 +132,7 @@ public sealed class ClamPieChartViewRenderingTests
         using var view = Chart(1, 1);
         view.LabelsMode = ChartPieLabelsMode.Inside;
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 0;
+        view.Select(0);
 
         // Act
         using var bitmap = view.Paint(300, 300);
@@ -255,7 +255,7 @@ public sealed class ClamPieChartViewRenderingTests
         using var bitmap = view.Paint(340, 340);
         using var surface = SKSurface.Create(new SKImageInfo(680, 680));
         var idle = MeasureFrame(view, surface.Canvas);
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         var selected = MeasureFrame(view, surface.Canvas);
@@ -289,6 +289,44 @@ public sealed class ClamPieChartViewRenderingTests
         Assert.Equal(Orange, GetPixel(bitmap, items[1].Marker.CenterX, items[1].Marker.CenterY));
         Assert.Equal(Orange, GetPixel(bitmap, Ring(view.ChartLayout, 90)));
         Assert.Equal(Orange, GetPixel(bitmap, Ring(view.ChartLayout, 270)));
+    }
+
+    [Fact]
+    public void EverySelectedSliceMovesOut()
+    {
+        // Arrange
+        using var view = Chart(1, 1, 1, 1);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.Select(0, 2);
+
+        // Act
+        using var bitmap = view.Paint(300, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal([255, 0, 255, 0], Enumerable.Range(0, 4).Select(x => (int)GetPixel(bitmap, Polar(layout, MidAngle(layout, x), layout.OuterRadius + 3)).Alpha));
+        Assert.Equal([true, false, true, false], Enumerable.Range(0, 4).Select(x => GetPixel(bitmap, Ring(layout, MidAngle(layout, x))).Alpha == 255));
+    }
+
+    [Fact]
+    public void SumInTheCenterDoesNotAllocateInAFrame()
+    {
+        // Arrange
+        using var view = Chart(10, 20, 30);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.CenterValueMode = ChartCenterValueMode.Auto;
+        view.Select(1, 2);
+        using var bitmap = view.Paint(340, 340);
+        using var surface = SKSurface.Create(new SKImageInfo(680, 680));
+
+        // Act
+        var allocated = MeasureFrame(view, surface.Canvas);
+
+        // Assert
+        Assert.True(CountPixels(bitmap, Hole(view.ChartLayout), static color => color.Alpha > 0) > 0);
+        Assert.Equal(0, allocated);
     }
 
     private static TestClamPieChartView Chart(params double[] values) =>

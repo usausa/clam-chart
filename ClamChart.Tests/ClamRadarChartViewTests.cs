@@ -19,8 +19,8 @@ public sealed class ClamRadarChartViewTests
         Assert.Equal(ChartLegendPosition.Bottom, view.LegendPosition);
         Assert.False(view.LegendToggleEnabled);
         Assert.Equal(ChartSelectionMode.None, view.SelectionMode);
-        Assert.Equal(-1, view.SelectedIndex);
-        Assert.Null(view.SelectedSeries);
+        Assert.Equal(-1, view.GetSelectedIndex());
+        Assert.Empty(view.SelectedItems);
         Assert.Equal(ChartTrackballMode.None, view.TrackballMode);
         Assert.True(view.TooltipVisible);
         Assert.Equal(-1, view.TrackedIndex);

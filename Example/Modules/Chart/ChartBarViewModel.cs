@@ -20,6 +20,9 @@ public sealed partial class ChartBarViewModel : ChartViewModelBase
     public partial ChartSelectionMode SelectionMode { get; set; } = ChartSelectionMode.Item;
 
     [ObservableProperty]
+    public partial bool MultiSelectEnabled { get; set; }
+
+    [ObservableProperty]
     public partial ChartDataLabelsMode LabelsMode { get; set; }
 
     [ObservableProperty]
@@ -28,6 +31,8 @@ public sealed partial class ChartBarViewModel : ChartViewModelBase
     public IObserveCommand SelectStackCommand { get; }
 
     public IObserveCommand SelectSelectionCommand { get; }
+
+    public IObserveCommand SelectMultiSelectCommand { get; }
 
     public IObserveCommand SelectLabelsCommand { get; }
 
@@ -40,6 +45,7 @@ public sealed partial class ChartBarViewModel : ChartViewModelBase
         Ranking = [.. Products.Select(static x => new ProductRank { Name = x, Units = Math.Round(SampleData.Next(20, 400)) }).OrderByDescending(static x => x.Units)];
         SelectStackCommand = MakeDelegateCommand<int>(SelectStack);
         SelectSelectionCommand = MakeDelegateCommand<ChartSelectionMode>(x => SelectionMode = x);
+        SelectMultiSelectCommand = MakeDelegateCommand<bool>(x => MultiSelectEnabled = x);
         SelectLabelsCommand = MakeDelegateCommand<ChartDataLabelsMode>(x => LabelsMode = x);
     }
 

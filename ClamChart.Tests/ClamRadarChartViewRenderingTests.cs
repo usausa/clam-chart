@@ -88,8 +88,7 @@ public sealed class ClamRadarChartViewRenderingTests
         using var view = Chart(Series("First", 9, 9, 9, 9), second);
         view.Maximum = 10;
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedSeries = second;
-        view.SelectedIndex = 1;
+        view.SelectedItems = [second.At(1)];
 
         // Act
         using var bitmap = view.Paint(300, 300);
@@ -110,7 +109,7 @@ public sealed class ClamRadarChartViewRenderingTests
         // Arrange
         using var view = Chart(Series("First", 10, 10, 10, 10), Series("Second", 5, 5, 5, 5));
         view.SelectionMode = ChartSelectionMode.Category;
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         using var bitmap = view.Paint(300, 300);
@@ -121,6 +120,7 @@ public sealed class ClamRadarChartViewRenderingTests
         Assert.Equal(Blue, GetPixel(bitmap, layout.CenterX + radius, layout.CenterY));
         Assert.Equal(Orange, GetPixel(bitmap, layout.CenterX + (radius * 0.5), layout.CenterY));
         Assert.Equal(Blue, GetPixel(bitmap, layout.CenterX + (radius * 0.5), layout.CenterY - (radius * 0.5)));
+        Assert.Equal(255, GetPixel(bitmap, layout.CenterX + (radius * 0.25), layout.CenterY - (radius * 0.25)).Alpha);
     }
 
     [Fact]
@@ -254,8 +254,7 @@ public sealed class ClamRadarChartViewRenderingTests
 
         // Act
         var idle = MeasureFrame(view, surface.Canvas);
-        view.SelectedSeries = second;
-        view.SelectedIndex = 2;
+        view.SelectedItems = [second.At(2)];
         var selected = MeasureFrame(view, surface.Canvas);
         view.HandleTouch(1, SKTouchAction.Pressed, new Point(layout.CenterX + 40, layout.CenterY + 5), 0);
         var tracked = MeasureFrame(view, surface.Canvas);
@@ -264,6 +263,137 @@ public sealed class ClamRadarChartViewRenderingTests
         Assert.Equal(0, idle);
         Assert.Equal(0, selected);
         Assert.Equal(0, tracked);
+    }
+
+    [Fact]
+    public void EverySelectedSeriesKeepsItsColorAndMarksTheVertex()
+    {
+        // Arrange
+        var first = Series("First", 9, 9, 9, 9);
+        var second = Series("Second", 5, 5, 5, 5);
+        using var view = Chart(first, second, Series("Third", 3, 3, 3, 3));
+        view.Maximum = 10;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.SelectedItems = [first.At(1), second.At(3)];
+
+        // Act
+        using var bitmap = view.Paint(300, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var radius = layout.Radius;
+        Assert.Equal(Blue, GetPixel(bitmap, layout.CenterX + (radius * 0.9), layout.CenterY));
+        Assert.Equal(Orange, GetPixel(bitmap, layout.CenterX - (radius * 0.5), layout.CenterY));
+        Assert.True(GetPixel(bitmap, layout.CenterX + (radius * 0.45), layout.CenterY - (radius * 0.45)).Alpha > 200);
+        Assert.InRange(GetPixel(bitmap, layout.CenterX + (radius * 0.15), layout.CenterY - (radius * 0.15)).Alpha, 80, 180);
+    }
+
+    [Fact]
+    public void HiddenSelectedSeriesDimsNothingUntilItIsShownAgain()
+    {
+        // Arrange
+        var second = Series("Second", 5, 5, 5, 5);
+        using var view = Chart(Series("First", 9, 9, 9, 9), second);
+        view.Maximum = 10;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.SelectedItems = [second.At(1)];
+        second.IsVisible = false;
+
+        // Act
+        using var hidden = view.Paint(300, 300);
+        second.IsVisible = true;
+        using var shown = view.Paint(300, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var edge = layout.Radius * 0.45;
+        Assert.Equal(255, GetPixel(hidden, layout.CenterX + edge, layout.CenterY - edge).Alpha);
+        Assert.InRange(GetPixel(shown, layout.CenterX + edge, layout.CenterY - edge).Alpha, 85, 100);
+        Assert.Equal([second.At(1)], view.SelectedItems);
+    }
+
+    [Fact]
+    public void VisibleSelectedSeriesStillDimsTheOthersWhileAnotherIsHidden()
+    {
+        // Arrange
+        var first = Series("First", 9, 9, 9, 9);
+        var second = Series("Second", 5, 5, 5, 5);
+        using var view = Chart(first, second, Series("Third", 7, 7, 7, 7));
+        view.Maximum = 10;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.SelectedItems = [second.At(3), first.At(1)];
+        second.IsVisible = false;
+
+        // Act
+        using var bitmap = view.Paint(300, 300);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var radius = layout.Radius;
+        Assert.Equal(255, GetPixel(bitmap, layout.CenterX + (radius * 0.45), layout.CenterY - (radius * 0.45)).Alpha);
+        Assert.InRange(GetPixel(bitmap, layout.CenterX + (radius * 0.35), layout.CenterY - (radius * 0.35)).Alpha, 80, 180);
+    }
+
+    [Fact]
+    public void EverySelectedAxisIsMarkedWithoutAllocation()
+    {
+        // Arrange
+        var first = Series("First", 10, 10, 10, 10);
+        using var view = Chart(first, Series("Second", 5, 5, 5, 5));
+        view.SelectionMode = ChartSelectionMode.Category;
+        view.MultiSelectEnabled = true;
+        using var idle = view.Paint(300, 300);
+        using var surface = SKSurface.Create(new SKImageInfo(600, 600));
+        var before = MeasureFrame(view, surface.Canvas);
+
+        // Act
+        view.SelectedItems = [first.At(1), first.At(3)];
+        using var bitmap = view.Paint(300, 300);
+        var after = MeasureFrame(view, surface.Canvas);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var radius = layout.Radius;
+        Assert.Equal(Orange, GetPixel(bitmap, layout.CenterX + (radius * 0.5), layout.CenterY));
+        Assert.Equal(Orange, GetPixel(bitmap, layout.CenterX - (radius * 0.5), layout.CenterY));
+        Assert.Equal(before, after);
+    }
+
+    [Fact]
+    public void NameOfEverySelectedAxisIsEmphasized()
+    {
+        // Arrange
+        var series = Series("First", 10, 10, 10, 10);
+        using var view = Chart(series);
+        view.SelectionMode = ChartSelectionMode.Category;
+        view.MultiSelectEnabled = true;
+        using var idle = view.Paint(300, 300);
+
+        // Act
+        view.SelectedItems = [series.At(1), series.At(3)];
+        using var bitmap = view.Paint(300, 300);
+
+        // Assert
+        Assert.Equal([false, true, false, true], Enumerable.Range(0, 4).Select(IsEmphasized));
+
+        bool IsEmphasized(int axis)
+        {
+            var bounds = view.ChartLayout.Axes[axis].LabelBounds;
+            for (var y = bounds.Y; y < bounds.Bottom; y += 0.5)
+            {
+                for (var x = bounds.X; x < bounds.Right; x += 0.5)
+                {
+                    if (GetPixel(bitmap, x, y) != GetPixel(idle, x, y))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
     }
 
     private static TestClamRadarChartView Chart(params RadarSeries[] series)

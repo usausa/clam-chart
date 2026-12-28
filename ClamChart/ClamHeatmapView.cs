@@ -224,7 +224,7 @@ public partial class ClamHeatmapView : ChartViewBase
         RecordChange(snapshot.Count, data.Count);
         ReplaceSnapshot(data);
         source.Changes.Clear();
-        ResolveSelection(SelectedItem, SelectedIndex, false, false);
+        ResolveSelection(false);
     }
 
     internal override void UpdateLayout(float width, float height)

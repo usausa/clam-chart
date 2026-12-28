@@ -174,7 +174,7 @@ public partial class ClamRadarChartView : ChartViewBase
             series.Source.Changes.Clear();
         }
 
-        ResolveSelection(SelectedItem, SelectedIndex, false, false);
+        ResolveSelection(false);
     }
 
     internal override void UpdateLayout(float width, float height)

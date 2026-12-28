@@ -123,7 +123,7 @@ Merge the theme of the library and base an implicit style on it; every chart the
 
 Every property except the read-only `EffectiveDensity` is a bindable property, the delegates (`ValueSelector`, `LabelSelector`, `XxxFormatter`, `TooltipFormatter`) included.  
 An `ObservableCollection` animates its changes: `Add` and `RemoveAt(0)` in a row make the line flow, and an item that raises `PropertyChanged` moves its point.  
-`SelectedItem` and `SelectedIndex` are TwoWay, `TrackedItem` and `TrackedIndex` report the point under the trackball to the view model, and `ChartSeries.IsVisible` follows the legend.  
+`SelectedItem` and `SelectedItems` (with `MultiSelectEnabled`) are TwoWay, `TrackedItem` and `TrackedIndex` report the point under the trackball to the view model, and `ChartSeries.IsVisible` follows the legend.  
 Each event has a matching command: `ItemTappedCommand`, `ChartTappedCommand`, `SelectionChangedCommand`, `TrackingChangedCommand` and `LegendItemTappedCommand`.  
 `Example/Modules/Chart` has a screen per chart type, per feature, combined pages and a draw time check; the menu colors them by group.  
 

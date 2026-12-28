@@ -161,7 +161,7 @@ public partial class ClamChartView : ChartViewBase
         }
 
         ValidateXValues();
-        ResolveSelection(SelectedItem, SelectedIndex, false, false);
+        ResolveSelection(false);
     }
 
     internal override void UpdateLayout(float width, float height)

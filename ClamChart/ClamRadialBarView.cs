@@ -332,7 +332,7 @@ public partial class ClamRadialBarView : ChartViewBase
             entries.Add(new GaugeEntry(i, data.GetLabel(i), values[i], data.GetMaximum(i), Double.NaN, data.GetColor(i)));
         }
 
-        ResolveSelection(SelectedItem, SelectedIndex, false, false);
+        ResolveSelection(false);
     }
 
     internal override void UpdateLayout(float width, float height)

@@ -143,8 +143,8 @@ public partial class ClamPieChartView
 
     private void SyncCenterCount(bool entrance, bool animate)
     {
-        var key = ChartLayout.GetCenterKey(interaction.SelectedKey);
-        var center = ChartLayout.GetCenter(interaction.SelectedKey);
+        var key = ChartLayout.GetCenterKey(interaction.Selected, EffectiveStyle, EnsureRenderer().Measurer);
+        var center = ChartLayout.GetCenter(interaction.Selected, EffectiveStyle, EnsureRenderer().Measurer);
         var number = center.IsVisible ? center.Number : Double.NaN;
         var round = ChartLayout.CenterFormatting.IsDefault;
         var length = ResolveAnimationLength(AnimationDuration);
@@ -198,22 +198,6 @@ public partial class ClamPieChartView
         }
 
         return true;
-    }
-
-    private void SetSelectionState(int index, bool animate)
-    {
-        if (interaction.Select(index))
-        {
-            AnimateSelection(animate);
-        }
-    }
-
-    private void ClearSelectionState(bool animate)
-    {
-        if (interaction.ClearSelection())
-        {
-            AnimateSelection(animate);
-        }
     }
 
     private void AnimateSelection(bool animate)

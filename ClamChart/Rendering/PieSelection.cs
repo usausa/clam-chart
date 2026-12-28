@@ -1,6 +1,8 @@
 namespace ClamChart.Rendering;
 
-internal readonly record struct PieSelection(int Previous, int Current, double Progress, double Dimmed, double Explode)
+using ClamChart.Data;
+
+internal readonly record struct PieSelection(SelectionPoints? Previous, SelectionPoints? Current, double Progress, double Dimmed, double Explode)
 {
     public double Alpha(int key) => Blend(Dims(Previous, key) ? Dimmed : 1, Dims(Current, key) ? Dimmed : 1);
 
@@ -11,12 +13,12 @@ internal readonly record struct PieSelection(int Previous, int Current, double P
             return 0;
         }
 
-        var current = key == Current ? Progress : 0;
-        var previous = key == Previous ? 1 - Progress : 0;
+        var current = (Current is not null) && Current.Contains(key) ? Progress : 0;
+        var previous = (Previous is not null) && Previous.Contains(key) ? 1 - Progress : 0;
         return Explode * (current + previous);
     }
 
-    private static bool Dims(int selected, int key) => (selected >= 0) && (key != selected);
+    private static bool Dims(SelectionPoints? selected, int key) => (selected is not null) && !selected.Contains(key);
 
     private double Blend(double from, double to) => from + ((to - from) * Progress);
 }

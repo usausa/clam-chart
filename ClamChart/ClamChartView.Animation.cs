@@ -194,22 +194,6 @@ public partial class ClamChartView
         return changed;
     }
 
-    private void SetSelectionState(int seriesIndex, int index, bool category, bool animate)
-    {
-        if (interaction.Select(seriesIndex, index, category))
-        {
-            AnimateSelection(animate);
-        }
-    }
-
-    private void ClearSelectionState(bool animate)
-    {
-        if (interaction.ClearSelection())
-        {
-            AnimateSelection(animate);
-        }
-    }
-
     private void AnimateSelection(bool animate)
     {
         interaction.SelectionProgress = 0;

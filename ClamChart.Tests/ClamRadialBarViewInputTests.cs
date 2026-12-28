@@ -64,7 +64,7 @@ public sealed class ClamRadialBarViewInputTests
         Assert.Same(entries[1], tapped.Item);
         Assert.Equal("C1", tapped.X);
         Assert.Equal(30, tapped.Y);
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Equal(1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -77,12 +77,12 @@ public sealed class ClamRadialBarViewInputTests
 
         // Act
         Tap(view, RingPoint(view, 0));
-        var selected = view.SelectedIndex;
+        var selected = view.GetSelectedIndex();
         Tap(view, RingPoint(view, 0));
 
         // Assert
         Assert.Equal(0, selected);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class ClamRadialBarViewInputTests
         // Arrange
         using var view = Chart(10, 30);
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 0;
+        view.Select(0);
         ChartTappedEventArgs? tapped = null;
         view.ChartTapped += (_, e) => tapped = e;
         using var bitmap = view.Paint(300, 300);
@@ -101,7 +101,7 @@ public sealed class ClamRadialBarViewInputTests
 
         // Assert
         Assert.NotNull(tapped);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class ClamRadialBarViewInputTests
         // Assert
         Assert.NotNull(tapped);
         Assert.Equal(1, tapped.Index);
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Equal(1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -140,6 +140,30 @@ public sealed class ClamRadialBarViewInputTests
 
         // Assert
         Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void MultiSelectAddsAndRemovesTheRings()
+    {
+        // Arrange
+        var entries = Entries(10, 20, 30);
+        using var view = Chart(entries);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        using var bitmap = view.Paint(300, 300);
+
+        // Act
+        Tap(view, RingPoint(view, 2));
+        Tap(view, RingPoint(view, 0));
+
+        // Assert
+        Assert.Equal([entries[2], entries[0]], view.SelectedItems);
+
+        // Act
+        Tap(view, RingPoint(view, 0));
+
+        // Assert
+        Assert.Equal([entries[2]], view.SelectedItems);
     }
 
     private static TestClamRadialBarView Chart(params double[] values) => Chart(Entries(values));

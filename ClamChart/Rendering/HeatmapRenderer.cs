@@ -154,12 +154,33 @@ internal sealed class HeatmapRenderer : IDisposable
     {
         var color = style.PrimaryTextColor.ToSKColor();
         var progress = interaction.SelectionProgress < 1 ? display.Ease(interaction.SelectionProgress) : 1;
-        if (progress < 1)
+        var selected = interaction.Selected;
+        var previous = interaction.Previous;
+        if ((selected.Count > 1) || ((progress < 1) && (previous.Count > 1)))
         {
-            DrawOutline(canvas, layout, layout.FindCellOfIndex(interaction.PreviousIndex), ChartColor.Fade(color, 1 - progress), scale);
+            for (var i = 0; i < layout.CellCount; i++)
+            {
+                var index = layout.GetDataIndex(i);
+                var from = (progress < 1) && previous.Contains(index) ? 1 : 0;
+                var to = selected.Contains(index) ? 1 : 0;
+                if (from + to > 0)
+                {
+                    DrawOutline(canvas, layout, i, ChartColor.Fade(color, from + ((to - from) * progress)), scale);
+                }
+            }
         }
+        else
+        {
+            if ((progress < 1) && (previous.Count > 0))
+            {
+                DrawOutline(canvas, layout, layout.FindCellOfIndex(previous[0].Index), ChartColor.Fade(color, 1 - progress), scale);
+            }
 
-        DrawOutline(canvas, layout, layout.FindCellOfIndex(interaction.SelectedIndex), ChartColor.Fade(color, progress), scale);
+            if (selected.Count > 0)
+            {
+                DrawOutline(canvas, layout, layout.FindCellOfIndex(selected[0].Index), ChartColor.Fade(color, progress), scale);
+            }
+        }
         if (interaction.IsTracking)
         {
             DrawOutline(canvas, layout, interaction.TrackedCell, color, scale);

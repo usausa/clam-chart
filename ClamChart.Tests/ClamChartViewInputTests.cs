@@ -117,21 +117,19 @@ public sealed class ClamChartViewInputTests
         Assert.Equal(20, tapped.Y);
         Assert.Equal(point, tapped.Position);
         Assert.Same(entries[1], view.SelectedItem);
-        Assert.Equal(1, view.SelectedIndex);
-        Assert.Same(series, view.SelectedSeries);
+        Assert.Equal(1, view.GetSelectedIndex());
+        Assert.Same(series, Assert.Single(view.SelectedItems).Series);
         Assert.NotNull(changed);
-        Assert.Null(changed.OldItem);
-        Assert.Same(entries[1], changed.NewItem);
-        Assert.Equal(-1, changed.OldIndex);
-        Assert.Equal(1, changed.NewIndex);
+        Assert.Empty(changed.OldItems);
+        Assert.Same(entries[1], Assert.Single(changed.NewItems).Item);
 
         // Act
         Tap(view, point);
 
         // Assert
         Assert.Null(view.SelectedItem);
-        Assert.Equal(-1, view.SelectedIndex);
-        Assert.Null(view.SelectedSeries);
+        Assert.Equal(-1, view.GetSelectedIndex());
+        Assert.Empty(view.SelectedItems);
     }
 
     [Fact]
@@ -168,8 +166,8 @@ public sealed class ClamChartViewInputTests
 
         // Assert
         Assert.Same(first[2], view.SelectedItem);
-        Assert.Equal(2, view.SelectedIndex);
-        Assert.Null(view.SelectedSeries);
+        Assert.Equal(2, view.GetSelectedIndex());
+        Assert.Null(Assert.Single(view.SelectedItems).Series);
     }
 
     [Fact]
@@ -222,7 +220,7 @@ public sealed class ClamChartViewInputTests
         view.SelectedItem = entries[2];
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Same(entries[2], view.SelectedItem);
 
         // Act
@@ -230,8 +228,8 @@ public sealed class ClamChartViewInputTests
         TestDispatcher.Current.RunPending();
 
         // Assert
-        Assert.Equal(2, view.SelectedIndex);
-        Assert.Same(series, view.SelectedSeries);
+        Assert.Equal(2, view.GetSelectedIndex());
+        Assert.Same(series, Assert.Single(view.SelectedItems).Series);
     }
 
     [Fact]
@@ -253,7 +251,7 @@ public sealed class ClamChartViewInputTests
         TestDispatcher.Current.RunPending();
 
         // Assert
-        Assert.Equal(0, view.SelectedIndex);
+        Assert.Equal(0, view.GetSelectedIndex());
         Assert.Null(changed);
 
         // Act
@@ -262,13 +260,13 @@ public sealed class ClamChartViewInputTests
 
         // Assert
         Assert.Null(view.SelectedItem);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.NotNull(changed);
-        Assert.Same(selected, changed.OldItem);
+        Assert.Same(selected, Assert.Single(changed.OldItems).Item);
     }
 
     [Fact]
-    public void SelectedIndexPicksTheItemOfTheSeries()
+    public void SelectedItemsPickTheItemOfTheSeries()
     {
         // Arrange
         var first = Entries(10, 20, 30);
@@ -279,24 +277,24 @@ public sealed class ClamChartViewInputTests
         TestDispatcher.Current.RunPending();
 
         // Act
-        view.SelectedIndex = 2;
+        view.Select(2);
 
         // Assert
         Assert.Same(first[2], view.SelectedItem);
 
         // Act
-        view.SelectedSeries = other;
+        view.SelectedItems = [other.At(2)];
 
         // Assert
         Assert.Same(second[2], view.SelectedItem);
-        Assert.Equal(2, view.SelectedIndex);
+        Assert.Equal(2, view.GetSelectedIndex());
 
         // Act
         view.SelectionMode = ChartSelectionMode.None;
 
         // Assert
         Assert.Null(view.SelectedItem);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -657,7 +655,7 @@ public sealed class ClamChartViewInputTests
         using var surface = SKSurface.Create(new SKImageInfo(720, 480));
         var idle = MeasureFrame(view, surface.Canvas);
         view.HandleTouch(1, SKTouchAction.Pressed, new Point(view.ChartLayout.XAxis.ToPixel(1), 100), 0);
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         var tracking = MeasureFrame(view, surface.Canvas);

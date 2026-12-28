@@ -25,7 +25,7 @@ public sealed class ClamPieChartViewTests
         Assert.Equal(ChartLegendValueMode.None, view.LegendValueMode);
         Assert.Equal(ChartCenterValueMode.Auto, view.CenterValueMode);
         Assert.Equal(ChartSelectionMode.None, view.SelectionMode);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Equal(6, view.ExplodeOffset);
         Assert.True(view.TrackItemChanges);
     }
@@ -191,11 +191,11 @@ public sealed class ClamPieChartViewTests
         view.SelectedItem = entries[1];
 
         // Assert
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Equal(1, view.GetSelectedIndex());
         Assert.Equal(1, view.ChartLayout.FindSlice(1));
 
         // Act
-        view.SelectedIndex = 2;
+        view.Select(2);
 
         // Assert
         Assert.Same(entries[2], view.SelectedItem);
@@ -216,7 +216,7 @@ public sealed class ClamPieChartViewTests
         view.SelectedItem = pending;
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Same(pending, view.SelectedItem);
 
         // Act
@@ -224,7 +224,7 @@ public sealed class ClamPieChartViewTests
         using var second = view.Paint(300, 300);
 
         // Assert
-        Assert.Equal(2, view.SelectedIndex);
+        Assert.Equal(2, view.GetSelectedIndex());
 
         // Act
         entries.Remove(pending);
@@ -232,7 +232,7 @@ public sealed class ClamPieChartViewTests
 
         // Assert
         Assert.Null(view.SelectedItem);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -249,14 +249,12 @@ public sealed class ClamPieChartViewTests
         using var bitmap = view.Paint(300, 300);
 
         // Act
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Assert
         var args = Assert.Single(events);
-        Assert.Null(args.OldItem);
-        Assert.Same(entries[1], args.NewItem);
-        Assert.Equal(-1, args.OldIndex);
-        Assert.Equal(1, args.NewIndex);
+        Assert.Empty(args.OldItems);
+        Assert.Same(entries[1], Assert.Single(args.NewItems).Item);
         Assert.Same(args, Assert.Single(commands));
     }
 
@@ -268,14 +266,14 @@ public sealed class ClamPieChartViewTests
         using var view = Pie(entries);
         view.SelectionMode = ChartSelectionMode.Item;
         using var bitmap = view.Paint(300, 300);
-        view.SelectedIndex = 0;
+        view.Select(0);
 
         // Act
         view.SelectionMode = ChartSelectionMode.None;
 
         // Assert
         Assert.Null(view.SelectedItem);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]

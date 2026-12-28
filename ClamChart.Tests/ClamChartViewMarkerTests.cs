@@ -143,9 +143,9 @@ public sealed class ClamChartViewMarkerTests
     public void TheSelectedPointIsMarkedEvenWhenMarkersAreNever()
     {
         // Arrange
-        using var view = Chart(new LineSeries { ItemsSource = Flat(3), Color = Colors.Lime, ShowMarkers = ChartVisibilityMode.Never });
+        using var view = Chart(new LineSeries { ItemsSource = new List<ChartEntry> { new("A", 5), new("B", 5), new("C", 5) }, Color = Colors.Lime, ShowMarkers = ChartVisibilityMode.Never });
         view.SelectionMode = ChartSelectionMode.Item;
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         using var bitmap = view.Paint(360, 240);

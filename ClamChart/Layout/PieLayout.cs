@@ -32,6 +32,8 @@ internal sealed class PieLayout
 
     public const int TotalCenterKey = -1;
 
+    public const int SumCenterKey = -2;
+
     public const string HiddenPercentText = "-";
 
     private const double CenterFontRatio = 0.5;
@@ -51,9 +53,11 @@ internal sealed class PieLayout
     private readonly List<PieSlice> slices = [];
     private readonly List<PieSlice> hiddenSlices = [];
     private readonly List<PieCenterText> sliceCenters = [];
+    private readonly List<(int Stamp, PieCenterText Text)> sums = [];
     private readonly List<LegendEntry> legendEntries = [];
     private readonly List<PieOutsideLabel> outsideLabels = [];
     private readonly List<OutsideCandidate> outsideCandidates = [];
+    private CultureInfo centerCulture = CultureInfo.InvariantCulture;
 
     public ChartRect Bounds { get; private set; }
 
@@ -168,17 +172,14 @@ internal sealed class PieLayout
         PrepareCenters(options, style, culture, measurer);
     }
 
-    public PieCenterText GetCenter(int key)
+    public PieCenterText GetCenter(SelectionPoints? selected, ChartStyle style, IChartTextMeasurer measurer)
     {
-        var slice = FindSlice(key);
-        return (slice >= 0) && (slice < sliceCenters.Count) && sliceCenters[slice].IsVisible ? sliceCenters[slice] : Center;
+        var center = FindSelectedCenter(selected, style, measurer, out _);
+        return center.IsVisible ? center : Center;
     }
 
-    public int GetCenterKey(int key)
-    {
-        var slice = FindSlice(key);
-        return (slice >= 0) && (slice < sliceCenters.Count) && sliceCenters[slice].IsVisible ? key : TotalCenterKey;
-    }
+    public int GetCenterKey(SelectionPoints? selected, ChartStyle style, IChartTextMeasurer measurer) =>
+        FindSelectedCenter(selected, style, measurer, out var key).IsVisible ? key : TotalCenterKey;
 
     public int FindSlice(int dataIndex)
     {
@@ -237,7 +238,7 @@ internal sealed class PieLayout
         return -1;
     }
 
-    public ChartHit HitTest(double x, double y, int explodedSlice, double explodeOffset)
+    public ChartHit HitTest(double x, double y, SelectionPoints? exploded, double explodeOffset)
     {
         var items = Legend.Items;
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -249,18 +250,27 @@ internal sealed class PieLayout
             }
         }
 
-        var exploded = (explodedSlice >= 0) && (explodedSlice < slices.Count) && (explodeOffset > 0);
-        if (exploded)
+        if (explodeOffset > 0)
         {
-            var (dx, dy) = GetExplodeOffset(explodedSlice, explodeOffset);
-            if (FindSliceAt(x - dx, y - dy) == explodedSlice)
+            for (var i = 0; i < (exploded?.Count ?? 0); i++)
             {
-                return new ChartHit(ChartHitKind.Item, -1, explodedSlice);
+                var slice = FindSlice(exploded![i].Index);
+                if (slice < 0)
+                {
+                    continue;
+                }
+
+                var (dx, dy) = GetExplodeOffset(slice, explodeOffset);
+                if (FindSliceAt(x - dx, y - dy) == slice)
+                {
+                    return new ChartHit(ChartHitKind.Item, -1, slice);
+                }
             }
         }
 
         var index = FindSliceAt(x, y);
-        return (index >= 0) && (!exploded || (index != explodedSlice)) ? new ChartHit(ChartHitKind.Item, -1, index) : ChartHit.None;
+        var isMoved = (index >= 0) && (explodeOffset > 0) && (exploded is not null) && exploded.Contains(slices[index].DataIndex);
+        return (index >= 0) && !isMoved ? new ChartHit(ChartHitKind.Item, -1, index) : ChartHit.None;
     }
 
     private static void Include(ref double left, ref double top, ref double right, ref double bottom, double x, double y)
@@ -721,6 +731,8 @@ internal sealed class PieLayout
     private void PrepareCenters(PieLayoutOptions options, ChartStyle style, CultureInfo culture, IChartTextMeasurer measurer)
     {
         sliceCenters.Clear();
+        sums.Clear();
+        centerCulture = culture;
         Center = default;
         CenterFormatting = new ChartValueFormatting(options.CenterFormatter, options.CenterConverter, options.CenterFormat, culture);
         var mode = options.CenterValueMode;
@@ -744,6 +756,53 @@ internal sealed class PieLayout
             var caption = String.IsNullOrEmpty(slice.Label) ? slice.PercentText : slice.Label + " " + slice.PercentText;
             sliceCenters.Add(slice.IsOthers ? default : FitCenter(slice.Value, caption, style, measurer));
         }
+    }
+
+    private PieCenterText FindSelectedCenter(SelectionPoints? selected, ChartStyle style, IChartTextMeasurer measurer, out int key)
+    {
+        key = TotalCenterKey;
+        if ((selected is null) || (sliceCenters.Count == 0))
+        {
+            return default;
+        }
+
+        var count = 0;
+        var first = -1;
+        var sum = 0d;
+        for (var i = 0; i < selected.Count; i++)
+        {
+            var slice = FindSlice(selected[i].Index);
+            if (slice >= 0)
+            {
+                first = count == 0 ? slice : first;
+                sum += slices[slice].Value;
+                count++;
+            }
+        }
+
+        if (count < 2)
+        {
+            key = first >= 0 ? slices[first].DataIndex : TotalCenterKey;
+            return first >= 0 ? sliceCenters[first] : default;
+        }
+
+        key = SumCenterKey - selected.Stamp;
+        foreach (var (stamp, text) in sums)
+        {
+            if (stamp == selected.Stamp)
+            {
+                return text;
+            }
+        }
+
+        if (sums.Count > 1)
+        {
+            sums.RemoveAt(0);
+        }
+
+        var center = FitCenter(sum, (sum / Total).ToString("P0", centerCulture), style, measurer);
+        sums.Add((selected.Stamp, center));
+        return center;
     }
 
     private PieCenterText FitCenter(double number, string? caption, ChartStyle style, IChartTextMeasurer measurer)

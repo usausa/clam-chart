@@ -102,7 +102,7 @@ public sealed class ClamPieChartViewInputTests
 
         // Assert
         Assert.Null(view.SelectedItem);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class ClamPieChartViewInputTests
         Tap(view, SlicePoint(view, 1));
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class ClamPieChartViewInputTests
         Assert.Equal(-1, tapped.Index);
         Assert.Equal("Other", tapped.X);
         Assert.Equal(3, tapped.Y);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -154,14 +154,14 @@ public sealed class ClamPieChartViewInputTests
         var tapped = 0;
         view.ChartTapped += (_, _) => tapped++;
         using var bitmap = view.Paint(340, 340);
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         Tap(view, new Point(view.ChartLayout.CenterX, view.ChartLayout.CenterY));
 
         // Assert
         Assert.Equal(1, tapped);
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -172,13 +172,13 @@ public sealed class ClamPieChartViewInputTests
         view.SelectionMode = ChartSelectionMode.Item;
         view.ChartTapped += static (_, e) => e.Handled = true;
         using var bitmap = view.Paint(340, 340);
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Act
         Tap(view, new Point(view.ChartLayout.CenterX, view.ChartLayout.CenterY));
 
         // Assert
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Equal(1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed class ClamPieChartViewInputTests
         Assert.Same(entries[1], tapped.Item);
         Assert.Equal(1, tapped.Index);
         Assert.Equal(1, commands);
-        Assert.Equal(1, view.SelectedIndex);
+        Assert.Equal(1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class ClamPieChartViewInputTests
         Tap(view, LegendItem(view, 0));
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public sealed class ClamPieChartViewInputTests
         Assert.Equal(1, slice.DataIndex);
         Assert.Equal(PieLayout.HiddenPercentText, slice.PercentText);
         Assert.Equal([0, 2, 1], layout.Legend.Items.Select(static x => x.SeriesIndex));
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
 
         // Act
         Tap(view, LegendItem(view, 1));
@@ -299,7 +299,7 @@ public sealed class ClamPieChartViewInputTests
         using var view = Chart(entries);
         view.SelectionMode = ChartSelectionMode.Item;
         view.LegendToggleEnabled = true;
-        view.SelectedIndex = 1;
+        view.Select(1);
         ChartSelectionChangedEventArgs? changed = null;
         view.SelectionChanged += (_, e) => changed = e;
         using var first = view.Paint(340, 340);
@@ -308,11 +308,11 @@ public sealed class ClamPieChartViewInputTests
         Tap(view, LegendItem(view, 1));
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
         Assert.Null(view.SelectedItem);
         Assert.NotNull(changed);
-        Assert.Same(entries[1], changed.OldItem);
-        Assert.Equal(-1, changed.NewIndex);
+        Assert.Same(entries[1], Assert.Single(changed.OldItems).Item);
+        Assert.Empty(changed.NewItems);
     }
 
     [Fact]
@@ -454,7 +454,121 @@ public sealed class ClamPieChartViewInputTests
         view.HandleTouch(1, SKTouchAction.Released, Polar(layout, boundary + delta, radius), 10);
 
         // Assert
-        Assert.Equal(-1, view.SelectedIndex);
+        Assert.Equal(-1, view.GetSelectedIndex());
+    }
+
+    [Fact]
+    public void MultiSelectAddsAndRemovesTheSlices()
+    {
+        // Arrange
+        var entries = Entries(10, 20, 30);
+        using var view = Chart(entries);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        var events = new List<ChartSelectionChangedEventArgs>();
+        view.SelectionChanged += (_, e) => events.Add(e);
+        using var bitmap = view.Paint(340, 340);
+
+        // Act
+        Tap(view, SlicePoint(view, 2));
+        Tap(view, LegendItem(view, 0));
+
+        // Assert
+        Assert.Equal([entries[2], entries[0]], view.SelectedItems);
+        Assert.Same(entries[2], view.SelectedItem);
+        Assert.Equal([new ChartSelection(null, entries[2])], events[1].OldItems);
+        Assert.Equal([new ChartSelection(null, entries[2]), new ChartSelection(null, entries[0])], events[1].NewItems);
+
+        // Act
+        Tap(view, SlicePoint(view, 2, view.ExplodeOffset));
+
+        // Assert
+        Assert.Equal([entries[0]], view.SelectedItems);
+    }
+
+    [Fact]
+    public void EqualValueKeepsItsPositionWhenTheDataChanges()
+    {
+        // Arrange
+        var values = new ObservableCollection<double> { 10, 20, 10, 30 };
+        using var view = new TestClamPieChartView();
+        view.ItemsSource = values;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.OnAttached();
+        using var first = view.Paint(340, 340);
+        Tap(view, SlicePoint(view, 2));
+        Tap(view, SlicePoint(view, 0));
+
+        // Act
+        values.Add(5);
+        using var second = view.Paint(340, 340);
+
+        // Assert
+        Assert.Equal([2, 0], view.SelectedPoints.GetIndexes());
+
+        // Act
+        values.RemoveAt(0);
+        using var third = view.Paint(340, 340);
+
+        // Assert
+        Assert.Equal([1], view.SelectedPoints.GetIndexes());
+        Assert.Equal([10d], view.SelectedItems);
+    }
+
+    [Fact]
+    public void HidingASliceRemovesOnlyTheSlicesOfItsName()
+    {
+        // Arrange
+        var entries = new List<ChartEntry> { new("A", 10), new("B", 20), new("A", 30), new("C", 40) };
+        using var view = Chart(entries);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.LegendToggleEnabled = true;
+        view.Select(2, 1, 0);
+        using var bitmap = view.Paint(340, 340);
+
+        // Act
+        Tap(view, LegendItem(view, 0));
+
+        // Assert
+        Assert.Equal([entries[1]], view.SelectedItems);
+    }
+
+    [Fact]
+    public void SelectedItemWithoutASliceDoesNotStopTheTaps()
+    {
+        // Arrange
+        using var view = Chart(10, 0, 30);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.Select(1);
+        using var bitmap = view.Paint(360, 360);
+
+        // Act
+        Tap(view, SlicePoint(view, 0));
+
+        // Assert
+        Assert.Equal([1, 0], view.SelectedPoints.GetIndexes());
+    }
+
+    [Fact]
+    public void HidingASliceKeepsAnItemThatHasNotArrived()
+    {
+        // Arrange
+        using var view = Chart(10, 20, 30);
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        view.LegendToggleEnabled = true;
+        var late = new ChartEntry("Late", 40);
+        view.SelectedItems = [late, view.ItemsSource!.Cast<object>().First()];
+        using var bitmap = view.Paint(360, 360);
+
+        // Act
+        Tap(view, LegendItem(view, 0));
+
+        // Assert
+        Assert.Equal([late], view.SelectedItems);
     }
 
     private static TestClamPieChartView Chart(params double[] values) => Chart(Entries(values));

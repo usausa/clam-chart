@@ -143,7 +143,7 @@ public sealed class ClamHeatmapViewAnimationTests
         using var first = view.Paint(300, 100);
 
         // Act
-        view.SelectedIndex = 1;
+        view.Select(1);
 
         // Assert
         Assert.Equal([(Selection, 150u)], driver.Starts);
@@ -154,6 +154,65 @@ public sealed class ClamHeatmapViewAnimationTests
 
         // Assert
         Assert.False(view.IsAnimating);
+    }
+
+    [Fact]
+    public void OnlyTheAddedOutlineFadesIn()
+    {
+        // Arrange
+        using var view = Quiet(Entries(0, 50, 100));
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        var driver = Driver(view);
+        using var idle = view.Paint(300, 120);
+        view.Select(0, 1);
+        driver.Finish(Selection);
+        using var both = view.Paint(300, 120);
+
+        // Act
+        view.Select(0, 2);
+        driver.Frame(Selection, 0.01);
+        using var middle = view.Paint(300, 120);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.Equal(GetTop(both, layout, 0), GetTop(middle, layout, 0));
+        Assert.NotEqual(GetTop(idle, layout, 0), GetTop(middle, layout, 0));
+        Assert.NotEqual(GetTop(both, layout, 2), GetTop(both, layout, 0));
+
+        static SKColor GetTop(SKBitmap bitmap, HeatmapLayout layout, int cell)
+        {
+            var bounds = layout.GetCellBounds(cell);
+            return bitmap.GetPixel((int)(bounds.CenterX * 2), (int)((bounds.Y - 0.5) * 2));
+        }
+    }
+
+    [Fact]
+    public void EveryRemovedOutlineFadesOut()
+    {
+        // Arrange
+        using var view = Quiet(Entries(0, 50, 100));
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.MultiSelectEnabled = true;
+        var driver = Driver(view);
+        using var idle = view.Paint(300, 120);
+        view.Select(0, 2);
+        driver.Finish(Selection);
+
+        // Act
+        view.Select();
+        driver.Frame(Selection, 0.1);
+        using var middle = view.Paint(300, 120);
+
+        // Assert
+        var layout = view.ChartLayout;
+        Assert.All([0, 2], x => Assert.NotEqual(GetTop(idle, x), GetTop(middle, x)));
+
+        SKColor GetTop(SKBitmap bitmap, int cell)
+        {
+            var bounds = layout.GetCellBounds(cell);
+            return GetPixel(bitmap, bounds.CenterX, bounds.Y - 0.5);
+        }
     }
 
     private static TestClamHeatmapView Chart(IEnumerable items)

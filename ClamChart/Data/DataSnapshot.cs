@@ -91,11 +91,21 @@ internal sealed class DataSnapshot : IDisposable
         _ => X[index]
     };
 
-    public int IndexOf(object? item)
+    public bool HasItem(int index, object? item)
+    {
+        if (index >= Count)
+        {
+            return false;
+        }
+
+        return items is not null ? Equals(items[index], item) : (item is double value) && Y[index].Equals(value);
+    }
+
+    public int IndexOf(object? item, int start)
     {
         if (items is not null)
         {
-            for (var i = 0; i < Count; i++)
+            for (var i = start; i < Count; i++)
             {
                 if (Equals(items[i], item))
                 {
@@ -106,7 +116,7 @@ internal sealed class DataSnapshot : IDisposable
         else if (item is double value)
         {
             var values = Y;
-            for (var i = 0; i < values.Length; i++)
+            for (var i = start; i < values.Length; i++)
             {
                 if (values[i].Equals(value))
                 {

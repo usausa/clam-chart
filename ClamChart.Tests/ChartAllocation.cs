@@ -6,13 +6,13 @@ internal static class ChartAllocation
 
     public static long Measure(Action action)
     {
-        var allocated = 0L;
+        var allocated = Int64.MaxValue;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             action();
             var before = GC.GetAllocatedBytesForCurrentThread();
             action();
-            allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
             if (allocated == 0)
             {
                 break;

@@ -48,7 +48,7 @@ Looping effects (the loading shimmer, the rings of `LiveIndicatorVisible` and th
 | `CompleteAnimations()` | `void` | Moves the running animations to their final state |
 | `CancelInteraction()` | `void` | Cancels a press, a long press or the trackball in progress |
 | `RenderToImage(Size size, float scale)` | `SKImage` | Draws the chart at `size` (DIP) on a new image of `size` × `scale` pixels, without a handler too (see [Images](#-images)) |
-| `SaveAsPngAsync(Stream stream, Size size, float scale)` | `Task` | Writes `RenderToImage` to a stream as PNG |
+| `SaveAsPngAsync(Stream stream, Size size, float scale, CancellationToken cancellationToken = default)` | `Task` | Writes `RenderToImage` to a stream as PNG |
 | `Dispose()` | `void` | Stops the animations and the input and releases the subscriptions, the series, the annotations and native resources |
 
 ### 📣 Events
@@ -191,15 +191,24 @@ Labels inside bars use white or `#0B0B0B`, whichever has the higher WCAG contras
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `SelectionMode` | `ChartSelectionMode` | `None` | ✓ | `Item` selects one point or bar, `Category` the column of one X; `None` clears the selection |
-| `SelectedItem` | `object?` | `null` | ✓ | Item of the selected point, TwoWay |
-| `SelectedIndex` | `int` | `-1` | ✓ | Position of the selected point in the data of its series, TwoWay |
-| `SelectedSeries` | `ChartSeries?` | `null` | ✓ | Series of an `Item` selection (`null` for `Category`), TwoWay |
+| `MultiSelectEnabled` | `bool` | `false` | ✓ | Each tap adds or removes an element; otherwise it replaces the selection |
+| `SelectedItem` | `object?` | `null` | ✓ | Item of the first selected point, TwoWay |
+| `SelectedItems` | `IReadOnlyList<ChartSelection>` | empty | ✓ | [Selected points](#chartselection) in the order of the taps, TwoWay |
 | `SelectionChangedCommand` | `ICommand?` | `null` | ✓ | Executed after `SelectionChanged` |
 
-Tapping the selected element again (the same column for `Category`) clears the selection, and so does a tap outside the elements in `Interactive` mode unless `ChartTapped` is handled.  
-An item set from the view model selects its first point, visible series first; an item not in the data yet is selected when it arrives, and the selection is cleared when the item leaves the data.  
-Setting only `SelectedIndex` selects that position in `SelectedSeries`, or in the first visible series when it is `null`.  
-In `Category` selection, `SelectedItem` and `SelectedIndex` are the point of the first visible series at that X.  
+Bind `SelectedItem` for one element, or `SelectedItems` for several or for the series; setting `SelectedItem` selects only that item.  
+
+```xml
+<clam:ClamChartView SelectionMode="Item" SelectedItem="{Binding SelectedSales}" />
+<clam:ClamChartView SelectionMode="Item" MultiSelectEnabled="True" SelectedItems="{Binding SelectedPoints}" />
+```
+
+Tapping a selected element again (the same column for `Category`) removes it, and a tap outside the elements in `Interactive` mode removes all unless `ChartTapped` is handled.  
+A `ChartSelection` without a series selects the first point of its item, visible series first; with a series, only a point of that series.  
+An item not in the data yet is selected when it arrives, and an item that leaves the data is removed from the selection.  
+A selected point keeps its position on an update while an equal item is there.  
+Only the first of `SelectedItems` is used while `MultiSelectEnabled` is `false`.  
+In `Category` selection, the item is the point of the first visible series at that X and the series is `null`.  
 The other elements are dimmed to `DimmedOpacity`: the other bars and the other line and area series for `Item`, and the other columns of bars for `Category`, which marks the points of lines and areas at that X instead.  
 Labels inside a dimmed bar are dimmed with it.  
 
@@ -267,7 +276,7 @@ Changes of a notifying list of thresholds are followed while the chart is attach
 | Name | EventArgs | Description |
 |---|---|---|
 | `LegendItemTapped` | `ChartLegendEventArgs` | A legend item was tapped; `Handled = true` skips the toggle |
-| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap or a property; not raised when only the position moved with the data |
+| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap, a property or the data; not raised when only the position moved with the data |
 | `TrackingStarted` | `ChartTrackingEventArgs` | The trackball started |
 | `TrackingChanged` | `ChartTrackingEventArgs` | The trackball moved to another point |
 | `TrackingEnded` | `ChartTrackingEventArgs` | The trackball ended; `Index` is `-1` and `Points` is empty |
@@ -589,8 +598,9 @@ The default is a donut with the total in the center; `InnerRadius = 0` draws a p
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `SelectionMode` | `ChartSelectionMode` | `None` | ✓ | `Item` selects one slice; `Category` is the same as `Item` |
-| `SelectedItem` | `object?` | `null` | ✓ | Item of the selected slice, TwoWay |
-| `SelectedIndex` | `int` | `-1` | ✓ | Position of the selected slice in the data, TwoWay |
+| `MultiSelectEnabled` | `bool` | `false` | ✓ | Each tap adds or removes a slice; otherwise it replaces the selection |
+| `SelectedItem` | `object?` | `null` | ✓ | Item of the first selected slice, TwoWay |
+| `SelectedItems` | `IReadOnlyList<object>` | empty | ✓ | Items of the selected slices in the order of the taps, TwoWay |
 | `SelectionChangedCommand` | `ICommand?` | `null` | ✓ | Executed after `SelectionChanged` |
 | `ExplodeOffset` | `double` | `6` | ✓ | Distance the selected slice moves out; the pie leaves this space when selection is on |
 
@@ -599,7 +609,7 @@ The default is a donut with the total in the center; `InnerRadius = 0` draws a p
 | Name | EventArgs | Description |
 |---|---|---|
 | `LegendItemTapped` | `ChartLegendEventArgs` | A legend item was tapped; then, unless handled, the slice is hidden or shown when `LegendToggleEnabled` is `true`, or else selected when `SelectionMode` is set, or cleared when it is already selected |
-| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap or a property |
+| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap, a property or the data; not raised when only the position moved with the data |
 
 ### 📏 Rules
 
@@ -613,7 +623,7 @@ The default is a donut with the total in the center; `InnerRadius = 0` draws a p
 | Gaps | Parallel gaps of `SegmentGap` between neighboring slices, none at the ends of a partial sweep or around a single full slice |
 | Labels | At the middle angle of the slice, centered in the ring of a donut or at 0.62 of the radius of a pie, drawn only when they fit with 2 DIP of margin, in white or `#0B0B0B` by WCAG contrast; percentages use `P0` |
 | Outside labels | Slices whose middle is on the right get a label in a column on the right, the others on the left. A line in the slice color leaves the edge, bends 8 DIP out and runs to the column 16 DIP out, and the text follows 4 DIP later in `SecondaryTextColor`. The labels of each side are stacked 2 DIP apart near their slices, and those of the smallest slices are left out when they do not fit. The pie shrinks to make room but not below half its size, leaving out the widest labels instead. The line follows a selected slice that moves out |
-| Center value | Drawn when `InnerRadius` is greater than 0, shrunk to fit the hole (not drawn under 6 DIP); a half donut puts it on the flat side; switching the selection crossfades it over 150 ms; the number counts up from 0 during the entrance and from the shown number on updates |
+| Center value | Drawn when `InnerRadius` is greater than 0, shrunk to fit the hole (not drawn under 6 DIP); a half donut puts it on the flat side; two or more selected slices show their sum and its percentage without a name; switching the selection crossfades it over 150 ms; the number counts up from 0 during the entrance and from the shown number on updates |
 | Taps | The sector of each slice, gaps included, from the hole to the edge, at its moved position when selected; a tap on the merged slice raises only `ItemTapped` with `Item = null`, `Index = -1` and the merged total; in `Interactive` mode a tap in the center or outside the slices clears the selection |
 | Hidden slices | Hidden by name, so they stay hidden through data changes; they keep their place in the legend with a faded marker, a muted name and `-` as the percentage; the percentages, the center total and the merged slice count only the shown slices; the merged slice cannot be hidden; hiding the selected slice clears the selection; turning `LegendToggleEnabled` off or hiding the legend shows every slice; when no shown value is left, the hidden slices are shown |
 | Density | `Full` shows the legend, `Compact` hides it unless `LegendVisible` is `true`, `Minimal` keeps the donut and the center value |
@@ -835,8 +845,9 @@ The first item is the outermost ring.
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `SelectionMode` | `ChartSelectionMode` | `None` | ✓ | `Item` selects one ring; `Category` is the same as `Item` |
-| `SelectedItem` | `object?` | `null` | ✓ | Item of the selected ring, TwoWay |
-| `SelectedIndex` | `int` | `-1` | ✓ | Position of the selected ring in the data, TwoWay |
+| `MultiSelectEnabled` | `bool` | `false` | ✓ | Each tap adds or removes a ring; otherwise it replaces the selection |
+| `SelectedItem` | `object?` | `null` | ✓ | Item of the first selected ring, TwoWay |
+| `SelectedItems` | `IReadOnlyList<object>` | empty | ✓ | Items of the selected rings in the order of the taps, TwoWay |
 | `SelectionChangedCommand` | `ICommand?` | `null` | ✓ | Executed after `SelectionChanged` |
 
 ### 📣 Events
@@ -844,7 +855,7 @@ The first item is the outermost ring.
 | Name | EventArgs | Description |
 |---|---|---|
 | `LegendItemTapped` | `ChartLegendEventArgs` | A legend item was tapped; then, unless handled, the ring is selected when `SelectionMode` is set, or cleared when it is already selected |
-| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap or a property |
+| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap, a property or the data; not raised when only the position moved with the data |
 
 ### 📏 Rules
 
@@ -858,8 +869,8 @@ The first item is the outermost ring.
 | `Segmented` | Each cell takes the threshold color at its start and is lit when its start is before the value. Unlit cells use `UnlitColor`. Cells are separated by `SegmentGap`, at least 3 DIP long, with flat ends; `Wrap` is not used |
 | Glow | As the bar glow of Grafana: a copy of the value arc with the same width and colors, blurred with a standard deviation of 0.75 + 0.08 × the thickness, drawn under all the rings. `Basic` follows `CapStyle`, the gradient keeps its colors and blurs round ends too, and `Segmented` glows every cell, unlit ones included unless `TrackVisible` is `false`. The track of `Basic` and the wrapped lap do not glow. `Minimal` density draws no glow |
 | Threshold markers | As in Grafana, one thin ring outside the outermost ring: 0.2 × thickness^0.92 wide, from 4 to 12 DIP, with half of that (from 2 to 12 DIP) of space, and the rings shrink to make room. Each threshold range takes its color, the range below the first threshold the color of the outermost ring; The gradient of `FillMode` uses the gradient of the outermost ring and `Segmented` does not split it. The ends are flat and `BarGlow` makes it glow too. Nothing is drawn or reserved without thresholds or in `Minimal` density |
-| Center | Fitted inside the innermost ring, up to 32 DIP. `Auto` shows the selected ring, otherwise the outermost one, as a percentage with its name; `Total` shows the sum of the values with `CenterLabel`. The number counts up from 0 during the entrance and from the shown number on updates |
-| Selection | The other rings fade to `DimmedOpacity` over 150 ms; a second tap on the selected ring clears it |
+| Center | Fitted inside the innermost ring, up to 32 DIP. `Auto` shows the last selected ring, otherwise the outermost one, as a percentage with its name; `Total` shows the sum of the values with `CenterLabel`. The number counts up from 0 during the entrance and from the shown number on updates |
+| Selection | The other rings fade to `DimmedOpacity` over 150 ms; a second tap on a selected ring removes it |
 | Taps | The band of each ring, up to half the spacing, raises `ItemTapped` with the data position in `Index`, the name in `X` and the value in `Y`; elsewhere `ChartTapped` is raised and the selection is cleared |
 | Animation | The entrance grows the rings from 0 with 40 ms between them (at most 30% of the duration in total). Updates move the lengths, and the radii when rings come and go, from the shown state. Frames allocate nothing |
 | Density | `Full` shows the legend, `Compact` hides it unless `LegendVisible` is `true`, and `Minimal` keeps the rings and the center value with whole-chart taps |
@@ -904,9 +915,9 @@ Grafana has no radar, so the look follows its line and area tone: a hairline gri
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `SelectionMode` | `ChartSelectionMode` | `None` | ✓ | `Item` selects one vertex of a series, `Category` one item on every series; `None` clears the selection |
-| `SelectedItem` | `object?` | `null` | ✓ | Item of the selected vertex, TwoWay; for `Category`, the item of the first visible series with a value |
-| `SelectedIndex` | `int` | `-1` | ✓ | Position of that item in the data of its series, TwoWay |
-| `SelectedSeries` | `RadarSeries?` | `null` | ✓ | Series of an `Item` selection (`null` for `Category`), TwoWay |
+| `MultiSelectEnabled` | `bool` | `false` | ✓ | Each tap adds or removes a vertex or an item; otherwise it replaces the selection |
+| `SelectedItem` | `object?` | `null` | ✓ | Item of the first selected vertex, TwoWay; for `Category`, the item of the first visible series with a value |
+| `SelectedItems` | `IReadOnlyList<ChartSelection>` | empty | ✓ | [Selected vertices](#chartselection) in the order of the taps, TwoWay; the series is `null` for `Category` |
 | `SelectionChangedCommand` | `ICommand?` | `null` | ✓ | Executed after `SelectionChanged` |
 | `TrackballMode` | `ChartTrackballMode` | `None` | ✓ | How the trackball starts, as in `ClamChartView` |
 | `TooltipVisible` | `bool` | `true` | ✓ | Draws the tooltip |
@@ -930,7 +941,7 @@ Derives from `ChartSeries`, so `Title`, `ItemsSource`, `ValueAccessors`, `Color`
 | Name | EventArgs | Description |
 |---|---|---|
 | `LegendItemTapped` | `ChartLegendEventArgs` | A legend item was tapped; `Handled = true` skips the toggle |
-| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap or a property |
+| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap, a property or the data; not raised when only the position moved with the data |
 | `TrackingStarted` | `ChartTrackingEventArgs` | The trackball started |
 | `TrackingChanged` | `ChartTrackingEventArgs` | The trackball moved to another axis |
 | `TrackingEnded` | `ChartTrackingEventArgs` | The trackball ended; `Index` is `-1` and `Points` is empty |
@@ -948,7 +959,7 @@ Derives from `ChartSeries`, so `Title`, `ItemsSource`, `ValueAccessors`, `Color`
 | Level values | Small text in `MutedTextColor` centered on the 12 o'clock axis at each level, except the center; crowded values are thinned. The grid behind them is cut out, and they are drawn over the series |
 | Series | Fills at `FillOpacity` first, then 2 DIP lines with round joins |
 | Markers | Only at the selected vertex (`Item`), at the selected item of every series (`Category`) and at the tracked axis of every series, with the same size and knockout as in `ClamChartView`; a selected marker grows from 60% over 150 ms |
-| Selection | For `Item`, the other series fade to `DimmedOpacity` over 150 ms. Tapping the selected vertex (the same item for `Category`) again clears it, and so does a tap outside the vertices in `Interactive` mode unless `ChartTapped` is handled |
+| Selection | For `Item`, the other series fade to `DimmedOpacity` over 150 ms. Tapping a selected vertex (the same item for `Category`) again removes it, and a tap outside the vertices in `Interactive` mode removes all unless `ChartTapped` is handled |
 | Trackball | Snaps to the axis nearest to the direction of the finger from the center, draws that axis in `TrackballLineColor` with the markers of every series, and shows a tooltip with the item name and a row for each series, placed as in `ClamChartView` |
 | Taps | The nearest vertex within 22 DIP, the upper series first when they overlap, raises `ItemTapped` with the item name in `X` and the value in `Y`. In `Category` selection, a tap inside the radar selects the item in the nearest direction |
 | Animation | The entrance grows the series from the center (`Grow`, also for `Auto`); `Fade` raises the opacity and `Reveal` sweeps clockwise from 12 o'clock. Updates move the values and the levels when the axes and the number of series stay the same, and showing or hiding a series fades it while the levels move. The paths are built again only when the layout or an animation changes them, so still, selected and tracked frames allocate nothing |
@@ -991,8 +1002,9 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `SelectionMode` | `ChartSelectionMode` | `None` | ✓ | `Item` selects one cell; `Category` is the same as `Item` |
-| `SelectedItem` | `object?` | `null` | ✓ | Item of the selected cell, TwoWay |
-| `SelectedIndex` | `int` | `-1` | ✓ | Position of the selected item in the data, TwoWay |
+| `MultiSelectEnabled` | `bool` | `false` | ✓ | Each tap adds or removes a cell; otherwise it replaces the selection |
+| `SelectedItem` | `object?` | `null` | ✓ | Item of the first selected cell, TwoWay |
+| `SelectedItems` | `IReadOnlyList<object>` | empty | ✓ | Items of the selected cells in the order of the taps, TwoWay |
 | `SelectionChangedCommand` | `ICommand?` | `null` | ✓ | Executed after `SelectionChanged` |
 | `TrackballMode` | `ChartTrackballMode` | `None` | ✓ | How the trackball starts, as in `ClamChartView` |
 | `TooltipVisible` | `bool` | `true` | ✓ | Draws the tooltip |
@@ -1004,7 +1016,7 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 
 | Name | EventArgs | Description |
 |---|---|---|
-| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap or a property |
+| `SelectionChanged` | `ChartSelectionChangedEventArgs` | The selection changed by a tap, a property or the data; not raised when only the position moved with the data |
 | `TrackingStarted`, `TrackingChanged`, `TrackingEnded` | `ChartTrackingEventArgs` | The trackball started, moved to another cell or ended; `X` is the column or the date, `Index` is `-1` for an empty cell, and `Points` is empty |
 
 ### 📏 Rules
@@ -1017,7 +1029,7 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 | Gaps | Each cell leaves `CellGap` on its right and bottom, and the edges are rounded to whole pixels |
 | Names | A matrix writes the row names on the left (up to a third of the width) and the column names under the cells, centered and thinned when they collide. A calendar writes the month above the week where it starts, when it fits before the next month, and Mon, Wed and Fri on the left. All use `AxisLabelFontSize` and `MutedTextColor` |
 | Legend | A 9 DIP bar of the colors, as long as the cells, with values under it (or beside it on the left or the right): the minimum and the maximum at the ends and evenly spaced values between them as far as they fit, rounded to integers when both ends are integers. The steps are drawn side by side without overlapping, so translucent colors keep their opacity |
-| Selection and trackball | The cell gets a 2 DIP frame in `PrimaryTextColor` and the other cells keep their colors; the selection moves over 150 ms. The tooltip shows the row and the column (or the date and its day of the week) and then the value with a dot in the cell color; an empty cell shows only the first line |
+| Selection and trackball | The cell gets a 2 DIP frame in `PrimaryTextColor` and the other cells keep their colors; the frames fade in and out over 150 ms. The tooltip shows the row and the column (or the date and its day of the week) and then the value with a dot in the cell color; an empty cell shows only the first line |
 | Taps | A cell, gap included, raises `ItemTapped` when it has a value, with `null` in `Series`, `-1` in `SeriesIndex`, the column or the date in `X` and the value in `Y`; empty cells and the rest raise `ChartTapped` and clear the selection |
 | Animation | The entrance fades the columns in from the left (`Auto`); `Fade` fades all cells together, `Grow` grows the cells from their centers column by column and `Reveal` uncovers them from the left. Updates move the values and the color range when the rows and columns stay the same |
 | Allocation | Cells are plain rectangles, so still, selected, tracked and animated frames allocate nothing |
@@ -1401,6 +1413,15 @@ The type of X chooses the automatic axis: text a `CategoryAxis`, dates a `DateTi
 
 They are sealed records, so `TrackedItem` and `SelectedItem` can be bound to typed view model properties.  
 
+### ChartSelection
+
+One entry of `SelectedItems` of `ClamChartView` and `ClamRadarChartView`, a `readonly record struct`.  
+
+| Name | Type | Description |
+|---|---|---|
+| `Series` | `ChartSeries?` | Series of the point; `null` for `Category` |
+| `Item` | `object?` | Item of the point |
+
 ### Change tracking
 
 | Change | Behavior |
@@ -1463,8 +1484,7 @@ The labels of a numeric axis, the levels of a radar chart and the labels of the 
 
 | Name | Type | Description |
 |---|---|---|
-| `OldItem`, `NewItem` | `object?` | Items before and after the change |
-| `OldIndex`, `NewIndex` | `int` | Positions before and after the change; `-1` when nothing is selected |
+| `OldItems`, `NewItems` | `IReadOnlyList<ChartSelection>` | Selections before and after the change; `Series` is `null` in the pie, the radial bar and the heatmap |
 
 ### ChartTrackingEventArgs
 

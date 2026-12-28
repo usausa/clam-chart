@@ -130,7 +130,7 @@ public sealed class ClamRadialBarViewAnimationTests
         using var first = view.Paint(300, 300);
 
         // Act
-        view.SelectedIndex = 0;
+        view.Select(0);
 
         // Assert
         Assert.Contains(("ClamRadialBarViewSelection", 150u), driver.Starts);

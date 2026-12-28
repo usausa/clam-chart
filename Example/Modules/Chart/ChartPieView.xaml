@@ -21,6 +21,7 @@
         <Grid Style="{StaticResource ChartGrid}">
             <clam:ClamPieChartView ItemsSource="{Binding Expenses}"
                                    SelectedItem="{Binding SelectedExpense}"
+                                   MultiSelectEnabled="{Binding MultiSelectEnabled}"
                                    SelectionMode="Item"
                                    CenterLabel="合計"
                                    StartAngle="{Binding StartAngle}"
@@ -129,6 +130,39 @@
                                     <DataTrigger TargetType="Button"
                                                  Binding="{Binding LabelsMode}"
                                                  Value="{x:Static clam:ChartPieLabelsMode.Outside}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="選択の数" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectMultiSelectCommand}"
+                                    CommandParameter="{x:Boolean False}"
+                                    Text="1 つ">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding MultiSelectEnabled}"
+                                                 Value="{x:Boolean False}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectMultiSelectCommand}"
+                                    CommandParameter="{x:Boolean True}"
+                                    Text="複数">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding MultiSelectEnabled}"
+                                                 Value="{x:Boolean True}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

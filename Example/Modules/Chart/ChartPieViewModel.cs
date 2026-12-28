@@ -25,11 +25,16 @@ public sealed partial class ChartPieViewModel : ChartViewModelBase
     public partial ChartPieLabelsMode LabelsMode { get; set; }
 
     [ObservableProperty]
+    public partial bool MultiSelectEnabled { get; set; }
+
+    [ObservableProperty]
     public partial int ShapeIndex { get; set; }
 
     public IObserveCommand SelectShapeCommand { get; }
 
     public IObserveCommand SelectLabelsCommand { get; }
+
+    public IObserveCommand SelectMultiSelectCommand { get; }
 
     [ObservableProperty]
     public partial ChartEntry? SelectedExpense { get; set; }
@@ -43,6 +48,7 @@ public sealed partial class ChartPieViewModel : ChartViewModelBase
 
         SelectShapeCommand = MakeDelegateCommand<int>(SelectShape);
         SelectLabelsCommand = MakeDelegateCommand<ChartPieLabelsMode>(x => LabelsMode = x);
+        SelectMultiSelectCommand = MakeDelegateCommand<bool>(x => MultiSelectEnabled = x);
     }
 
     protected override Task OnNotifyFunction4()

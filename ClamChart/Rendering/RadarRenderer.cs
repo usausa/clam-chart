@@ -1,6 +1,7 @@
 namespace ClamChart.Rendering;
 
 using ClamChart.Animation;
+using ClamChart.Data;
 using ClamChart.Layout;
 
 using SkiaSharp;
@@ -17,6 +18,8 @@ internal sealed class RadarRenderer : IDisposable
     private readonly PaintCache paints = new();
     private readonly ChartTextPainter text;
     private readonly List<SKPath?> paths = [];
+    private readonly List<int> selectedAxes = [];
+    private readonly List<int> previousAxes = [];
     private SKPath? gridPath;
     private SKPath? revealPath;
     private int layoutVersion = -1;
@@ -42,18 +45,50 @@ internal sealed class RadarRenderer : IDisposable
     {
         EnsurePaths(layout, display, series.Count);
         var progress = interaction.SelectionProgress < 1 ? display.Ease(interaction.SelectionProgress) : 1;
-        var current = interaction.HasSelection && !interaction.CategorySelection ? interaction.SelectedSeries : -1;
-        var previous = (progress < 1) && !interaction.PreviousCategory ? interaction.PreviousSeries : -1;
-        var selected = interaction.HasSelection && (interaction.SelectedSeries < layout.SeriesCount) ? layout.FindAxis(interaction.SelectedSeries, interaction.SelectedIndex) : -1;
+        var current = GetSelectedSeries(series, interaction.Selected);
+        var previous = progress < 1 ? GetSelectedSeries(series, interaction.Previous) : null;
+        FindAxes(layout, interaction.Selected, selectedAxes);
+        previousAxes.Clear();
+        if (progress < 1)
+        {
+            FindAxes(layout, interaction.Previous, previousAxes);
+        }
         DrawGrid(canvas, style);
         ClearLevels(canvas, layout, display);
-        DrawAxisLabels(canvas, layout, interaction.CategorySelection ? selected : -1, style);
+        DrawAxisLabels(canvas, layout, interaction.Selected.IsCategory, style);
         DrawSeries(canvas, display, series, colors, new RadarSelection(previous, current, progress, style.DimmedOpacity));
         DrawLevels(canvas, layout, display, style);
         DrawTrackedAxis(canvas, layout, interaction, style);
-        DrawMarkers(canvas, layout, display, series, colors, interaction, selected, (float)progress, style);
+        DrawMarkers(canvas, layout, display, series, colors, interaction, (float)progress, style);
         DrawLegend(canvas, layout, series, colors, style);
         DrawTooltip(canvas, colors, interaction, style, width, height);
+    }
+
+    private static SelectionPoints? GetSelectedSeries(IReadOnlyList<RadarSeries> series, SelectionPoints points)
+    {
+        if (points.IsCategory)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < points.Count; i++)
+        {
+            if ((points[i].Series < series.Count) && series[points[i].Series].IsVisible)
+            {
+                return points;
+            }
+        }
+
+        return null;
+    }
+
+    private static void FindAxes(RadarLayout layout, SelectionPoints points, List<int> axes)
+    {
+        axes.Clear();
+        for (var i = 0; i < points.Count; i++)
+        {
+            axes.Add(points[i].Series < layout.SeriesCount ? layout.FindAxis(points[i].Series, points[i].Index) : -1);
+        }
     }
 
     private static bool TryGetLevelBounds(RadarLayout layout, RadarInterpolator display, RadarLevel level, out ChartRect bounds)
@@ -258,7 +293,7 @@ internal sealed class RadarRenderer : IDisposable
         }
     }
 
-    private void DrawAxisLabels(SKCanvas canvas, RadarLayout layout, int selected, ChartStyle style)
+    private void DrawAxisLabels(SKCanvas canvas, RadarLayout layout, bool category, ChartStyle style)
     {
         if (!layout.ShowsLabels)
         {
@@ -273,7 +308,7 @@ internal sealed class RadarRenderer : IDisposable
             var axis = axes[k];
             if (axis.Text is { } label)
             {
-                text.DrawText(canvas, label, axis.LabelBounds, style.AxisLabelFontSize, axis.LabelMaxWidth, k == selected ? emphasis : color, style);
+                text.DrawText(canvas, label, axis.LabelBounds, style.AxisLabelFontSize, axis.LabelMaxWidth, category && selectedAxes.Contains(k) ? emphasis : color, style);
             }
         }
     }
@@ -325,7 +360,7 @@ internal sealed class RadarRenderer : IDisposable
         canvas.DrawLine((float)layout.CenterX, (float)layout.CenterY, (float)x, (float)y, paints.Stroke(style.TrackballLineColor.ToSKColor(), 0, SKStrokeCap.Butt));
     }
 
-    private void DrawMarkers(SKCanvas canvas, RadarLayout layout, RadarInterpolator display, IReadOnlyList<RadarSeries> series, IReadOnlyList<SKColor> colors, RadarInteraction interaction, int selected, float progress, ChartStyle style)
+    private void DrawMarkers(SKCanvas canvas, RadarLayout layout, RadarInterpolator display, IReadOnlyList<RadarSeries> series, IReadOnlyList<SKColor> colors, RadarInteraction interaction, float progress, ChartStyle style)
     {
         var overlay = display.OverlayAlpha * display.EntranceAlpha;
         var radius = VertexMarkerSize / 2;
@@ -335,14 +370,30 @@ internal sealed class RadarRenderer : IDisposable
             return;
         }
 
-        if (selected >= 0)
+        var selected = interaction.Selected;
+        var growing = SelectedMarkerStart + ((1 - SelectedMarkerStart) * progress);
+        for (var i = 0; i < selectedAxes.Count; i++)
         {
-            var size = SelectedMarkerStart + ((1 - SelectedMarkerStart) * progress);
-            for (var s = 0; s < series.Count; s++)
+            var target = selectedAxes[i];
+            if (target < 0)
             {
-                if (interaction.CategorySelection || (s == interaction.SelectedSeries))
+                continue;
+            }
+
+            if (!selected.IsCategory)
+            {
+                var size = !interaction.Previous.IsCategory && (previousAxes.Count > 0) && interaction.Previous.Contains(selected[i]) ? 1 : growing;
+                if (selected[i].Series < series.Count)
                 {
-                    DrawMarker(canvas, layout, display, s, selected, radius * size, knockout * size, colors[s], overlay);
+                    DrawMarker(canvas, layout, display, selected[i].Series, target, radius * size, knockout * size, colors[selected[i].Series], overlay);
+                }
+            }
+            else
+            {
+                var size = interaction.Previous.IsCategory && previousAxes.Contains(target) ? 1 : growing;
+                for (var s = 0; s < series.Count; s++)
+                {
+                    DrawMarker(canvas, layout, display, s, target, radius * size, knockout * size, colors[s], overlay);
                 }
             }
         }

@@ -2,6 +2,7 @@ namespace ClamChart.Layout;
 
 using System.Globalization;
 
+using ClamChart.Data;
 using ClamChart.Rendering;
 
 internal sealed class RadialBarLayout
@@ -135,16 +136,30 @@ internal sealed class RadialBarLayout
         return -1;
     }
 
-    public RadialBarCenter GetCenter(int key)
+    public RadialBarCenter GetCenter(SelectionPoints? selected)
     {
-        var row = FindRow(key);
-        return (row >= 0) && (row < ringCenters.Count) && ringCenters[row].IsVisible ? ringCenters[row] : Center;
+        var row = FindSelectedRow(selected);
+        return row >= 0 ? ringCenters[row] : Center;
     }
 
-    public int GetCenterKey(int key)
+    public int GetCenterKey(SelectionPoints? selected)
     {
-        var row = FindRow(key);
-        return (row >= 0) && (row < ringCenters.Count) && ringCenters[row].IsVisible ? key : defaultKey;
+        var row = FindSelectedRow(selected);
+        return row >= 0 ? rows[row].DataIndex : defaultKey;
+    }
+
+    private int FindSelectedRow(SelectionPoints? selected)
+    {
+        for (var i = (selected?.Count ?? 0) - 1; i >= 0; i--)
+        {
+            var row = FindRow(selected![i].Index);
+            if ((row >= 0) && (row < ringCenters.Count) && ringCenters[row].IsVisible)
+            {
+                return row;
+            }
+        }
+
+        return -1;
     }
 
     public int FindRingAt(double x, double y)
