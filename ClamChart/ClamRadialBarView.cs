@@ -35,8 +35,10 @@ public partial class ClamRadialBarView : ChartViewBase
     public static readonly BindableProperty TrackVisibleProperty = BindableProperty.Create(nameof(TrackVisible), typeof(bool), typeof(ClamRadialBarView), true, propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty BarGlowProperty = BindableProperty.Create(nameof(BarGlow), typeof(bool), typeof(ClamRadialBarView), false, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty ThresholdMarkersVisibleProperty = BindableProperty.Create(nameof(ThresholdMarkersVisible), typeof(bool), typeof(ClamRadialBarView), false, propertyChanged: OnLayoutInputChanged);
+    public static readonly BindableProperty ThresholdLabelsVisibleProperty = BindableProperty.Create(nameof(ThresholdLabelsVisible), typeof(bool), typeof(ClamRadialBarView), false, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty OverflowModeProperty = BindableProperty.Create(nameof(OverflowMode), typeof(ChartOverflowMode), typeof(ClamRadialBarView), ChartOverflowMode.Clamp, propertyChanged: OnLayoutInputChanged);
-    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamRadialBarView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateThresholds(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamRadialBarView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateList(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ValueMappingsProperty = BindableProperty.Create(nameof(ValueMappings), typeof(IList<ChartValueMapping>), typeof(ClamRadialBarView), defaultValueCreator: static _ => new ObservableCollection<ChartValueMapping>(), validateValue: static (_, value) => ValidateList(value, nameof(ValueMappings)), propertyChanged: OnValueMappingsChanged);
     public static readonly BindableProperty CenterValueModeProperty = BindableProperty.Create(nameof(CenterValueMode), typeof(ChartCenterValueMode), typeof(ClamRadialBarView), ChartCenterValueMode.Auto, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty CenterTextProperty = BindableProperty.Create(nameof(CenterText), typeof(string), typeof(ClamRadialBarView), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty CenterLabelProperty = BindableProperty.Create(nameof(CenterLabel), typeof(string), typeof(ClamRadialBarView), propertyChanged: OnLayoutInputChanged);
@@ -51,6 +53,7 @@ public partial class ClamRadialBarView : ChartViewBase
 
     private readonly ChartDataSource source;
     private readonly ChartCollectionWatcher thresholdsWatcher;
+    private readonly ChartCollectionWatcher mappingsWatcher;
     private readonly PieInteraction interaction = new();
     private readonly List<GaugeEntry> entries = [];
     private RadialBarRenderer? renderer;
@@ -179,6 +182,12 @@ public partial class ClamRadialBarView : ChartViewBase
         set => SetValue(ThresholdMarkersVisibleProperty, value);
     }
 
+    public bool ThresholdLabelsVisible
+    {
+        get => (bool)GetValue(ThresholdLabelsVisibleProperty);
+        set => SetValue(ThresholdLabelsVisibleProperty, value);
+    }
+
     public ChartOverflowMode OverflowMode
     {
         get => (ChartOverflowMode)GetValue(OverflowModeProperty);
@@ -190,6 +199,12 @@ public partial class ClamRadialBarView : ChartViewBase
     {
         get => (IList<ChartThreshold>)GetValue(ThresholdsProperty);
         set => SetValue(ThresholdsProperty, value);
+    }
+
+    public IList<ChartValueMapping> ValueMappings
+    {
+        get => (IList<ChartValueMapping>)GetValue(ValueMappingsProperty);
+        set => SetValue(ValueMappingsProperty, value);
     }
 #pragma warning restore CA2227
 
@@ -271,8 +286,10 @@ public partial class ClamRadialBarView : ChartViewBase
         dataAnimator = new ChartAnimator(this, DataAnimationName, OnDataProgress);
         selectionAnimator = new ChartAnimator(this, SelectionAnimationName, OnSelectionProgress);
         CenterCount = new ChartCountUp(this, CenterAnimationName);
-        thresholdsWatcher = new ChartCollectionWatcher(OnThresholdsCollectionChanged, true);
+        thresholdsWatcher = new ChartCollectionWatcher(OnListChanged, true);
         thresholdsWatcher.Watch(Thresholds);
+        mappingsWatcher = new ChartCollectionWatcher(OnListChanged, true);
+        mappingsWatcher.Watch(ValueMappings);
     }
 
     protected override void Dispose(bool disposing)
@@ -286,6 +303,7 @@ public partial class ClamRadialBarView : ChartViewBase
         released = true;
         ReleasePendingMap();
         thresholdsWatcher.Deactivate();
+        mappingsWatcher.Deactivate();
         ReplaceSnapshot(DataSnapshot.Empty);
     }
 
@@ -293,12 +311,14 @@ public partial class ClamRadialBarView : ChartViewBase
     {
         source.Activate();
         thresholdsWatcher.Activate();
+        mappingsWatcher.Activate();
     }
 
     internal override void OnDetached()
     {
         source.Deactivate();
         thresholdsWatcher.Deactivate();
+        mappingsWatcher.Deactivate();
     }
 
     internal override SkeletonShape SkeletonShape => SkeletonShape.Ring;
@@ -346,8 +366,11 @@ public partial class ClamRadialBarView : ChartViewBase
 
     internal override string? CreateAutomationSummary(ChartSummaryText text)
     {
-        foreach (var row in ChartLayout.Rows)
+        var rows = ChartLayout.Rows;
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < rows.Count; i++)
         {
+            var row = rows[i];
             if ((row.ValueText ?? row.PercentText) is { } value)
             {
                 text.AddText(String.IsNullOrEmpty(row.Label) ? value : row.Label + " " + value);
@@ -399,7 +422,7 @@ public partial class ClamRadialBarView : ChartViewBase
     private static bool ValidateSegmentCount(object? value, string name) =>
         (value is int count) && (count >= 1) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be 1 or more.");
 
-    private static bool ValidateThresholds(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
+    private static bool ValidateList(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
 
     private static void OnDataPropertyChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ClamRadialBarView)bindable).InvalidateData();
@@ -429,7 +452,14 @@ public partial class ClamRadialBarView : ChartViewBase
         view.InvalidateLayout();
     }
 
-    private void OnThresholdsCollectionChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
+    private static void OnValueMappingsChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ClamRadialBarView)bindable;
+        view.mappingsWatcher.Watch(newValue);
+        view.InvalidateLayout();
+    }
+
+    private void OnListChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
 
     private RadialBarRenderer EnsureRenderer() => renderer ??= new RadialBarRenderer(EffectiveStyle.FontFamily);
 
@@ -451,6 +481,8 @@ public partial class ClamRadialBarView : ChartViewBase
             OverflowMode = OverflowMode,
             BarGlow = (density != ChartDensity.Minimal) && BarGlow,
             ThresholdMarkers = (density != ChartDensity.Minimal) && ThresholdMarkersVisible && (Thresholds.Count > 0),
+            LabeledThresholds = (density != ChartDensity.Minimal) && ThresholdLabelsVisible ? Thresholds : null,
+            Mappings = ValueMappings,
             Formatting = new ChartValueFormatting(ValueFormatter, ValueConverter, valueFormat, culture),
             LegendVisible = (density != ChartDensity.Minimal) && (LegendVisible ?? (density == ChartDensity.Full)),
             LegendPosition = LegendPosition,

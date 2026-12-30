@@ -22,11 +22,15 @@ internal sealed record ChartValueOptions
 
     public string? SizeKey { get; init; }
 
+    public string? ColorValueKey { get; init; }
+
     public Func<object, double?>? ValueSelector { get; init; }
 
     public Func<object, double?>? LowSelector { get; init; }
 
     public Func<object, double?>? SizeSelector { get; init; }
+
+    public Func<object, double?>? ColorValueSelector { get; init; }
 
     public Func<object, string?>? LabelSelector { get; init; }
 }

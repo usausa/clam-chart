@@ -14,6 +14,8 @@ internal sealed record BarGaugeLayoutOptions
 
     public ChartBarGaugeValueMode ValueMode { get; init; } = ChartBarGaugeValueMode.Percent;
 
+    public IList<ChartValueMapping> Mappings { get; init; } = ValueMappingResolver.NoMappings;
+
     public ChartValueFormatting Formatting { get; init; } = ChartValueFormatting.Default;
 
     public double Minimum { get; init; }

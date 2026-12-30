@@ -4,14 +4,13 @@
                     xmlns:clam="clr-namespace:ClamChart"
                     x:Class="ClamChart.ClamChartThemes">
 
-    <Color x:Key="ClamChartAxisLineColor">#C3C2B7</Color>
-    <Color x:Key="ClamChartGridLineColor">#E1E0D9</Color>
-
     <Style x:Key="ClamChartTheme"
            TargetType="clam:ChartViewBase"
            ApplyToDerivedTypes="True">
         <Setter Property="PrimaryTextColor" Value="{AppThemeBinding Light=#0B0B0B, Dark=#F0EFEC}" />
         <Setter Property="SecondaryTextColor" Value="{AppThemeBinding Light=#52514E, Dark=#C3C2B7}" />
+        <Setter Property="AxisLineColor" Value="{AppThemeBinding Light=#C3C2B7, Dark=#383835}" />
+        <Setter Property="GridLineColor" Value="{AppThemeBinding Light=#E1E0D9, Dark=#2C2C2A}" />
         <Setter Property="TooltipBackground" Value="{AppThemeBinding Light=#F0FCFCFB, Dark=#F01F1F1D}" />
         <Setter Property="TooltipTextColor" Value="{AppThemeBinding Light=#0B0B0B, Dark=#F0EFEC}" />
         <Setter Property="TooltipBorderColor" Value="{AppThemeBinding Light=#1A0B0B0B, Dark=#1AF0EFEC}" />

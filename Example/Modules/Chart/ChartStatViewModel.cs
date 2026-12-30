@@ -195,7 +195,7 @@ public sealed partial class ChartStatViewModel : ChartViewModelBase
         LastUsers = Users;
         Users = Walk(Users, 100, 600, 2000, 0);
         Stream(UserTrend, Users);
-        Requests = Walk(Requests, 350, 1000, 9000, 0);
+        Requests = SampleData.Next(0, 1) < 0.25 ? 0 : Walk(Requests, 350, 1000, 9000, 0);
         Stream(RequestTrend, Requests);
     }
 }

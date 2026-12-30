@@ -155,9 +155,9 @@ Dates and numbers cannot share one X axis; a `CategoryAxis` takes any X in order
 | `LegendVisible` | `bool?` | `null` | ✓ | `null` shows the legend for two or more series in `Full` density |
 | `LegendPosition` | `ChartLegendPosition` | `Bottom` | ✓ | Rows at the top or the bottom, or a column on the left or the right |
 | `LegendMode` | `ChartLegendMode` | `List` | ✓ | `List` lines up markers and names; `Table` is a table of names and values like the legend table of Grafana |
-| `LegendValues` | `ChartLegendValues` | `None` | ✓ | Value columns of the `Table`: `Last` (headed `Last *`, the last valid value), `Min`, `Max` and `Mean` in this order |
+| `LegendValues` | `ChartLegendValues` | `None` | ✓ | Values of each series, in the order of [ChartLegendValues](#-enumerations): columns of a `Table`, or `Max: 12` after the name in a `List` |
 | `LegendWidth` | `double` | `180` | ✓ | Width of a legend on the left or the right: the width of a `Table` and the largest width of a `List`; greater than 0 |
-| `Downsampling` | `ChartDownsampling` | `Auto` | ✓ | `Auto` draws lines and areas with sorted X through at most two points per DIP of their width, chosen by LTTB; the data, taps and the trackball keep every point |
+| `Downsampling` | `ChartDownsampling` | `Auto` | ✓ | `Auto` draws lines and areas with sorted X through at most two points per DIP of their width, chosen by LTTB, and range areas through the lowest and the highest value of each part; the data, taps and the trackball keep every point |
 | `LegendToggleEnabled` | `bool` | `false` | ✓ | Tapping a legend item shows or hides its series; the last visible series cannot be hidden |
 | `LegendSortEnabled` | `bool` | `false` | ✓ | Tapping a header of a `Table` sorts the rows as in Grafana: descending, then ascending, then unsorted, and another column starts descending |
 | `LegendSortBy` | `ChartLegendSortKey` | `Name` | ✓ | Column the `Table` is sorted by; a value column not in `LegendValues` keeps the order; TwoWay |
@@ -165,12 +165,13 @@ Dates and numbers cannot share one X axis; a `CategoryAxis` takes any X in order
 | `LegendItemTappedCommand` | `ICommand?` | `null` | ✓ | Executed after `LegendItemTapped` |
 | `DataLabelsMode` | `ChartDataLabelsMode` | `None` | ✓ | Points that get a value label, chosen among the points in the visible X range |
 
-The legend lists the series with a `Title`, hidden ones included, each with a dot or a short line for line series.  
+The legend lists the series with a `Title`, hidden ones included, each with a dot, or a short line for line series, which is dashed when `DashPattern` is.  
+The values of a `List` wrap under the name when they do not fit in the width, and an item without a value shows the name only.  
 Rows wrap and more than two rows end with `+N`.  
 A column on the left or the right is as wide as the longest item up to `LegendWidth` and is hidden when the plot would be narrower than twice its width.  
 
 A `Table` has a header row (`Name` and the value columns in `SecondaryTextColor`, with an arrow beside the sorted column) and a row per series with its marker, its name truncated with an ellipsis and its values right-aligned, with a hairline in `GridLineColor` under the header and each row.  
-Values are computed from the valid points in the displayed X range, formatted like the tooltip, and left empty when there is no point.  
+Values are computed from the valid points in the displayed X range (the high values of a range series), formatted like the tooltip, and left empty when there is no point; `Count` is a whole number.  
 At the top or the bottom the table takes up to 35% of the height; on the left or the right it is `LegendWidth` wide and as high as the plot.  
 Rows that do not fit end with `+N`, and value columns that would leave the names less than 55 DIP are left out from the right.  
 Tapping a row works like tapping a `List` item; a hidden series keeps its values with a faded marker and a muted name.  
@@ -229,6 +230,7 @@ Taps hit wider areas than the drawn shapes.
 | `TrackballMode` | `ChartTrackballMode` | `None` | ✓ | How the trackball starts |
 | `TrackballSnapEnabled` | `bool` | `true` | ✓ | `false` draws the line and a horizontal line at the finger, like the cursor of Grafana, while the markers, the tooltip and `TrackedItem` keep the nearest point |
 | `TooltipVisible` | `bool` | `true` | ✓ | Draws the tooltip; `false` keeps only the line and the markers, for showing the values elsewhere through `TrackedItem` |
+| `TooltipSortMode` | `ChartSortMode` | `None` | ✓ | Order of the series rows in the tooltip by their value (the high value of a range); equal values keep the series order |
 | `TooltipFormatter` | `Func<ChartTrackingInfo, string>?` | `null` | ✓ | Text of each series row after its colored dot; `null` is the title and the formatted value; called once per point until the layout changes |
 | `TrackedItem` | `object?` | `null` | ✓ | Item at the trackball (the first series wins at the same X), OneWayToSource; `null` when released |
 | `TrackedIndex` | `int` | `-1` | ✓ | Position of that item in the data of its series, OneWayToSource |
@@ -334,7 +336,7 @@ A series beyond the palette is drawn with `OtherColor` and reported once through
 
 | `ColorBy` | Colors |
 |---|---|
-| `Value` | Lines and areas change color at the height of each threshold with hard edges; each bar, marker, point, live dot and tooltip dot takes the color at its value, those of a stacked line or area at the height reached in the stack, and a range bar at its high value. The legend keeps the series color |
+| `Value` | Lines and areas change color at the height of each threshold with hard edges; each bar, marker, point, live dot and tooltip dot takes the color at its value, those of a stacked line or area at the height reached in the stack, and a range bar at its high value; a range area changes color at the heights like an area. The legend keeps the series color |
 | `Last` | The whole series and its legend item take the color at the last value in the visible X range, or the series color without a value there |
 
 A value takes the last threshold at or below it, and below the first one, or where a threshold has neither `Color` nor `Level`, the series color stays.  
@@ -355,7 +357,7 @@ In a 100% stack, `Value` compares the percentages.
 |---|---|---|:-:|---|
 | `Thickness` | `double` | `2` | ✓ | Line width |
 | `Interpolation` | `ChartLineInterpolation` | `Linear` | ✓ | Shape between the points |
-| `DashPattern` | `DoubleCollection?` | `null` | ✓ | Dashes in multiples of the line width (`4,3`), as `StrokeDashArray` |
+| `DashPattern` | `DoubleCollection?` | `null` | ✓ | Dashes in multiples of the line width (`4,3`), as `StrokeDashArray`; lengths below 0 and non-finite ones count as 0, and without a length above 0 the line is solid |
 | `ShowMarkers` | `ChartVisibilityMode` | `Auto` | ✓ | Points that get a marker |
 | `MarkerSize` | `double` | `8` | ✓ | Marker diameter |
 | `MarkerShape` | `ChartMarkerShape` | `Circle` | ✓ | Shape of the markers, the selected point, the trackball point and the live dot |
@@ -383,8 +385,12 @@ Derives from `LineSeries`.
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `FillOpacity` | `double` | `0.1` | ✓ | Opacity of the fill from 0 to 1 |
+| `FillMode` | `ChartFillMode?` | `null` | ✓ | `Solid` or `Gradient` for this series; `null` follows the `FillMode` of the chart |
 | `BaselineValue` | `double?` | `null` | ✓ | Value the fill reaches; `null` is 0, or the edge of the plot when 0 is out of the range |
 | `StackGroup` | `string?` | `null` | ✓ | Areas with the same name stack |
+
+A gradient is clear at the baseline, `BaselineValue` included, and reaches `FillOpacity` at the visible value farthest from it on both sides. A stacked area fades toward the baseline of the axis.  
+It is solid when `Thresholds` give the series two or more colors.  
 
 ### BarSeries
 
@@ -395,12 +401,21 @@ Derives from `LineSeries`.
 | `BarWidthRatio` | `double` | `0.6` | ✓ | Share of the category width taken by the bar or the group, greater than 0 and up to 1; a group uses the value of its first visible bar series |
 | `StackGroup` | `string?` | `null` | ✓ | Bars with the same name stack |
 | `NegativeColor` | `Color?` | `null` | ✓ | Color of negative values; `null` uses the series color |
+| `FillMode` | `ChartFillMode?` | `null` | ✓ | `Solid` or `Gradient` for this series; `null` follows the `FillMode` of the chart |
+| `ColorKey` | `string?` | `null` | ✓ | Key of another value that `Thresholds` color the bars by |
+| `ColorSelector` | `Func<object, double?>?` | `null` | ✓ | That value from code, used before the key |
 | `TrackVisible` | `bool` | `false` | ✓ | Draws a faint track behind each bar across the whole value range, like a progress bar |
 
 A value axis with bars includes 0 unless `IncludeZero` is `false`, and bars on a numeric or date and time X axis widen the range by half of the smallest gap so that the end bars are not cut.  
 A single bar at 0 on a numeric X axis gets the range -1 to 1.  
 The track uses `TrackColor`, takes the width and position of the bar with square corners, and is drawn once for a stack.  
-A gradient is measured from the value farthest from the baseline in the series, separately for positive and negative values, so short bars are faint; it is solid in a series with `Thresholds`.  
+A gradient keeps 40% at the baseline and is full at the visible value farthest from it on both sides, so short bars are faint. It is solid when `Thresholds` give the series two or more colors.  
+
+With `ColorKey` or `ColorSelector`, `Thresholds` are compared with that value instead of the drawn one; it is not shown in the tooltip, and a bar without it keeps the series color.  
+
+```xml
+<clam:BarSeries ItemsSource="{Binding Sales}" YKey="units" ColorKey="growth" Thresholds="{Binding GrowthThresholds}" />
+```
 
 ### ScatterSeries
 
@@ -409,6 +424,8 @@ A gradient is measured from the value farthest from the baseline in the series, 
 | `MarkerSize` | `double` | `8` | ✓ | Point diameter |
 | `MarkerShape` | `ChartMarkerShape` | `Circle` | ✓ | Shape of the points |
 | `FillOpacity` | `double?` | `null` | ✓ | Opacity of the fill from 0 to 1; `null` is 0.5 |
+| `ColorKey` | `string?` | `null` | ✓ | Key of another value that `Thresholds` color the points by, as in [BarSeries](#barseries) |
+| `ColorSelector` | `Func<object, double?>?` | `null` | ✓ | That value from code, used before the key |
 
 Points are filled with the series color at `FillOpacity` and outlined with it at 1 DIP, and are not connected.  
 X is a number or a date and time; like a line, the value axis does not include 0 by default, and a fixed X range takes only the points inside it.  
@@ -428,6 +445,26 @@ The legend shows a dot, and the `Auto` entrance fades the points in while they g
 A range bar spans from the low to the high value in a bar slot, next to other bars and never stacked; swapped values are drawn from the smaller one, a range shorter than 1 DIP is a line of 1 DIP, and a point without both values is skipped.  
 The value axis does not include 0, data labels sit at both ends, the tooltip shows `12 – 25`, and a tap reports the high value in `Y`.  
 The entrance grows each bar from the middle of its range, and added, removed or hidden bars shrink to the middle.  
+
+### RangeAreaSeries
+
+| Name | Type | Default | Bindable | Description |
+|---|---|---|:-:|---|
+| `LowKey`, `HighKey` | `string?` | `null` | ✓ | Keys of the low and the high value; `YKey` and `ValueSelector` are not used |
+| `LowSelector`, `HighSelector` | `Func<object, double?>?` | `null` | ✓ | Low and high values from code, used before the keys |
+| `FillOpacity` | `double` | `0.35` | ✓ | Opacity of the fill from 0 to 1 |
+| `Interpolation` | `ChartLineInterpolation` | `Linear` | ✓ | Shape of both edges |
+| `ConnectNulls`, `MaxGap` | `bool`, `TimeSpan?` | `false`, `null` | ✓ | Gaps, as in [LineSeries](#lineseries) |
+
+A band between two values without edge lines, such as the lowest and the highest or a forecast interval, usually with a `LineSeries` of the middle over it.  
+Swapped values are drawn from the smaller one, and a point without both values breaks the band.  
+The value axis does not include 0, and `FillMode`, `StackMode` and data labels do not apply.  
+The tooltip shows `12 – 25` with a marker on both edges, and a tap inside the band selects the nearest point and reports the high value in `Y`.  
+
+```xml
+<clam:RangeAreaSeries ItemsSource="{Binding Year}" Title="Range" LowKey="low" HighKey="high" />
+<clam:LineSeries ItemsSource="{Binding Year}" Title="Average" YKey="average" />
+```
 
 ### BubbleSeries
 
@@ -466,7 +503,7 @@ Base of all axes, an `Element` set to `XAxis`, `YAxis` or `SecondaryYAxis`.
 
 Each axis adds a `LabelFormatter` of its own value type, used before `LabelConverter` and `LabelFormat`.  
 Overlapping labels are thinned to every k-th label, keeping both ends.  
-Labels of a vertical axis take up to a third of the width and longer ones end with `…`; labels of a horizontal axis are not shortened. A category axis can also cut its labels to `LabelMaxLength` characters.  
+Labels of a vertical axis take up to a third of the width and longer ones end with `…`; labels of a horizontal axis are not shortened unless they are rotated. A category axis can also cut its labels to `LabelMaxLength` characters.  
 
 ### NumericAxis
 
@@ -522,8 +559,10 @@ With `WindowSize`, short data is drawn at the right with the left side empty, ol
 | `LabelPlacement` | `ChartLabelPlacement` | `BetweenTicks` | ✓ | Where the categories sit |
 | `CategoryWidth` | `double?` | `null` | ✓ | Length of each category; the chart then requests the width (the height in a horizontal chart) of all categories plus the axes, for a horizontal `ScrollView`; greater than 0; an explicit `WidthRequest` or `HeightRequest` wins |
 | `LabelMaxLength` | `int?` | `null` | ✓ | Cuts each label to this many characters and adds `…`, as `xTickLabelMaxLength` of the Grafana bar chart; 1 or more, and `null` keeps the whole label. Emoji and combined characters are not split, spaces at the cut are dropped, and the tooltip shows the whole name |
+| `LabelRotation` | `double` | `0` | ✓ | Angle of the labels from -90 to 90 degrees, clockwise; used only when the axis is at the bottom |
 | `LabelFormatter` | `Func<string, string>?` | `null` | ✓ | Label text from code |
 
+Rotated labels start at their tick (end there with a negative angle). They take the height of the longest one up to a third of the height of the chart, and the part beyond it or beyond the side of the chart ends with `…`.  
 Categories merge the X values of all series in order of appearance, hidden series included, so the axis does not change when a series is toggled.  
 `LabelFormat` applies only composite formats (`{0} st`).  
 
@@ -724,6 +763,7 @@ The value counts up from the shown value when it changes, and counting allocates
 | `TrendPlacement` | `ChartTrendPlacement` | `Bottom` | ✓ | Place of the trend |
 | `TrendFadeEnabled` | `bool` | `false` | ✓ | `true` fades a `Background` trend out toward the top of its area; other places are never faded |
 | `Thresholds` | `IList<ChartThreshold>` | empty | ✓ | State by value; `null` throws `ArgumentNullException` |
+| `ValueMappings` | `IList<ChartValueMapping>` | empty | ✓ | Text and state for certain values (see [ChartValueMapping](#chartvaluemapping)); `null` throws `ArgumentNullException` |
 | `ColorMode` | `ChartStatColorMode` | `None` | ✓ | How the state and the tile color are shown |
 | `Fill` | `Color?` | `null` | ✓ | Color of the tile used by `Value`, `Background` and the trend; `null` uses the state color, then the first palette color |
 | `LayoutMode` | `ChartStatLayoutMode` | `Auto` | ✓ | Arrangement |
@@ -739,6 +779,7 @@ The value counts up from the shown value when it changes, and counting allocates
 | Trend | A line of 1 DIP in the tile color (`Fill`, then the threshold color even with `None`, then the first palette color) over a fill of the same color at 20%; on a filled background, the line is the tile color brightened by 40% over a flat white fill at 40% that `FillMode` does not turn into a gradient, as in the Grafana stat panel. `Bottom` keeps at least 16 DIP under the text, `Right` takes the right 40% of the content, and `Background` fills the bottom 60% of the tile edge to edge, as in the Grafana stat panel with `graphMode` set to `area`. `TrendFadeEnabled` fades that background trend from the middle of its area to nothing at the top |
 | Colors | `None` draws the text in ink colors. `Value` writes the value, the unit and the trend in the tile color. `Indicator` adds a 4 DIP band in the state color at the left edge, and `Background` tints the tile with the state color at 15%, or, with `FillMode` set to `Gradient`, fills the tile at 120° from the tile color shifted by +8° in hue and -15 in lightness to -8° and -5, each multiplied by `GradientStrength`. Text on the gradient is `#202226` when the brightness of the tile color is above 180 and `#F7F8FA` otherwise |
 | State icon | With a color mode, the level of the threshold puts a vector icon before the title: `Good` ✓, `Warning` ▲, `Serious` ◆ and `Critical` ● |
+| Value mappings | The mapping of the value replaces its text, without the unit and the counting. A mapping with a `Color` or a `Level` is used instead of the threshold for the color, the icon and the pulse; with only a `Color` there is no icon and no pulse |
 | Padding | `ContentPadding` `null` is 12 DIP with a color mode and the density default with `None` |
 | Animation | The entrance counts from 0, reveals the trend and fades in the difference, the caption and the icon over its last 30%. A new value counts from the shown value; the trend animates like a sparkline. Numbers in the default format count with the decimals of the two ends |
 | Taps | The whole tile raises `ChartTapped` |
@@ -795,6 +836,7 @@ With `AutoHeight`, a horizontal gauge measures its height from the rows, so it g
 | `TrackVisible` | `bool` | `true` | ✓ | Draws the part that is not reached in `TrackColor` |
 | `TargetVisible` | `bool` | `true` | ✓ | Draws a line at the target of the items that have one |
 | `Thresholds` | `IList<ChartThreshold>` | empty | ✓ | Colors by the percentage of the maximum; `null` throws `ArgumentNullException` |
+| `ValueMappings` | `IList<ChartValueMapping>` | empty | ✓ | Text and color for certain values (see [ChartValueMapping](#chartvaluemapping)); `null` throws `ArgumentNullException` |
 | `Color` | `Color?` | `null` | ✓ | Color of every bar; `null` uses the first palette color |
 | `SortMode` | `ChartSortMode` | `None` | ✓ | Order of the rows; items without a value come last |
 | `MaxItems` | `int?` | `null` | ✓ | Shows only the first items after sorting, zero or more |
@@ -806,6 +848,7 @@ With `AutoHeight`, a horizontal gauge measures its height from the rows, so it g
 | Columns | `Vertical` divides the width evenly, with the value at the top, the name at the bottom and the bar growing upward between them, at most `BarThickness` wide |
 | Ratio | (value − `Minimum`) / (maximum − `Minimum`), where the maximum is the item's, otherwise `Maximum`. Bars are clamped from 0 to 1 and drawn at least 1 DIP long, and `Percent` writes the ratio in `P0` without clamping (`120%`). An item without a value or with an empty range draws neither the bar nor the value |
 | Thresholds | Compared with the percentage of the maximum (`Value = 70` means 70%), so items with different maximums share them; the later one wins a tie |
+| Value mappings | The text of the mapping of the value is shown in every `ValueMode`, and its color paints the whole row, cells and gradient included, instead of the thresholds |
 | `Basic` | The bar color at 35% with a 2 DIP line at the end |
 | `FillMode` `Gradient` | The threshold colors change halfway between each threshold and the previous one; thresholds above the value are not used and the last color sits at the end of the bar. Without thresholds the bar is one color. `Segmented` keeps its cells |
 | `Segmented` | Each cell takes the threshold color at its start. Cells up to the value are lit with a radial gradient from 95% to 55%, and the others are drawn at 18%. Cells are separated by `SegmentGap` and fill the bar length |
@@ -850,8 +893,10 @@ The first item is the outermost ring.
 | `TrackVisible` | `bool` | `true` | ✓ | Draws the rest of each ring in `TrackColor` |
 | `BarGlow` | `bool` | `false` | ✓ | Makes the value of each ring glow, like the bar glow of the Grafana gauge |
 | `ThresholdMarkersVisible` | `bool` | `false` | ✓ | Draws a thin ring of the threshold ranges outside the outermost ring, like the threshold markers of the Grafana gauge |
+| `ThresholdLabelsVisible` | `bool` | `false` | ✓ | Writes the percentages of the thresholds (`60%`) once outside the outermost ring, like the threshold labels of the Grafana gauge |
 | `OverflowMode` | `ChartOverflowMode` | `Clamp` | ✓ | Values over the maximum |
 | `Thresholds` | `IList<ChartThreshold>` | empty | ✓ | Colors by the percentage of the maximum; `null` throws `ArgumentNullException` |
+| `ValueMappings` | `IList<ChartValueMapping>` | empty | ✓ | Text and color for certain values (see [ChartValueMapping](#chartvaluemapping)); `null` throws `ArgumentNullException` |
 
 #### Center and legend
 
@@ -896,6 +941,8 @@ The first item is the outermost ring.
 | `Segmented` | Each cell takes the threshold color at its start and is lit when its start is before the value. Unlit cells use `UnlitColor`. Cells are separated by `SegmentGap`, at least 3 DIP long, with flat ends; `Wrap` is not used |
 | Glow | As the bar glow of Grafana: a copy of the value arc with the same width and colors, blurred with a standard deviation of 0.75 + 0.08 × the thickness, drawn under all the rings. `Basic` follows `CapStyle`, the gradient keeps its colors and blurs round ends too, and `Segmented` glows every cell, unlit ones included unless `TrackVisible` is `false`. The track of `Basic` and the wrapped lap do not glow. `Minimal` density draws no glow |
 | Threshold markers | As in Grafana, one thin ring outside the outermost ring: 0.2 × thickness^0.92 wide, from 4 to 12 DIP, with half of that (from 2 to 12 DIP) of space, and the rings shrink to make room. Each threshold range takes its color, the range below the first threshold the color of the outermost ring; The gradient of `FillMode` uses the gradient of the outermost ring and `Segmented` does not split it. The ends are flat and `BarGlow` makes it glow too. Nothing is drawn or reserved without thresholds or in `Minimal` density |
+| Threshold labels | The thresholds from 0 to 100 in `MutedTextColor` at 11 DIP, 4 DIP outside the ring or the threshold markers, and the rings shrink to make room. A label that would overlap one placed before is left out, and `Minimal` density has none |
+| Value mappings | The text of the mapping of the value is shown in the legend and in the middle, but not for `Total`, and its color paints the whole ring instead of the thresholds. The threshold markers keep the threshold colors |
 | Center | Fitted inside the innermost ring, up to 32 DIP. `Auto` shows the last selected ring, otherwise the outermost one, as a percentage with its name; `Total` shows the sum of the values with `CenterLabel`. The number counts up from 0 during the entrance and from the shown number on updates |
 | Selection | The other rings fade to `DimmedOpacity` over 150 ms; a second tap on a selected ring removes it |
 | Taps | The band of each ring, up to half the spacing, raises `ItemTapped` with the data position in `Index`, the name in `X` and the value in `Y`; elsewhere `ChartTapped` is raised and the selection is cleared |
@@ -1117,14 +1164,25 @@ There is no selection, as in Grafana.
 
 ### ChartValueMapping
 
-A value mapping of Grafana for `ValueMappings`.  
+A value mapping of Grafana for `ValueMappings` of a state timeline, a KPI tile, a bar gauge and a radial bar.  
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `Value` | `object?` | `null` | State value to match; text is compared as it is and numbers by their invariant text, so `Value="1"` in XAML matches the number 1; numbers of the built-in types match as `double` (`1.5` matches `1.50m`, but `0.1` does not match `0.1f`) |
-| `Text` | `string?` | `null` | Text shown for the state; `null` keeps the value |
-| `Color` | `Color?` | `null` | Color of the state; `null` uses the color of `Level` |
+| `Value` | `object?` | `null` | Value to match; text is compared as it is and numbers by their invariant text, so `Value="1"` in XAML matches the number 1; numbers of the built-in types match as `double` (`1.5` matches `1.50m`, but `0.1` does not match `0.1f`) |
+| `Text` | `string?` | `null` | Text shown for the value; `null` keeps the value |
+| `Color` | `Color?` | `null` | Color of the value; `null` uses the color of `Level`, and without both the thresholds decide |
 | `Level` | `ChartThresholdLevel` | `None` | Status color from the style, used when `Color` is `null` |
+
+The first mapping that matches is used.  
+
+```xml
+<clam:ClamStatView Title="Server" Value="{Binding State}" ColorMode="Indicator">
+    <clam:ClamStatView.ValueMappings>
+        <clam:ChartValueMapping Value="0" Text="Stopped" Level="Critical" />
+        <clam:ChartValueMapping Value="1" Text="Running" Level="Good" />
+    </clam:ClamStatView.ValueMappings>
+</clam:ClamStatView>
+```
 
 A `Color` set with `AppThemeBinding` or `DynamicResource` does not follow the theme, as in [ChartThreshold](#chartthreshold).  
 
@@ -1168,6 +1226,8 @@ These are declared on `ChartViewBase`, so one implicit style with `ApplyToDerive
 | `SecondaryTextColor` | `Color` | `#52514E` | Legend, axis titles, data labels outside the elements, the caption under the center value, and the title, unit and caption of a KPI tile |
 | `MutedTextColor` | `Color` | `#898781` | Tick labels, hidden legend items, `+N` of the legend and `EmptyText` |
 | `TextHaloColor`, `TextHaloWidth` | `Color`, `double` | `Transparent`, `0` | Outline around text |
+| `AxisLineColor` | `Color` | `#C3C2B7` | Axis lines and ticks, and the zero line of a sparkline |
+| `GridLineColor` | `Color` | `#E1E0D9` | Grid lines, the hairlines of a legend table, the web of a radar chart and the lines between the rows of a state timeline |
 | `LegendFontSize`, `LegendMarkerSize` | `double` | `12`, `8` | Legend text and the marker in front of an entry |
 | `DataLabelFontSize` | `double` | `11` | Data labels |
 | `TooltipBackground`, `TooltipTextColor`, `TooltipBorderColor` | `Color` | `#F0FCFCFB`, `#0B0B0B`, `#1A0B0B0B` | Tooltip |
@@ -1182,7 +1242,7 @@ These are declared on `ChartViewBase`, so one implicit style with `ApplyToDerive
 | `GoodColor`, `WarningColor`, `SeriousColor`, `CriticalColor` | `Color` | `#56A64B`, `#F2CC0C`, `#FF780A`, `#E02F44` | Status colors used by thresholds: the Grafana named colors of the light theme; `CriticalColor` is also the default color of negative sparkline values |
 | `MarkerKnockout` | `double` | `2` | Transparent ring around a marker |
 | `SegmentGap` | `double` | `2` | Gap between stack segments, grouped bars, slices and the cells of segmented gauges |
-| `FillMode` | `ChartFillMode` | `Solid` | `Gradient` fills the areas, the bars, the sparkline areas, the bar gauges, the rings and the KPI backgrounds with a gradient instead of one color. Areas and sparkline areas fade to nothing at the baseline, bars keep 40% there so that they hold their shape; bar gauges, rings and KPI tiles use the shades of their own color |
+| `FillMode` | `ChartFillMode` | `Solid` | `Gradient` fills the areas, the bars, the sparkline areas, the bar gauges, the rings and the KPI backgrounds with a gradient instead of one color. Areas and sparkline areas fade to nothing at the baseline, bars keep 40% there so that they hold their shape; bar gauges, rings and KPI tiles use the shades of their own color. `AreaSeries` and `BarSeries` have a `FillMode` of their own that goes first |
 | `CompactSize`, `MinimalSize` | `Size` | `320, 200`, `160, 96` | Density boundaries: a width or a height at or below a size switches to that density |
 
 ### Of one chart type
@@ -1190,7 +1250,7 @@ These are declared on `ChartViewBase`, so one implicit style with `ApplyToDerive
 | View | Name | Type | Default | Description |
 |---|---|---|---|---|
 | `ClamChartView` | `AxisTitleFontSize` | `double` | `11` | Axis titles |
-| `ClamSparklineView` | `BaselineColor` | `Color` | `#C3C2B7` | Zero line |
+| `ClamSparklineView` | `BaselineColor` | `Color` | `#C3C2B7` | Zero line, in `AxisLineColor` until it is set |
 | `ClamSparklineView` | `AreaOpacity` | `double` | `0.1` | Fill of the `Area` kind |
 | `ClamSparklineView` | `EmphasisDimmedOpacity` | `double` | `0.35` | Everything but the emphasized last segment |
 | `ClamHeatmapView` | `LabelFontSize` | `double` | `11` | Row and column labels |
@@ -1198,9 +1258,9 @@ These are declared on `ChartViewBase`, so one implicit style with `ApplyToDerive
 | `ClamStatView` | `PositiveTextColor`, `NegativeTextColor` | `Color` | `#56A64B`, `#E02F44` | Good and bad differences |
 | `ClamStatView` | `AccentTextColor` | `Color` | `#202226` | Text over an accent that is nearly transparent |
 | `ClamStatView` | `GradientStrength` | `double` | `-0.7` | How far the background gradient moves the lightness of the accent |
-| `ClamRadarChartView` | `WebColor`, `WebThickness` | `Color`, `double` | `#E1E0D9`, `0` | Rings and spokes of the web |
+| `ClamRadarChartView` | `WebColor`, `WebThickness` | `Color`, `double` | `#E1E0D9`, `0` | Rings and spokes of the web, in `GridLineColor` until the color is set |
 | `ClamRadarChartView` | `LabelFontSize` | `double` | `11` | Category and level labels |
-| `ClamStateTimelineView` | `SeparatorColor`, `SeparatorThickness` | `Color`, `double` | `#E1E0D9`, `0` | Lines between the rows |
+| `ClamStateTimelineView` | `SeparatorColor`, `SeparatorThickness` | `Color`, `double` | `#E1E0D9`, `0` | Lines between the rows, in `GridLineColor` until the color is set |
 | `ClamStateTimelineView` | `LabelFontSize` | `double` | `11` | Row and time labels |
 | `ClamRadialBarView` | `UnlitColor` | `Color` | `#4D24292E` | Cells of `Segmented` that are not lit |
 | `ClamRadialBarView` | `GradientShift` | `double` | `5` | Lightness the `Gradient` mode travels; a negative value runs from dark to light for a dark background |
@@ -1210,11 +1270,12 @@ These are declared on `ChartViewBase`, so one implicit style with `ApplyToDerive
 | Owner | Name | Type | Default | Description |
 |---|---|---|---|---|
 | `ChartAxis` | `LabelFontSize` | `double` | `11` | Tick labels of that axis |
-| `ChartAxis` | `LineColor` | `Color` | `#C3C2B7` | Axis line and ticks of that axis |
-| `ChartAxis` | `GridLineColor`, `GridLineThickness` | `Color`, `double` | `#E1E0D9`, `0` | Grid lines of that axis |
+| `ChartAxis` | `LineColor` | `Color?` | `null` | Axis line and ticks of that axis; `null` is `AxisLineColor` of the chart |
+| `ChartAxis` | `GridLineColor`, `GridLineThickness` | `Color?`, `double` | `null`, `0` | Grid lines of that axis; `null` is `GridLineColor` of the chart |
 | `LineSeries`, `RadarSeries` | `Thickness` | `double` | `2` | Line width |
 | `LineSeries`, `ScatterSeries` | `MarkerSize` | `double` | `8` | Marker diameter |
 | `AreaSeries` | `FillOpacity` | `double` | `0.1` | Fill under the line |
+| `RangeAreaSeries` | `FillOpacity` | `double` | `0.35` | Fill of the band |
 | `BarSeries`, `RangeBarSeries` | `CornerRadius`, `MaxBarWidth` | `double` | `0`, `24` | Bar corner and widest bar |
 
 ⚠️ An axis and a series are not visual elements, so a MAUI `Style` cannot target them. Reference the theme from each declaration instead, with `{DynamicResource}`, `{StaticResource}` or `{AppThemeBinding}`; a `Binding` and the binding context reach them as well.  
@@ -1225,10 +1286,9 @@ The library ships a `ResourceDictionary` of keyed styles whose setters carry bot
 
 | Key | Target | Description |
 |---|---|---|
-| `ClamChartTheme` | `ChartViewBase` (derived types too) | Text, tooltip, track, placeholder, palette and status colors of both themes |
+| `ClamChartTheme` | `ChartViewBase` (derived types too) | Text, axis, tooltip, track, placeholder, palette and status colors of both themes |
 | `ClamChartOverlayTheme` | the same | `ClamChartTheme` with an outline around text and a lighter placeholder, for charts over photos, maps and cards |
 | `ClamChartSparklineTheme`, `ClamChartHeatmapTheme`, `ClamChartStatTheme`, `ClamChartRadarTheme`, `ClamChartStateTimelineTheme`, `ClamChartRadialBarTheme` | that chart type | `ClamChartTheme` with the values of that type |
-| `ClamChartAxisLineColor`, `ClamChartGridLineColor` | `Color` | For the axes, which a style cannot reach |
 
 ```xml
 <Application.Resources>
@@ -1580,8 +1640,12 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | `ChartLegendMode` | `List` | Markers and names in rows or a column |
 | | `Table` | A table of names and values |
 | `ChartLegendSortKey` | `Name` | Sorts a legend table by the names |
-| | `Last`, `Min`, `Max`, `Mean` | Sorts a legend table by that value column |
-| `ChartLegendValues` | `None`, `Last`, `Min`, `Max`, `Mean` | Flags for the value columns of a legend table |
+| | `Last`, `Min`, `Max`, `Mean`, `First`, `Total`, `Count`, `Range`, `Difference` | Sorts a legend table by that value column |
+| `ChartLegendValues` | `None` | No values; the others are flags, shown in this order |
+| | `Last`, `First` | Last and first valid value, headed `Last *` and `First *` |
+| | `Min`, `Max`, `Mean`, `Total` | Smallest and largest value, average and sum |
+| | `Count` | Number of points with a value |
+| | `Range`, `Difference` | `Max` - `Min`, and `Last` - `First` |
 | `ChartDownsampling` | `None` | Draws every point |
 | | `Auto` | Thins dense lines and areas for drawing |
 | `ChartDataLabelsMode` | `None` | No data labels |

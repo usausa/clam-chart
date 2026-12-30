@@ -72,7 +72,8 @@ internal static class DataSnapshotBuilder
         var targets = (reader.HasTargetSource || entries) ? DataSnapshot.Rent<double>(count) : null;
         var lows = reader.HasLowSource ? DataSnapshot.Rent<double>(count) : null;
         var sizes = reader.HasSizeSource ? DataSnapshot.Rent<double>(count) : null;
-        var snapshot = new DataSnapshot(count, kind, x, y, items, categories, labels, colors, maximums, targets, lows, sizes);
+        var colorValues = reader.HasColorValueSource ? DataSnapshot.Rent<double>(count) : null;
+        var snapshot = new DataSnapshot(count, kind, x, y, items, categories, labels, colors, maximums, targets, lows, sizes, colorValues);
         try
         {
             for (var i = 0; i < count; i++)
@@ -87,6 +88,7 @@ internal static class DataSnapshotBuilder
                 targets?[i] = reader.ReadTarget(item);
                 lows?[i] = reader.ReadLow(item);
                 sizes?[i] = reader.ReadSize(item);
+                colorValues?[i] = reader.ReadColorValue(item);
             }
         }
         catch

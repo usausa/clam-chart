@@ -38,6 +38,8 @@ internal sealed class CartesianInteraction : SelectionInteraction
 
     public List<ChartTooltipText> TrackedTexts { get; } = [];
 
+    public List<int> TrackedOrder { get; } = [];
+
     public void ClearTracking()
     {
         IsTracking = false;
@@ -49,5 +51,6 @@ internal sealed class CartesianInteraction : SelectionInteraction
         TooltipHeader = null;
         TrackedIndices.Clear();
         TrackedTexts.Clear();
+        TrackedOrder.Clear();
     }
 }

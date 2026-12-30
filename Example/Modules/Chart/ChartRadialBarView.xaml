@@ -54,6 +54,7 @@
                                                 FillMode="Gradient"
                                                 StartAngle="250" SweepAngle="220"
                                                 CapStyle="{Binding CapStyle}"
+                                                ThresholdLabelsVisible="{Binding ThresholdLabelsVisible}"
                                                 ThresholdMarkersVisible="True"
                                                 Thresholds="{Binding LoadThresholds}" />
                     </Grid>
@@ -89,8 +90,13 @@
                                                 DisplayMode="{Binding DisplayMode}"
                                                 LegendValueMode="Percent"
                                                 LegendVisible="True"
+                                                ThresholdLabelsVisible="{Binding ThresholdLabelsVisible}"
                                                 ThresholdMarkersVisible="True"
-                                                Thresholds="{Binding LoadThresholds}" />
+                                                Thresholds="{Binding LoadThresholds}">
+                            <clam:ClamRadialBarView.ValueMappings>
+                                <clam:ChartValueMapping Value="0" Text="停止" Level="Critical" />
+                            </clam:ClamRadialBarView.ValueMappings>
+                        </clam:ClamRadialBarView>
                     </Grid>
                 </Border>
             </Grid>
@@ -199,6 +205,20 @@
                                     </DataTrigger>
                                 </Button.Triggers>
                             </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="閾値" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*">
+                            <Grid Grid.Column="0"
+                                  ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0"
+                                       Style="{StaticResource SheetSwitchLabel}"
+                                       Text="閾値の数字" />
+                                <Switch Grid.Column="1"
+                                        Style="{StaticResource SheetSwitch}"
+                                        IsToggled="{Binding ThresholdLabelsVisible}" />
+                            </Grid>
                         </Grid>
                     </VerticalStackLayout>
                 </DataTemplate>

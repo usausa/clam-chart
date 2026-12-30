@@ -28,7 +28,7 @@ public sealed partial class ChartBarGaugeViewModel : ChartViewModelBase
         new("web-01", 35),
         new("web-02", 62),
         new("db-01", 88),
-        new("batch", 15)
+        new("batch", 0)
     ];
 
     public ObservableCollection<ChartEntry> Months { get; } =
@@ -120,6 +120,11 @@ public sealed partial class ChartBarGaugeViewModel : ChartViewModelBase
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
+            if (entry.Value == 0)
+            {
+                continue;
+            }
+
             var limit = entry.Maximum ?? maximum;
             entries[i] = entry with { Value = Math.Round(Math.Clamp(entry.Value + SampleData.Next(-step * limit, step * limit), minimum, limit)) };
         }

@@ -57,7 +57,7 @@ internal sealed class StackCalculator : IDisposable
 
     private static void Fill(CartesianSeries series, SeriesGeometry geometry)
     {
-        geometry.IsRange = series.Kind == ChartSeriesKind.RangeBar;
+        geometry.IsRange = series.Kind is ChartSeriesKind.RangeBar or ChartSeriesKind.RangeArea;
         if (geometry.IsRange)
         {
             FillRange(series.Data.Y, series.Data.Low, geometry);

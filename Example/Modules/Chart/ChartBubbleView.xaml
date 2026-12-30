@@ -33,17 +33,21 @@
                 <clam:BubbleSeries ItemsSource="{Binding City}"
                                    YKey="margin"
                                    Title="都市部"
+                                   ColorKey="{Binding ColorKey}"
                                    MarkerShape="{Binding MarkerShape}"
                                    MaxBubbleSize="{Binding MaxBubbleSize}"
                                    SizeIncludesZero="{Binding SizeIncludesZero}"
-                                   SizeKey="visitors" />
+                                   SizeKey="visitors"
+                                   Thresholds="{Binding Thresholds}" />
                 <clam:BubbleSeries ItemsSource="{Binding Suburb}"
                                    YKey="margin"
                                    Title="郊外"
+                                   ColorKey="{Binding ColorKey}"
                                    MarkerShape="{Binding MarkerShape}"
                                    MaxBubbleSize="{Binding MaxBubbleSize}"
                                    SizeIncludesZero="{Binding SizeIncludesZero}"
-                                   SizeKey="visitors" />
+                                   SizeKey="visitors"
+                                   Thresholds="{Binding Thresholds}" />
             </clam:ClamChartView>
         </Grid>
 
@@ -111,6 +115,15 @@
                                 <Switch Grid.Column="1"
                                         Style="{StaticResource SheetSwitch}"
                                         IsToggled="{Binding LargeBubbles}" />
+                            </Grid>
+                            <Grid Grid.Column="1"
+                                  ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0"
+                                       Style="{StaticResource SheetSwitchLabel}"
+                                       Text="伸び率で色分け" />
+                                <Switch Grid.Column="1"
+                                        Style="{StaticResource SheetSwitch}"
+                                        IsToggled="{Binding ColorsByGrowth}" />
                             </Grid>
                         </Grid>
                     </VerticalStackLayout>

@@ -6,6 +6,7 @@ public sealed class AreaSeries : LineSeries
 {
     public static readonly BindableProperty FillOpacityProperty = BindableProperty.Create(nameof(FillOpacity), typeof(double), typeof(AreaSeries), 0.1d, validateValue: static (_, value) => ValidateOpacity(value, nameof(FillOpacity)), propertyChanged: OnRenderChanged);
     public static readonly BindableProperty BaselineValueProperty = BindableProperty.Create(nameof(BaselineValue), typeof(double?), typeof(AreaSeries), validateValue: static (_, value) => ChartAxis.ValidateFinite(value, nameof(BaselineValue)), propertyChanged: OnLayoutChanged);
+    public static readonly BindableProperty FillModeProperty = BindableProperty.Create(nameof(FillMode), typeof(ChartFillMode?), typeof(AreaSeries), propertyChanged: OnRenderChanged);
     public static readonly BindableProperty StackGroupProperty = BindableProperty.Create(nameof(StackGroup), typeof(string), typeof(AreaSeries), propertyChanged: OnLayoutChanged);
 
     public double FillOpacity
@@ -18,6 +19,12 @@ public sealed class AreaSeries : LineSeries
     {
         get => (double?)GetValue(BaselineValueProperty);
         set => SetValue(BaselineValueProperty, value);
+    }
+
+    public ChartFillMode? FillMode
+    {
+        get => (ChartFillMode?)GetValue(FillModeProperty);
+        set => SetValue(FillModeProperty, value);
     }
 
     public string? StackGroup
@@ -34,7 +41,4 @@ public sealed class AreaSeries : LineSeries
             StackGroup = StackGroup,
             BaselineValue = BaselineValue
         };
-
-    private static bool ValidateOpacity(object? value, string name) =>
-        (value is not double opacity) || (Double.IsFinite(opacity) && (opacity >= 0) && (opacity <= 1)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be between 0 and 1.");
 }

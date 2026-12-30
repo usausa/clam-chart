@@ -6,5 +6,10 @@ public enum ChartLegendSortKey
     Last,
     Min,
     Max,
-    Mean
+    Mean,
+    First,
+    Total,
+    Count,
+    Range,
+    Difference
 }

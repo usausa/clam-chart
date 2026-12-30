@@ -1,0 +1,189 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamChart;assembly=ClamChart"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
+             xmlns:shell="clr-namespace:Example.Shell"
+             xmlns:models="clr-namespace:Example.Models"
+             xmlns:module="clr-namespace:Example.Modules.Chart"
+             x:Class="Example.Modules.Chart.ChartRangeAreaView"
+             x:DataType="{x:Type module:ChartRangeAreaViewModel}"
+             s:BindingContextResolver.Type="{x:Type module:ChartRangeAreaViewModel}"
+             shell:ShellProperty.Title="Range area"
+             shell:ShellProperty.Function1Text="Back"
+             shell:ShellProperty.Function2Text="Setting"
+             shell:ShellProperty.Function4Text="Data"
+             shell:ShellProperty.Function1Enabled="True"
+             shell:ShellProperty.Function2Enabled="True"
+             shell:ShellProperty.Function4Enabled="True">
+
+    <Grid>
+        <ScrollView>
+            <Grid Style="{StaticResource StatGrid}"
+                  RowDefinitions="300,300">
+                <Border Grid.Row="0"
+                        Style="{StaticResource StatBorder}">
+                    <Grid Style="{StaticResource PanelGrid}"
+                          RowDefinitions="Auto,*">
+                        <Label Grid.Row="0"
+                               Style="{StaticResource PanelTitleLabel}"
+                               Text="月ごとの気温 (°C)" />
+                        <clam:ClamChartView Grid.Row="1"
+                                            ContentPadding="0"
+                                            ValueAccessors="{x:Static models:DailyTemperature.Accessors}"
+                                            XKey="day"
+                                            TrackballMode="LongPress">
+                            <clam:RangeAreaSeries ItemsSource="{Binding Year}"
+                                                  LowKey="low" HighKey="high"
+                                                  Title="最低〜最高"
+                                                  ValueFormat="{}{0:0}°"
+                                                  ConnectNulls="{Binding ConnectNulls}"
+                                                  Interpolation="{Binding Interpolation}" />
+                            <clam:LineSeries ItemsSource="{Binding Year}"
+                                             YKey="average"
+                                             Title="平均"
+                                             ValueFormat="{}{0:0.0}°"
+                                             ShowMarkers="Never"
+                                             ConnectNulls="{Binding ConnectNulls}"
+                                             Interpolation="{Binding Interpolation}" />
+                        </clam:ClamChartView>
+                    </Grid>
+                </Border>
+                <Border Grid.Row="1"
+                        Style="{StaticResource StatBorder}">
+                    <Grid Style="{StaticResource PanelGrid}"
+                          RowDefinitions="Auto,*">
+                        <Label Grid.Row="0"
+                               Style="{StaticResource PanelTitleLabel}"
+                               Text="日ごとの気温 (°C)" />
+                        <clam:ClamChartView Grid.Row="1"
+                                            ContentPadding="0"
+                                            ValueAccessors="{x:Static models:DailyTemperature.Accessors}"
+                                            XKey="day"
+                                            TrackballMode="LongPress">
+                            <clam:RangeAreaSeries ItemsSource="{Binding Month}"
+                                                  LowKey="low" HighKey="high"
+                                                  Title="最低〜最高"
+                                                  ValueFormat="{}{0:0}°"
+                                                  ConnectNulls="{Binding ConnectNulls}"
+                                                  Interpolation="{Binding Interpolation}" />
+                            <clam:LineSeries ItemsSource="{Binding Month}"
+                                             YKey="average"
+                                             Title="平均"
+                                             ValueFormat="{}{0:0.0}°"
+                                             ShowMarkers="Never"
+                                             ConnectNulls="{Binding ConnectNulls}"
+                                             Interpolation="{Binding Interpolation}" />
+                        </clam:ClamChartView>
+                    </Grid>
+                </Border>
+            </Grid>
+        </ScrollView>
+
+        <cmc:BottomSheetView Style="{StaticResource SettingSheet}"
+                             IsOpen="{Binding IsSettingOpen}">
+            <cmc:BottomSheetView.SheetTemplate>
+                <DataTemplate x:DataType="{x:Type module:ChartRangeAreaViewModel}">
+                    <VerticalStackLayout Style="{StaticResource SheetStack}">
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="線の形" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*,*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectInterpolationCommand}"
+                                    CommandParameter="{x:Static clam:ChartLineInterpolation.Linear}"
+                                    Text="直線">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.Linear}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectInterpolationCommand}"
+                                    CommandParameter="{x:Static clam:ChartLineInterpolation.Smooth}"
+                                    Text="なめらか">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.Smooth}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectInterpolationCommand}"
+                                    CommandParameter="{x:Static clam:ChartLineInterpolation.StepAfter}"
+                                    Text="階段">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.StepAfter}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="3"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectInterpolationCommand}"
+                                    CommandParameter="{x:Static clam:ChartLineInterpolation.StepBefore}"
+                                    Text="階段(前)">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding Interpolation}"
+                                                 Value="{x:Static clam:ChartLineInterpolation.StepBefore}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="欠けた値" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectConnectNullsCommand}"
+                                    CommandParameter="{x:Boolean False}"
+                                    Text="切る">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding ConnectNulls}"
+                                                 Value="{x:Boolean False}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectConnectNullsCommand}"
+                                    CommandParameter="{x:Boolean True}"
+                                    Text="つなぐ">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding ConnectNulls}"
+                                                 Value="{x:Boolean True}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </cmc:BottomSheetView.SheetTemplate>
+        </cmc:BottomSheetView>
+    </Grid>
+
+</ContentView>

@@ -301,7 +301,7 @@ internal sealed class StatRenderer : IDisposable
         var halo = style.TextHaloColor.ToSKColor();
         var haloWidth = (float)style.TextHaloWidth;
         float right;
-        if (state.CountUp.IsRunning)
+        if (state.CountUp.IsRunning && state.IsNumber)
         {
             right = DrawCounting(canvas, layout, state, size, baseline, primary, halo, haloWidth);
         }

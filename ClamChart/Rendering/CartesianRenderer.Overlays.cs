@@ -44,11 +44,11 @@ internal sealed partial class CartesianRenderer
         return tones.IsSplit ? ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(tones.Steps, value), style)?.ToSKColor() ?? color : color;
     }
 
-    private static SKColor GetBarColor(CartesianLayout layout, ChartStyle style, ChartSeries item, int seriesIndex, double value, SKColor color) =>
-        layout.GetTones(seriesIndex).IsActive ? GetPointColor(layout, style, seriesIndex, value, color) : (value < 0) && (item is BarSeries { NegativeColor: { } negative }) ? negative.ToSKColor() : color;
+    private static SKColor GetBarColor(CartesianLayout layout, ChartStyle style, ChartSeries item, int seriesIndex, SeriesGeometry geometry, int index, SKColor color) =>
+        layout.GetTones(seriesIndex).IsActive ? GetPointColor(layout, style, seriesIndex, geometry.PaintedValue[index], color) : (geometry.Value[index] < 0) && (item is BarSeries { NegativeColor: { } negative }) ? negative.ToSKColor() : color;
 
     private static double GetColorValue(ChartSeries series, SeriesGeometry geometry, int index) =>
-        (series is LineSeries) && geometry.IsStacked ? geometry.End[index] : geometry.Value[index];
+        (series is LineSeries) && geometry.IsStacked ? geometry.End[index] : geometry.PaintedValue[index];
 
     private static float ToSpanPixel(AxisLayout axis, double value)
     {
@@ -296,7 +296,7 @@ internal sealed partial class CartesianRenderer
         var scale = entrance == ChartEntranceAnimation.Fade ? FadeStartScale + ((1 - FadeStartScale) * (float)display.Ease(display.Progress)) : 1;
         var radius = (float)scatter.MarkerSize * scale / 2;
         var fill = scatter.FillOpacity ?? ScatterFillOpacity;
-        var values = geometry.Value;
+        var values = geometry.PaintedValue;
         var sizes = geometry.Size;
         var bubbles = scatter is BubbleSeries;
         if (bubbles)
@@ -392,9 +392,11 @@ internal sealed partial class CartesianRenderer
     {
         tooltipColors.Clear();
         var indices = interaction.TrackedIndices;
-        for (var s = 0; s < colors.Count; s++)
+        var order = interaction.TrackedOrder;
+        for (var i = 0; i < (order.Count > 0 ? order.Count : colors.Count); i++)
         {
-            var color = colors[s];
+            var s = order.Count > 0 ? order[i] : i;
+            var color = s < colors.Count ? colors[s] : SKColors.Transparent;
             if ((s < indices.Count) && (indices[s] >= 0) && (s < series.Count) && (s < layout.Geometries.Count) && (indices[s] < layout.Geometries[s].Count))
             {
                 color = GetPointColor(layout, style, s, GetColorValue(series[s], layout.Geometries[s], indices[s]), color);
@@ -436,7 +438,7 @@ internal sealed partial class CartesianRenderer
         var total = 0f;
         for (var i = 0; i < length; i++)
         {
-            var value = (float)Math.Max(0, pattern[i % pattern.Count]) * ReferenceLineWidth;
+            var value = ChartDash.GetLength(pattern[i % pattern.Count]) * ReferenceLineWidth;
             changed |= !entry.Intervals[i].Equals(value);
             entry.Intervals[i] = value;
             total += value;

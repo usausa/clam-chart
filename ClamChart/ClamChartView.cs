@@ -231,7 +231,7 @@ public partial class ClamChartView : ChartViewBase
 
             var x = layout.Geometries[s].X;
             var y = item.Data.Y;
-            var lows = item.Kind == ChartSeriesKind.RangeBar ? layout.Geometries[s].Start : y;
+            var lows = layout.Geometries[s].IsRange ? layout.Geometries[s].Start : y;
             var count = 0;
             var minimum = -1;
             var maximum = -1;

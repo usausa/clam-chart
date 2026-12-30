@@ -1,12 +1,13 @@
 namespace ClamChart;
 
 using ClamChart.Layout;
+using ClamChart.Rendering;
 
 public class LineSeries : ChartSeries
 {
     public static readonly BindableProperty ThicknessProperty = BindableProperty.Create(nameof(Thickness), typeof(double), typeof(LineSeries), 2d, validateValue: static (_, value) => ValidateSize(value, nameof(Thickness)), propertyChanged: OnRenderChanged);
     public static readonly BindableProperty InterpolationProperty = BindableProperty.Create(nameof(Interpolation), typeof(ChartLineInterpolation), typeof(LineSeries), ChartLineInterpolation.Linear, propertyChanged: OnLayoutChanged);
-    public static readonly BindableProperty DashPatternProperty = BindableProperty.Create(nameof(DashPattern), typeof(DoubleCollection), typeof(LineSeries), propertyChanged: OnRenderChanged);
+    public static readonly BindableProperty DashPatternProperty = BindableProperty.Create(nameof(DashPattern), typeof(DoubleCollection), typeof(LineSeries), propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty ShowMarkersProperty = BindableProperty.Create(nameof(ShowMarkers), typeof(ChartVisibilityMode), typeof(LineSeries), ChartVisibilityMode.Auto, propertyChanged: OnRenderChanged);
     public static readonly BindableProperty MarkerSizeProperty = BindableProperty.Create(nameof(MarkerSize), typeof(double), typeof(LineSeries), 8d, validateValue: static (_, value) => ValidateSize(value, nameof(MarkerSize)), propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty MarkerShapeProperty = BindableProperty.Create(nameof(MarkerShape), typeof(ChartMarkerShape), typeof(LineSeries), ChartMarkerShape.Circle, propertyChanged: OnRenderChanged);
@@ -83,6 +84,7 @@ public class LineSeries : ChartSeries
         base.CreateLayoutSeries() with
         {
             Interpolation = Interpolation,
+            IsDashed = ChartDash.HasDash(DashPattern),
             ConnectNulls = ConnectNulls,
             MaxGap = MaxGap
         };

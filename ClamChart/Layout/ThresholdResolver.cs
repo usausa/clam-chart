@@ -71,20 +71,15 @@ internal static class ThresholdResolver
         return active;
     }
 
-    public static Color? GetColor(ChartThreshold? threshold, ChartStyle style)
-    {
-        if (threshold is null)
-        {
-            return null;
-        }
+    public static Color? GetColor(ChartThreshold? threshold, ChartStyle style) =>
+        threshold is null ? null : threshold.Color ?? GetLevelColor(threshold.Level, style);
 
-        return threshold.Color ?? threshold.Level switch
-        {
-            ChartThresholdLevel.Good => style.GoodColor,
-            ChartThresholdLevel.Warning => style.WarningColor,
-            ChartThresholdLevel.Serious => style.SeriousColor,
-            ChartThresholdLevel.Critical => style.CriticalColor,
-            _ => null
-        };
-    }
+    public static Color? GetLevelColor(ChartThresholdLevel level, ChartStyle style) => level switch
+    {
+        ChartThresholdLevel.Good => style.GoodColor,
+        ChartThresholdLevel.Warning => style.WarningColor,
+        ChartThresholdLevel.Serious => style.SeriousColor,
+        ChartThresholdLevel.Critical => style.CriticalColor,
+        _ => null
+    };
 }

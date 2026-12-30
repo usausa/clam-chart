@@ -64,10 +64,10 @@
                                             LegendValues="Last,Max,Mean"
                                             Palette="{x:Static models:AppPalettes.MonitorBlue}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:ClamChartView.YAxis>
-                                <clam:NumericAxis Minimum="0" Maximum="100" GridLineColor="{StaticResource BoardLineColor}" />
+                                <clam:NumericAxis Minimum="0" Maximum="100" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
                                              YKey="cpu0"
@@ -106,10 +106,10 @@
                                             LegendValues="Last"
                                             Palette="{x:Static models:AppPalettes.MonitorRed}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:ClamChartView.YAxis>
-                                <clam:NumericAxis Minimum="0" Maximum="100" GridLineColor="{StaticResource BoardLineColor}" />
+                                <clam:NumericAxis Minimum="0" Maximum="100" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
                                              YKey="package"
@@ -148,10 +148,10 @@
                                             LegendValues="Last,Max"
                                             Palette="{x:Static clam:ChartPalettes.PurpleShadesDark}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:ClamChartView.YAxis>
-                                <clam:NumericAxis Minimum="0" GridLineColor="{StaticResource BoardLineColor}" />
+                                <clam:NumericAxis Minimum="0" />
                             </clam:ClamChartView.YAxis>
                             <clam:LineSeries ItemsSource="{Binding Samples}"
                                              YKey="rx"
@@ -182,7 +182,7 @@
                                             Style="{StaticResource BoardChart}"
                                             ValueAccessors="{x:Static models:MonitorSample.Accessors}">
                             <clam:ClamChartView.XAxis>
-                                <clam:DateTimeAxis GridLineColor="{StaticResource BoardLineColor}" WindowSize="{Binding Window}" />
+                                <clam:DateTimeAxis WindowSize="{Binding Window}" />
                             </clam:ClamChartView.XAxis>
                             <clam:BarSeries ItemsSource="{Binding Samples}"
                                             YKey="queue"

@@ -91,10 +91,10 @@ FallbackFonts.Typefaces = [SKTypeface.FromStream(await FileSystem.OpenAppPackage
 
 | Part | Properties |
 |---|---|
-| Theme | Bindable properties on the views, the axes and the series, themed with a MAUI `Style`; the `ClamChartThemes` dictionary carries the light and dark values, with an overlay theme for photos and maps. `FillMode` switches every fill between one color and a gradient |
-| Colors | `Palette` of eight colors in a fixed order, the Material, Grafana and single-hue palettes, `Color` of a series, `ColorKey` of a slice |
+| Theme | Bindable properties on the views, the axes and the series, themed with a MAUI `Style`; the `ClamChartThemes` dictionary carries the light and dark values, with an overlay theme for photos and maps. `FillMode` switches every fill between one color and a gradient, and `FillMode` of an area or a bar series only its own |
+| Colors | `Palette` of eight colors in a fixed order, the Material, Grafana and single-hue palettes, `Color` of a series, `ColorKey` of a slice, `ColorKey` of a bar or a point to color it by another value |
 | Lines | `Thickness`, `Interpolation` (`Linear`, `Smooth`, `StepAfter`, `StepBefore`), `DashPattern`, `ShowMarkers`, `MarkerShape`, `GlowRadius`, `LiveIndicatorVisible` for a pulsing last point |
-| Areas | `FillOpacity`, `BaselineValue`, `StackGroup` |
+| Areas | `FillOpacity`, `BaselineValue`, `StackGroup`, `RangeAreaSeries` for a band between a low and a high value |
 | Bars | `CornerRadius`, `MaxBarWidth`, `BarWidthRatio`, `NegativeColor`, `StackGroup`, `TrackVisible` for a progress track, `Orientation` for horizontal bars, `RangeBarSeries` from a low to a high value |
 | Points | `ScatterSeries` with `MarkerShape` and `FillOpacity`, `BubbleSeries` sized by a value between `MinBubbleSize` and `MaxBubbleSize`, from 0 or from the smallest value (`SizeIncludesZero`) |
 | Pies | `InnerRadius`, `StartAngle` and `SweepAngle` for half donuts, `SegmentGap`, `MaxSlices` with a merged slice, labels inside or outside with leader lines, and the center value |
@@ -102,8 +102,8 @@ FallbackFonts.Typefaces = [SKTypeface.FromStream(await FileSystem.OpenAppPackage
 | Heatmaps | `ClamHeatmapView` as a matrix or a calendar, the Grafana Oranges scale or a `ColorScale` of your own, `CellGap` and a color scale legend |
 | State timelines | `ClamStateTimelineView` with Grafana value mappings (`ValueMappings`) and `Thresholds`, and the panel options of Grafana: `MergeValues`, `ShowValue`, `AlignValue`, `RowHeight`, `FillOpacity` and `LineWidth` |
 | Thresholds | `Thresholds` of a series that color it by its values or by the last one (`ColorBy`), `Thresholds` on either value axis with `ThresholdsMode` lines or bands, reference lines and bands as annotations |
-| Tiles and gauges | `ColorMode` of a KPI tile from a quiet value to a tinted background, basic and segmented gauges, values in the bar color or the text color, threshold markers around radial bars, `BarGlow` for glowing rings, `AlertAnimationEnabled` for a critical value |
-| Labels | Legend as a list or a table with last, minimum, maximum and mean, sortable by a header, data labels, tooltip and axis labels, with a format, a converter or a delegate |
+| Tiles and gauges | `ColorMode` of a KPI tile from a quiet value to a tinted background, `ValueMappings` that turn a value such as 0 into a text and a color, basic and segmented gauges, values in the bar color or the text color, threshold markers and labels around radial bars, `BarGlow` for glowing rings, `AlertAnimationEnabled` for a critical value |
+| Labels | Legend as a list or a table with values such as last, maximum, mean and total, sortable by a header, data labels, a tooltip in the order of the values (`TooltipSortMode`), axis labels at an angle (`LabelRotation`), with a format, a converter or a delegate |
 | Size | `Density` thins the axes, the legend and the labels as the chart gets smaller |
 
 The default look is quiet, with a transparent background and real gaps, so a chart can sit on a card, a photo or a map.  

@@ -82,56 +82,61 @@
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartStateTimeline}"
                 Text="13.State timeline" />
+        <Button Grid.Row="6" Grid.Column="1"
+                Style="{StaticResource MenuButton}"
+                Command="{Binding ForwardCommand}"
+                CommandParameter="{x:Static modules:ViewId.ChartRangeArea}"
+                Text="14.Range area" />
         <Button Grid.Row="7" Grid.Column="0"
                 Style="{StaticResource FeatureMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartTimeSeries}"
-                Text="14.Time series" />
+                Text="15.Time series" />
         <Button Grid.Row="7" Grid.Column="1"
                 Style="{StaticResource FeatureMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartDualAxis}"
-                Text="15.Dual axis" />
+                Text="16.Dual axis" />
         <Button Grid.Row="8" Grid.Column="0"
                 Style="{StaticResource FeatureMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartThreshold}"
-                Text="16.Thresholds" />
+                Text="17.Thresholds" />
         <Button Grid.Row="8" Grid.Column="1"
                 Style="{StaticResource FeatureMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartPalette}"
-                Text="17.Palette" />
+                Text="18.Palette" />
         <Button Grid.Row="9" Grid.Column="0"
                 Style="{StaticResource FeatureMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartOverlay}"
-                Text="18.Overlay" />
+                Text="19.Overlay" />
         <Button Grid.Row="9" Grid.Column="1"
                 Style="{StaticResource FeatureMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartDrawing}"
-                Text="19.Drawing" />
+                Text="20.Drawing" />
         <Button Grid.Row="10" Grid.Column="0"
                 Style="{StaticResource DashboardMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartMonitor}"
-                Text="20.Monitor" />
+                Text="21.Monitor" />
         <Button Grid.Row="10" Grid.Column="1"
                 Style="{StaticResource DashboardMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartLive}"
-                Text="21.Live" />
+                Text="22.Live" />
         <Button Grid.Row="11" Grid.Column="0"
                 Style="{StaticResource DashboardMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartDashboard}"
-                Text="22.Dashboard" />
+                Text="23.Dashboard" />
         <Button Grid.Row="12" Grid.Column="0"
                 Style="{StaticResource ToolMenuButton}"
                 Command="{Binding ForwardCommand}"
                 CommandParameter="{x:Static modules:ViewId.ChartPerformance}"
-                Text="23.Performance" />
+                Text="24.Performance" />
     </Grid>
 
 </ContentView>

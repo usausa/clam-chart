@@ -351,7 +351,7 @@ internal sealed partial class SparklineRenderer : IDisposable
             if (gradient && TryGetTop(count, out var top))
             {
                 paint.Color = SKColors.Black;
-                paint.Shader = areaGradient.Update(fill, top, bottom, false);
+                paint.Shader = areaGradient.Update(fill, top, bottom, bottom, false);
             }
 
             canvas.DrawPath(path, paint);

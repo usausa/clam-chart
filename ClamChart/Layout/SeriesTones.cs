@@ -10,12 +10,15 @@ internal sealed class SeriesTones
 
     public bool IsSplit { get; private set; }
 
+    public bool IsUniform { get; private set; }
+
     public ChartThreshold? Last { get; private set; }
 
     public void Update(IList<ChartThreshold>? source, ChartColorBy colorBy)
     {
         ThresholdResolver.Sort(source, steps);
         IsSplit = IsActive && (colorBy == ChartColorBy.Value);
+        IsUniform = IsSplit && Double.IsNegativeInfinity(steps[^1].Value);
         Last = null;
     }
 

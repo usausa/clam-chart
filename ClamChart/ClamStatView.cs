@@ -30,7 +30,8 @@ public partial class ClamStatView : ChartViewBase
     public static readonly BindableProperty TrendKindProperty = BindableProperty.Create(nameof(TrendKind), typeof(ChartSparklineKind), typeof(ClamStatView), ChartSparklineKind.Area, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty TrendPlacementProperty = BindableProperty.Create(nameof(TrendPlacement), typeof(ChartTrendPlacement), typeof(ClamStatView), ChartTrendPlacement.Bottom, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty TrendFadeEnabledProperty = BindableProperty.Create(nameof(TrendFadeEnabled), typeof(bool), typeof(ClamStatView), false, propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamStatView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateThresholds(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamStatView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateList(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ValueMappingsProperty = BindableProperty.Create(nameof(ValueMappings), typeof(IList<ChartValueMapping>), typeof(ClamStatView), defaultValueCreator: static _ => new ObservableCollection<ChartValueMapping>(), validateValue: static (_, value) => ValidateList(value, nameof(ValueMappings)), propertyChanged: OnValueMappingsChanged);
     public static readonly BindableProperty ColorModeProperty = BindableProperty.Create(nameof(ColorMode), typeof(ChartStatColorMode), typeof(ClamStatView), ChartStatColorMode.None, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty FillProperty = BindableProperty.Create(nameof(Fill), typeof(Color), typeof(ClamStatView), propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty LayoutModeProperty = BindableProperty.Create(nameof(LayoutMode), typeof(ChartStatLayoutMode), typeof(ClamStatView), ChartStatLayoutMode.Auto, propertyChanged: OnLayoutInputChanged);
@@ -41,11 +42,13 @@ public partial class ClamStatView : ChartViewBase
 
     private readonly SparklineCore trend;
     private readonly ChartCollectionWatcher thresholdsWatcher;
+    private readonly ChartCollectionWatcher mappingsWatcher;
     private StatRenderer? renderer;
     private ChartTextFormat valueFormat = ChartTextFormat.Default;
     private ChartTextFormat deltaFormat = ChartTextFormat.Default;
     private ChartValueFormatting formatting = ChartValueFormatting.Default;
     private ChartThreshold? state;
+    private ChartValueMapping? mapping;
     private bool critical;
     private StatLayoutOptions? summaryOptions;
     private bool released;
@@ -166,6 +169,12 @@ public partial class ClamStatView : ChartViewBase
         get => (IList<ChartThreshold>)GetValue(ThresholdsProperty);
         set => SetValue(ThresholdsProperty, value);
     }
+
+    public IList<ChartValueMapping> ValueMappings
+    {
+        get => (IList<ChartValueMapping>)GetValue(ValueMappingsProperty);
+        set => SetValue(ValueMappingsProperty, value);
+    }
 #pragma warning restore CA2227
 
     public ChartStatColorMode ColorMode
@@ -208,8 +217,10 @@ public partial class ClamStatView : ChartViewBase
     {
         trend = new SparklineCore(this, TrendAnimationName, InvalidateData);
         CountUp = new ChartCountUp(this, ValueAnimationName);
-        thresholdsWatcher = new ChartCollectionWatcher(OnThresholdsCollectionChanged, true);
+        thresholdsWatcher = new ChartCollectionWatcher(OnListChanged, true);
         thresholdsWatcher.Watch(Thresholds);
+        mappingsWatcher = new ChartCollectionWatcher(OnListChanged, true);
+        mappingsWatcher.Watch(ValueMappings);
     }
 
     protected override void Dispose(bool disposing)
@@ -222,6 +233,7 @@ public partial class ClamStatView : ChartViewBase
 
         released = true;
         thresholdsWatcher.Deactivate();
+        mappingsWatcher.Deactivate();
         trend.Dispose();
     }
 
@@ -231,12 +243,14 @@ public partial class ClamStatView : ChartViewBase
     {
         trend.Source.Activate();
         thresholdsWatcher.Activate();
+        mappingsWatcher.Activate();
     }
 
     internal override void OnDetached()
     {
         trend.Source.Deactivate();
         thresholdsWatcher.Deactivate();
+        mappingsWatcher.Deactivate();
     }
 
     internal override SkeletonShape SkeletonShape => SkeletonShape.Tile;
@@ -257,20 +271,22 @@ public partial class ClamStatView : ChartViewBase
         var finite = Double.IsFinite(value);
         var colorMode = ColorMode;
         formatting = new ChartValueFormatting(ValueFormatter, ValueConverter, valueFormat, culture);
-        state = ThresholdResolver.Resolve(Thresholds, value);
-        critical = finite && (state?.Level == ChartThresholdLevel.Critical);
+        mapping = ValueMappingResolver.Find(ValueMappings, value);
+        state = ValueMappingResolver.HasTone(mapping) ? null : ThresholdResolver.Resolve(Thresholds, value);
+        var level = state?.Level ?? mapping?.Level ?? ChartThresholdLevel.None;
+        critical = finite && (level == ChartThresholdLevel.Critical);
         var options = summaryOptions = new StatLayoutOptions
         {
             Title = Title,
-            ValueText = finite ? formatting.Format(value) : EmptyText,
-            Unit = finite ? Unit : null,
+            ValueText = finite ? mapping?.Text ?? formatting.Format(value) : EmptyText,
+            Unit = finite && (mapping?.Text is null) ? Unit : null,
             ValueFontSize = ValueFontSize,
             MinValueFontSize = MinValueFontSize,
             Delta = StatDelta.Create(value, PreviousValue, Delta, DeltaMode, deltaFormat, IncreaseIsGood, culture),
             Caption = DeltaCaption,
             DeltaPlacement = DeltaPlacement,
-            IconLevel = colorMode != ChartStatColorMode.None ? state?.Level ?? ChartThresholdLevel.None : ChartThresholdLevel.None,
-            ShowBand = (colorMode == ChartStatColorMode.Indicator) && (ThresholdResolver.GetColor(state, EffectiveStyle) is not null),
+            IconLevel = colorMode != ChartStatColorMode.None ? level : ChartThresholdLevel.None,
+            ShowBand = (colorMode == ChartStatColorMode.Indicator) && (GetStateColor() is not null),
             LayoutMode = LayoutMode,
             TrendPlacement = TrendPlacement,
             HasTrend = trend.Values.HasFinite()
@@ -313,14 +329,14 @@ public partial class ClamStatView : ChartViewBase
         CountUp.Easing = AnimationEasing;
         trend.Interpolator.Easing = AnimationEasing;
         var pulse = AlertAnimationEnabled && critical ? AlertPulse.GetOpacity(EffectPhase) : 1;
-        var renderState = new StatRenderState(ColorMode, ThresholdResolver.GetColor(state, EffectiveStyle), Fill, palette.Count > 0 ? palette[0] : EffectiveStyle.OtherColor, CountUp, formatting, !Double.IsFinite(Value), AccentTextColor, GradientStrength, TrendFadeEnabled, pulse);
+        var renderState = new StatRenderState(ColorMode, GetStateColor(), ValueMappingResolver.HasTone(mapping) ? null : Fill, palette.Count > 0 ? palette[0] : EffectiveStyle.OtherColor, CountUp, formatting, mapping?.Text is null, !Double.IsFinite(Value), AccentTextColor, GradientStrength, TrendFadeEnabled, pulse);
         painter.Render(canvas, ChartLayout, renderState, trend, EffectiveStyle);
     }
 
     private static bool ValidateFontSize(object? value, string name) =>
         (value is double size) && Double.IsFinite(size) && (size > 0) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a positive finite value.");
 
-    private static bool ValidateThresholds(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
+    private static bool ValidateList(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
 
     private static void OnValueChanged(BindableObject bindable, object oldValue, object newValue)
     {
@@ -357,7 +373,16 @@ public partial class ClamStatView : ChartViewBase
         view.InvalidateLayout();
     }
 
-    private void OnThresholdsCollectionChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
+    private static void OnValueMappingsChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ClamStatView)bindable;
+        view.mappingsWatcher.Watch(newValue);
+        view.InvalidateLayout();
+    }
+
+    private void OnListChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
+
+    private Color? GetStateColor() => ValueMappingResolver.GetColor(mapping, EffectiveStyle) ?? ThresholdResolver.GetColor(state, EffectiveStyle);
 
     private StatRenderer EnsureRenderer() => renderer ??= new StatRenderer(EffectiveStyle.FontFamily);
 

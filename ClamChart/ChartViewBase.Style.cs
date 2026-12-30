@@ -8,6 +8,8 @@ public abstract partial class ChartViewBase
     public static readonly BindableProperty MutedTextColorProperty = BindableProperty.Create(nameof(MutedTextColor), typeof(Color), typeof(ChartViewBase), Color.FromArgb("#898781"), propertyChanged: OnStyleRenderChanged);
     public static readonly BindableProperty TextHaloColorProperty = BindableProperty.Create(nameof(TextHaloColor), typeof(Color), typeof(ChartViewBase), Colors.Transparent, propertyChanged: OnStyleRenderChanged);
     public static readonly BindableProperty TextHaloWidthProperty = BindableProperty.Create(nameof(TextHaloWidth), typeof(double), typeof(ChartViewBase), 0d, validateValue: static (_, value) => ChartSeries.ValidateSize(value, nameof(TextHaloWidth)), propertyChanged: OnStyleRenderChanged);
+    public static readonly BindableProperty AxisLineColorProperty = BindableProperty.Create(nameof(AxisLineColor), typeof(Color), typeof(ChartViewBase), Color.FromArgb("#C3C2B7"), propertyChanged: OnStyleRenderChanged);
+    public static readonly BindableProperty GridLineColorProperty = BindableProperty.Create(nameof(GridLineColor), typeof(Color), typeof(ChartViewBase), Color.FromArgb("#E1E0D9"), propertyChanged: OnStyleRenderChanged);
     public static readonly BindableProperty LegendFontSizeProperty = BindableProperty.Create(nameof(LegendFontSize), typeof(double), typeof(ChartViewBase), 12d, validateValue: static (_, value) => ChartAxis.ValidatePositive(value, nameof(LegendFontSize)), propertyChanged: OnStyleChanged);
     public static readonly BindableProperty LegendMarkerSizeProperty = BindableProperty.Create(nameof(LegendMarkerSize), typeof(double), typeof(ChartViewBase), 8d, validateValue: static (_, value) => ChartAxis.ValidatePositive(value, nameof(LegendMarkerSize)), propertyChanged: OnStyleChanged);
     public static readonly BindableProperty DataLabelFontSizeProperty = BindableProperty.Create(nameof(DataLabelFontSize), typeof(double), typeof(ChartViewBase), 11d, validateValue: static (_, value) => ChartAxis.ValidatePositive(value, nameof(DataLabelFontSize)), propertyChanged: OnStyleChanged);
@@ -67,6 +69,18 @@ public abstract partial class ChartViewBase
     {
         get => (double)GetValue(TextHaloWidthProperty);
         set => SetValue(TextHaloWidthProperty, value);
+    }
+
+    public Color AxisLineColor
+    {
+        get => (Color)GetValue(AxisLineColorProperty);
+        set => SetValue(AxisLineColorProperty, value);
+    }
+
+    public Color GridLineColor
+    {
+        get => (Color)GetValue(GridLineColorProperty);
+        set => SetValue(GridLineColorProperty, value);
     }
 
     public double LegendFontSize
@@ -224,6 +238,8 @@ public abstract partial class ChartViewBase
             MutedTextColor = MutedTextColor,
             TextHaloColor = TextHaloColor,
             TextHaloWidth = TextHaloWidth,
+            AxisLineColor = AxisLineColor,
+            GridLineColor = GridLineColor,
             LegendFontSize = LegendFontSize,
             LegendMarkerSize = LegendMarkerSize,
             DataLabelFontSize = DataLabelFontSize,

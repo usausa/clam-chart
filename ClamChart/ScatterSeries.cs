@@ -1,5 +1,6 @@
 namespace ClamChart;
 
+using ClamChart.Data;
 using ClamChart.Layout;
 
 public class ScatterSeries : ChartSeries
@@ -7,6 +8,8 @@ public class ScatterSeries : ChartSeries
     public static readonly BindableProperty MarkerSizeProperty = BindableProperty.Create(nameof(MarkerSize), typeof(double), typeof(ScatterSeries), 8d, validateValue: static (_, value) => ValidateSize(value, nameof(MarkerSize)), propertyChanged: OnRenderChanged);
     public static readonly BindableProperty MarkerShapeProperty = BindableProperty.Create(nameof(MarkerShape), typeof(ChartMarkerShape), typeof(ScatterSeries), ChartMarkerShape.Circle, propertyChanged: OnRenderChanged);
     public static readonly BindableProperty FillOpacityProperty = BindableProperty.Create(nameof(FillOpacity), typeof(double?), typeof(ScatterSeries), validateValue: static (_, value) => ValidateOpacity(value, nameof(FillOpacity)), propertyChanged: OnRenderChanged);
+    public static readonly BindableProperty ColorKeyProperty = BindableProperty.Create(nameof(ColorKey), typeof(string), typeof(ScatterSeries), propertyChanged: OnDataChanged);
+    public static readonly BindableProperty ColorSelectorProperty = BindableProperty.Create(nameof(ColorSelector), typeof(Func<object, double?>), typeof(ScatterSeries), propertyChanged: OnDataChanged);
 
     public double MarkerSize
     {
@@ -26,8 +29,26 @@ public class ScatterSeries : ChartSeries
         set => SetValue(FillOpacityProperty, value);
     }
 
+    public string? ColorKey
+    {
+        get => (string?)GetValue(ColorKeyProperty);
+        set => SetValue(ColorKeyProperty, value);
+    }
+
+    public Func<object, double?>? ColorSelector
+    {
+        get => (Func<object, double?>?)GetValue(ColorSelectorProperty);
+        set => SetValue(ColorSelectorProperty, value);
+    }
+
     internal override ChartSeriesKind Kind => ChartSeriesKind.Scatter;
 
-    private static bool ValidateOpacity(object? value, string name) =>
-        (value is not double opacity) || ((opacity >= 0) && (opacity <= 1)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be from 0 to 1.");
+    internal override ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey, ChartClock clock) =>
+        (ColorKey is null) && (ColorSelector is null)
+            ? base.CreateValueOptions(accessors, xKey, clock)
+            : base.CreateValueOptions(accessors, xKey, clock) with
+            {
+                ColorValueKey = ColorKey,
+                ColorValueSelector = ColorSelector
+            };
 }

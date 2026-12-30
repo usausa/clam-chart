@@ -30,6 +30,10 @@ internal sealed record RadialBarLayoutOptions
 
     public bool ThresholdMarkers { get; init; }
 
+    public IList<ChartThreshold>? LabeledThresholds { get; init; }
+
+    public IList<ChartValueMapping> Mappings { get; init; } = ValueMappingResolver.NoMappings;
+
     public ChartValueFormatting Formatting { get; init; } = ChartValueFormatting.Default;
 
     public bool LegendVisible { get; init; }

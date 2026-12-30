@@ -6,7 +6,8 @@ public sealed class StoreSample
     {
         { "sales", static x => x.Sales },
         { "margin", static x => x.Margin },
-        { "visitors", static x => x.Visitors }
+        { "visitors", static x => x.Visitors },
+        { "growth", static x => x.Growth }
     };
 
     public double Sales { get; init; }
@@ -14,4 +15,6 @@ public sealed class StoreSample
     public double Margin { get; init; }
 
     public double Visitors { get; init; }
+
+    public double Growth { get; init; }
 }

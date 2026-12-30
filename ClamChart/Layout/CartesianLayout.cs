@@ -23,17 +23,26 @@ internal sealed class CartesianLayout : IDisposable
 
     public const string NameHeader = "Name";
 
-    public const string LastHeader = "Last *";
+    private const string CountFormat = "N0";
 
-    public const string MinHeader = "Min";
-
-    public const string MaxHeader = "Max";
-
-    public const string MeanHeader = "Mean";
+    private const double RotatedLabelRatio = 1d / 3;
 
     private const int MaxWindowShifts = 3;
 
     private static readonly IReadOnlyList<string?> NoCategories = [];
+
+    private static readonly (ChartLegendValues Value, ChartLegendSortKey Key, string Header)[] LegendColumns =
+    [
+        (ChartLegendValues.Last, ChartLegendSortKey.Last, "Last *"),
+        (ChartLegendValues.First, ChartLegendSortKey.First, "First *"),
+        (ChartLegendValues.Min, ChartLegendSortKey.Min, "Min"),
+        (ChartLegendValues.Max, ChartLegendSortKey.Max, "Max"),
+        (ChartLegendValues.Mean, ChartLegendSortKey.Mean, "Mean"),
+        (ChartLegendValues.Total, ChartLegendSortKey.Total, "Total"),
+        (ChartLegendValues.Count, ChartLegendSortKey.Count, "Count"),
+        (ChartLegendValues.Range, ChartLegendSortKey.Range, "Range"),
+        (ChartLegendValues.Difference, ChartLegendSortKey.Difference, "Difference")
+    ];
 
     private readonly List<SeriesGeometry> geometries = [];
     private readonly List<AxisLayout> axes = [];
@@ -191,8 +200,13 @@ internal sealed class CartesianLayout : IDisposable
         var verticalLabels = ForVerticalAxes(static axis => axis.ShowsLabels);
         var verticalLineHeight = GetVerticalLineHeight(measurer);
         var labelOffset = Math.Max(LabelGap, verticalLabels ? verticalLineHeight / 2 : 0);
-        top += GetHorizontalExtent(AxisSide.Top, measurer, titleLineHeight, labelOffset, verticalLabels, verticalLineHeight);
-        bottom -= GetHorizontalExtent(AxisSide.Bottom, measurer, titleLineHeight, labelOffset, verticalLabels, verticalLineHeight);
+        foreach (var axis in axes)
+        {
+            axis.MeasureLabelHeight(Categories, measurer, (Bounds.Height * RotatedLabelRatio) - labelOffset);
+        }
+
+        top += GetHorizontalExtent(AxisSide.Top, titleLineHeight, labelOffset, verticalLabels, verticalLineHeight);
+        bottom -= GetHorizontalExtent(AxisSide.Bottom, titleLineHeight, labelOffset, verticalLabels, verticalLineHeight);
         var endSide = GetEndSide();
         var extent = options.LiveIndicatorExtent;
         if (endSide == AxisSide.Top)
@@ -242,7 +256,7 @@ internal sealed class CartesianLayout : IDisposable
         UpdateBarColumnWidth(series);
         foreach (var axis in axes)
         {
-            axis.Place(PlotBounds, Bounds, measurer.GetLineHeight(axis.Options.LabelFontSize), labelOffset);
+            axis.Place(PlotBounds, Bounds, measurer, measurer.GetLineHeight(axis.Options.LabelFontSize), labelOffset);
         }
 
         PlaceBars(series, style);
@@ -410,6 +424,7 @@ internal sealed class CartesianLayout : IDisposable
             var data = series[s].Data;
             var geometry = geometries[s];
             geometry.Reset(data.Count);
+            geometry.SetColorValues(data.ColorValue);
             geometry.Connect(series[s].ConnectNulls, (XAxis.Options.Kind == ChartAxisKind.DateTime) && (series[s].MaxGap is { Ticks: > 0 } gap) ? gap.Ticks : Double.PositiveInfinity);
             data.X.CopyTo(geometry.X);
             tones[s].Update(series[s].Thresholds, series[s].ColorBy);
@@ -435,7 +450,7 @@ internal sealed class CartesianLayout : IDisposable
             if (tones[s].IsActive && !tones[s].IsSplit)
             {
                 var index = FindLastPoint(geometries[s], visibleRange);
-                tones[s].SetLast(index >= 0 ? geometries[s].Value[index] : Double.NaN);
+                tones[s].SetLast(index >= 0 ? geometries[s].PaintedValue[index] : Double.NaN);
             }
         }
     }
@@ -486,15 +501,19 @@ internal sealed class CartesianLayout : IDisposable
         legendSortValues.Clear();
         legendSortColumn = -1;
         legendSortDescending = options.LegendSortMode == ChartSortMode.Descending;
-        var table = options.LegendVisible && (options.LegendMode == ChartLegendMode.Table);
-        if (table)
+        var table = options.LegendMode == ChartLegendMode.Table;
+        if (options.LegendVisible)
         {
             legendHeaders.Add(NameHeader);
             legendHeaderKeys.Add(ChartLegendSortKey.Name);
-            AddLegendHeader(options.LegendValues, ChartLegendValues.Last, LastHeader, ChartLegendSortKey.Last);
-            AddLegendHeader(options.LegendValues, ChartLegendValues.Min, MinHeader, ChartLegendSortKey.Min);
-            AddLegendHeader(options.LegendValues, ChartLegendValues.Max, MaxHeader, ChartLegendSortKey.Max);
-            AddLegendHeader(options.LegendValues, ChartLegendValues.Mean, MeanHeader, ChartLegendSortKey.Mean);
+            foreach (var (value, key, header) in LegendColumns)
+            {
+                if ((options.LegendValues & value) != 0)
+                {
+                    legendHeaders.Add(header);
+                    legendHeaderKeys.Add(key);
+                }
+            }
         }
 
         for (var s = 0; s < series.Count; s++)
@@ -505,26 +524,34 @@ internal sealed class CartesianLayout : IDisposable
                 continue;
             }
 
-            legendEntries.Add(new LegendEntry(s, item.Title, item.Kind == ChartSeriesKind.Line ? LegendMarkerKind.Line : LegendMarkerKind.Dot));
-            if (table && (legendHeaders.Count > 1))
+            if (legendHeaders.Count <= 1)
             {
-                AddLegendValues(s, item, options, culture);
+                legendEntries.Add(new LegendEntry(s, item.Title, GetLegendMarker(item)));
+                continue;
+            }
+
+            var statistics = MeasureLegendValues(s, item);
+            legendEntries.Add(new LegendEntry(s, item.Title, GetLegendMarker(item), null, table || (statistics.Count == 0) ? null : CreateLegendTexts(statistics, item, culture)));
+            if (table)
+            {
+                AddLegendValues(statistics, item, options.LegendSortBy, culture);
             }
         }
 
-        if (table && (options.LegendSortMode != ChartSortMode.None))
+        if (options.LegendVisible && table && (options.LegendSortMode != ChartSortMode.None))
         {
             SortLegend(options, culture);
         }
     }
 
-    private void AddLegendHeader(ChartLegendValues values, ChartLegendValues flag, string header, ChartLegendSortKey key)
+    private static LegendMarkerKind GetLegendMarker(CartesianSeries series)
     {
-        if ((values & flag) != 0)
+        if (series.IsDashed)
         {
-            legendHeaders.Add(header);
-            legendHeaderKeys.Add(key);
+            return LegendMarkerKind.Dash;
         }
+
+        return series.Kind == ChartSeriesKind.Line ? LegendMarkerKind.Line : LegendMarkerKind.Dot;
     }
 
     private void SortLegend(CartesianLayoutOptions options, CultureInfo culture)
@@ -561,15 +588,17 @@ internal sealed class CartesianLayout : IDisposable
         }
     }
 
-    private void AddLegendValues(int seriesIndex, CartesianSeries series, CartesianLayoutOptions options, CultureInfo culture)
+    private LegendStatistics MeasureLegendValues(int seriesIndex, CartesianSeries series)
     {
         var (low, high) = visibleRange;
-        var x = geometries[seriesIndex].X;
-        var y = series.Data.Y;
+        var geometry = geometries[seriesIndex];
+        var x = geometry.X;
+        var y = geometry.IsRange ? geometry.Value : series.Data.Y;
+        var first = Double.NaN;
         var last = Double.NaN;
         var minimum = Double.NaN;
         var maximum = Double.NaN;
-        var sum = 0d;
+        var total = 0d;
         var count = 0;
         for (var i = 0; i < y.Length; i++)
         {
@@ -579,35 +608,46 @@ internal sealed class CartesianLayout : IDisposable
                 continue;
             }
 
+            first = count == 0 ? value : first;
             last = value;
             Include(value, ref minimum, ref maximum);
-            sum += value;
+            total += value;
             count++;
         }
 
-        var axis = GetValueAxis(series.Axis);
-        var values = options.LegendValues;
-        var mean = count > 0 ? sum / count : Double.NaN;
-        AddLegendValue(values, ChartLegendValues.Last, last, series, axis, culture);
-        AddLegendValue(values, ChartLegendValues.Min, minimum, series, axis, culture);
-        AddLegendValue(values, ChartLegendValues.Max, maximum, series, axis, culture);
-        AddLegendValue(values, ChartLegendValues.Mean, mean, series, axis, culture);
-        legendSortValues.Add(options.LegendSortBy switch
-        {
-            ChartLegendSortKey.Last => last,
-            ChartLegendSortKey.Min => minimum,
-            ChartLegendSortKey.Max => maximum,
-            ChartLegendSortKey.Mean => mean,
-            _ => Double.NaN
-        });
+        return new LegendStatistics(count, first, last, minimum, maximum, total);
     }
 
-    private void AddLegendValue(ChartLegendValues values, ChartLegendValues flag, double value, CartesianSeries series, AxisLayout axis, CultureInfo culture)
+    private string[] CreateLegendTexts(in LegendStatistics statistics, CartesianSeries series, CultureInfo culture)
     {
-        if ((values & flag) != 0)
+        var texts = new string[legendHeaders.Count - 1];
+        for (var i = 0; i < texts.Length; i++)
         {
-            legendValues.Add(Double.IsFinite(value) ? FormatValue(value, series, axis, false, culture) : String.Empty);
+            texts[i] = legendHeaders[i + 1] + ": " + FormatLegendValue(statistics, legendHeaderKeys[i + 1], series, culture);
         }
+
+        return texts;
+    }
+
+    private void AddLegendValues(in LegendStatistics statistics, CartesianSeries series, ChartLegendSortKey sortBy, CultureInfo culture)
+    {
+        for (var i = 1; i < legendHeaderKeys.Count; i++)
+        {
+            legendValues.Add(FormatLegendValue(statistics, legendHeaderKeys[i], series, culture));
+        }
+
+        legendSortValues.Add(statistics.GetValue(sortBy));
+    }
+
+    private string FormatLegendValue(in LegendStatistics statistics, ChartLegendSortKey key, CartesianSeries series, CultureInfo culture)
+    {
+        var value = statistics.GetValue(key);
+        if (!Double.IsFinite(value))
+        {
+            return String.Empty;
+        }
+
+        return key == ChartLegendSortKey.Count ? value.ToString(CountFormat, culture) : FormatValue(value, series, GetValueAxis(series.Axis), false, culture);
     }
 
     private double MeasureLegendRows(CartesianLayoutOptions options, IChartTextMeasurer measurer, ChartStyle style) =>
@@ -653,7 +693,7 @@ internal sealed class CartesianLayout : IDisposable
         return height;
     }
 
-    private double GetHorizontalExtent(AxisSide side, IChartTextMeasurer measurer, double titleLineHeight, double labelOffset, bool verticalLabels, double verticalLineHeight)
+    private double GetHorizontalExtent(AxisSide side, double titleLineHeight, double labelOffset, bool verticalLabels, double verticalLineHeight)
     {
         var extent = 0d;
         var labels = false;
@@ -662,7 +702,7 @@ internal sealed class CartesianLayout : IDisposable
             if (axis.Side == side)
             {
                 labels |= axis.ShowsLabels;
-                extent += (axis.ShowsLabels ? labelOffset + measurer.GetLineHeight(axis.Options.LabelFontSize) : 0) + (axis.ShowsTitle ? TitleGap + titleLineHeight : 0);
+                extent += (axis.ShowsLabels ? labelOffset + axis.LabelHeight : 0) + (axis.ShowsTitle ? TitleGap + titleLineHeight : 0);
             }
         }
 
@@ -1114,7 +1154,7 @@ internal sealed class CartesianLayout : IDisposable
 
         for (var s = 0; s < series.Count; s++)
         {
-            labelPoints.Add(series[s].IsVisible ? FindLabelPoints(geometries[s], visibleRange) : (-1, -1, -1));
+            labelPoints.Add(series[s].IsVisible && (series[s].Kind != ChartSeriesKind.RangeArea) ? FindLabelPoints(geometries[s], visibleRange) : (-1, -1, -1));
         }
 
         var all = mode == ChartDataLabelsMode.All;
@@ -1209,7 +1249,7 @@ internal sealed class CartesianLayout : IDisposable
             else
             {
                 axis.MeasureTitle(measurer, style.AxisTitleFontSize, PlotBounds.Width, markers, style.LegendMarkerSize);
-                var labels = axis.ShowsLabels ? labelOffset + measurer.GetLineHeight(axis.Options.LabelFontSize) : 0;
+                var labels = axis.ShowsLabels ? labelOffset + axis.LabelHeight : 0;
                 var y = axis.Side == AxisSide.Top ? PlotBounds.Y - labels - TitleGap - titleLineHeight : PlotBounds.Bottom + labels + TitleGap;
                 row = new ChartRect(PlotBounds.X, y, PlotBounds.Width, titleLineHeight);
             }

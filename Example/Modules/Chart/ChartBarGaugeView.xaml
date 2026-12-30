@@ -56,7 +56,11 @@
                                                BarThickness="16"
                                                DisplayMode="Segmented"
                                                LabelPosition="Left"
-                                               Thresholds="{Binding LoadThresholds}" />
+                                               Thresholds="{Binding LoadThresholds}">
+                            <clam:ClamBarGaugeView.ValueMappings>
+                                <clam:ChartValueMapping Value="0" Text="停止" Level="Critical" />
+                            </clam:ClamBarGaugeView.ValueMappings>
+                        </clam:ClamBarGaugeView>
                     </VerticalStackLayout>
                 </Border>
                 <Border Style="{StaticResource StatBorder}">

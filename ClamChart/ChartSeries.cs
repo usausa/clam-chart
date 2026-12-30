@@ -213,6 +213,9 @@ public abstract class ChartSeries : Element
     internal static bool ValidateRatio(object? value, string name) =>
         (value is double ratio) && (ratio > 0) && (ratio <= 1) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be greater than 0 and not more than 1.");
 
+    internal static bool ValidateOpacity(object? value, string name) =>
+        (value is not double opacity) || (Double.IsFinite(opacity) && (opacity >= 0) && (opacity <= 1)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be between 0 and 1.");
+
     private static bool ValidateThresholds(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
 
     private static void OnThresholdsChanged(BindableObject bindable, object oldValue, object newValue)

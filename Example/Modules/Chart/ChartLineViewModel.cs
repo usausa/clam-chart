@@ -12,9 +12,19 @@ public sealed partial class ChartLineViewModel : ChartViewModelBase
     [ObservableProperty]
     public partial ChartTrackballMode TrackballMode { get; set; } = ChartTrackballMode.LongPress;
 
+    [ObservableProperty]
+    public partial ChartFillMode? FillMode { get; set; } = ChartFillMode.Solid;
+
+    [ObservableProperty]
+    public partial ChartLegendValues LegendValues { get; set; }
+
     public IObserveCommand SelectInterpolationCommand { get; }
 
     public IObserveCommand SelectTrackballCommand { get; }
+
+    public IObserveCommand SelectFillModeCommand { get; }
+
+    public IObserveCommand SelectLegendValuesCommand { get; }
 
     [ObservableProperty]
     public partial bool TrackballSnapEnabled { get; set; } = true;
@@ -29,6 +39,8 @@ public sealed partial class ChartLineViewModel : ChartViewModelBase
     {
         SelectInterpolationCommand = MakeDelegateCommand<ChartLineInterpolation>(x => Interpolation = x);
         SelectTrackballCommand = MakeDelegateCommand<ChartTrackballMode>(SelectTrackball);
+        SelectFillModeCommand = MakeDelegateCommand<ChartFillMode>(x => FillMode = x);
+        SelectLegendValuesCommand = MakeDelegateCommand<ChartLegendValues>(x => LegendValues = x);
         foreach (var month in SampleData.Months)
         {
             Sales.Add(Create(month));

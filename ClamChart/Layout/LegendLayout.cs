@@ -60,7 +60,7 @@ internal sealed class LegendLayout
     public bool IsVisible { get; private set; }
 
     public static double GetMarkerWidth(LegendMarkerKind marker, double markerSize) =>
-        marker == LegendMarkerKind.Line ? markerSize * LineMarkerRatio : markerSize;
+        marker == LegendMarkerKind.Dot ? markerSize : markerSize * LineMarkerRatio;
 
     public void Clear()
     {
@@ -85,6 +85,7 @@ internal sealed class LegendLayout
         var rowHeight = Math.Max(lineHeight, markerSize);
         var row = 0;
         var x = 0d;
+        var y = 0d;
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
@@ -95,10 +96,11 @@ internal sealed class LegendLayout
             var textWidth = measurer.Measure(entry.Text, fontSize, textMaxWidth);
             var width = markerWidth + MarkerGap + textWidth + valueSpace;
             var start = x > 0 ? x + ItemGap : 0;
-            if ((x > 0) && (start + width > availableWidth))
+            if ((x > 0) && (start + width + MeasureValues(entry, measurer, fontSize) > availableWidth))
             {
                 row++;
                 start = 0;
+                y = items[^1].Bounds.Bottom + RowGap;
             }
 
             if (row >= maxRows)
@@ -107,19 +109,20 @@ internal sealed class LegendLayout
                 break;
             }
 
-            items.Add(CreateItem(entry.SeriesIndex, start, row * (rowHeight + RowGap), rowHeight, lineHeight, markerWidth, markerSize, textWidth, textMaxWidth, valueWidth, width));
-            x = start + width;
+            var (right, lines) = AddValues(i, entry, start + markerWidth + MarkerGap, start + width, availableWidth, y + ((rowHeight - lineHeight) / 2), lineHeight, measurer, fontSize);
+            items.Add(CreateItem(entry.SeriesIndex, start, y, rowHeight, lineHeight, markerWidth, markerSize, textWidth, textMaxWidth, valueWidth, right - start, lines));
+            x = lines > 0 ? availableWidth : right;
         }
 
+        var height = items.Count > 0 ? items[^1].Bounds.Bottom : 0;
         if (OverflowCount > 0)
         {
             PlaceOverflowInRow(availableWidth, measurer, fontSize, rowHeight, lineHeight);
+            height = Math.Max(items.Count > 0 ? items[^1].Bounds.Bottom : 0, OverflowBounds.Y + ((rowHeight + lineHeight) / 2));
         }
 
-        var rows = GetRowCount(rowHeight);
-        var height = rows > 0 ? (rows * rowHeight) + ((rows - 1) * RowGap) : 0;
         Bounds = new ChartRect(0, 0, availableWidth, height);
-        IsVisible = rows > 0;
+        IsVisible = height > 0;
         return height;
     }
 
@@ -136,36 +139,52 @@ internal sealed class LegendLayout
         {
             var entry = entries[i];
             var markerWidth = GetMarkerWidth(entry.Marker, markerSize);
-            width = Math.Max(width, markerWidth + MarkerGap + measurer.Measure(entry.Text, fontSize, Double.PositiveInfinity));
+            width = Math.Max(width, markerWidth + MarkerGap + measurer.Measure(entry.Text, fontSize, Double.PositiveInfinity) + MeasureValues(entry, measurer, fontSize));
             hasValues |= entry.Value is not null;
             valueColumn = Math.Max(valueColumn, MeasureValue(entry, measurer, fontSize));
         }
 
         var valueSpace = hasValues ? ValueGap + valueColumn : 0;
         width = Math.Min(width + valueSpace, maxWidth);
-        var capacity = (int)Math.Floor((availableHeight + RowGap) / (rowHeight + RowGap));
-        var shown = entries.Count <= capacity ? entries.Count : Math.Max(0, capacity - 1);
-        for (var i = 0; i < shown; i++)
+        var bottom = 0d;
+        for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
             var markerWidth = GetMarkerWidth(entry.Marker, markerSize);
             var textMaxWidth = Math.Max(0, width - markerWidth - MarkerGap - valueSpace);
             var textWidth = measurer.Measure(entry.Text, fontSize, textMaxWidth);
-            var itemWidth = hasValues ? width : markerWidth + MarkerGap + textWidth;
-            items.Add(CreateItem(entry.SeriesIndex, 0, i * (rowHeight + RowGap), rowHeight, lineHeight, markerWidth, markerSize, textWidth, textMaxWidth, MeasureValue(entry, measurer, fontSize), itemWidth));
+            var y = i > 0 ? bottom + RowGap : 0;
+            var (right, lines) = AddValues(i, entry, markerWidth + MarkerGap, markerWidth + MarkerGap + textWidth, width, y + ((rowHeight - lineHeight) / 2), lineHeight, measurer, fontSize);
+            bottom = y + rowHeight + (lines * lineHeight);
+            if (bottom > availableHeight)
+            {
+                OverflowCount = entries.Count - i;
+                RemoveValues(i);
+                break;
+            }
+
+            items.Add(CreateItem(entry.SeriesIndex, 0, y, rowHeight, lineHeight, markerWidth, markerSize, textWidth, textMaxWidth, MeasureValue(entry, measurer, fontSize), hasValues ? width : right, lines));
         }
 
-        var rows = shown;
-        if (shown < entries.Count)
+        bottom = items.Count > 0 ? items[^1].Bounds.Bottom : 0;
+        if (OverflowCount > 0)
         {
-            OverflowCount = entries.Count - shown;
+            while ((items.Count > 0) && (bottom + RowGap + rowHeight > availableHeight))
+            {
+                items.RemoveAt(items.Count - 1);
+                RemoveValues(items.Count);
+                OverflowCount++;
+                bottom = items.Count > 0 ? items[^1].Bounds.Bottom : 0;
+            }
+
+            var y = items.Count > 0 ? bottom + RowGap : 0;
             OverflowText = FormatOverflow(OverflowCount);
-            OverflowBounds = new ChartRect(0, (shown * (rowHeight + RowGap)) + ((rowHeight - lineHeight) / 2), Math.Min(width, measurer.Measure(OverflowText, fontSize, width)), lineHeight);
-            rows++;
+            OverflowBounds = new ChartRect(0, y + ((rowHeight - lineHeight) / 2), Math.Min(width, measurer.Measure(OverflowText, fontSize, width)), lineHeight);
+            bottom = y + rowHeight;
         }
 
-        Bounds = new ChartRect(0, 0, width, rows > 0 ? (rows * rowHeight) + ((rows - 1) * RowGap) : 0);
-        IsVisible = rows > 0;
+        Bounds = new ChartRect(0, 0, width, bottom);
+        IsVisible = bottom > 0;
         return width;
     }
 
@@ -279,10 +298,62 @@ internal sealed class LegendLayout
     private static double MeasureValue(LegendEntry entry, IChartTextMeasurer measurer, double fontSize) =>
         entry.Value is null ? 0 : measurer.Measure(entry.Value, fontSize, Double.PositiveInfinity);
 
-    private static LegendItemLayout CreateItem(int seriesIndex, double x, double y, double rowHeight, double lineHeight, double markerWidth, double markerSize, double textWidth, double textMaxWidth, double valueWidth, double width) =>
+    private static double MeasureValues(LegendEntry entry, IChartTextMeasurer measurer, double fontSize)
+    {
+        var width = 0d;
+        if (entry.Values is { } values)
+        {
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var i = 0; i < values.Count; i++)
+            {
+                width += ValueGap + measurer.Measure(values[i], fontSize, Double.PositiveInfinity);
+            }
+        }
+
+        return width;
+    }
+
+    private (double Right, int Lines) AddValues(int row, LegendEntry entry, double left, double nameRight, double limit, double y, double lineHeight, IChartTextMeasurer measurer, double fontSize)
+    {
+        var right = nameRight;
+        var lines = 0;
+        if (entry.Values is not { } values)
+        {
+            return (right, lines);
+        }
+
+        var x = nameRight + ValueGap;
+        var maxWidth = Math.Max(0, limit - left);
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < values.Count; i++)
+        {
+            var width = measurer.Measure(values[i], fontSize, maxWidth);
+            if ((x > left) && (x + width > limit))
+            {
+                x = left;
+                lines++;
+            }
+
+            cells.Add(new LegendCell(row, values[i], new ChartRect(x, y + (lines * lineHeight), width, lineHeight), maxWidth));
+            right = Math.Max(right, x + width);
+            x += width + ValueGap;
+        }
+
+        return (right, lines);
+    }
+
+    private void RemoveValues(int row)
+    {
+        while ((cells.Count > 0) && (cells[^1].Row >= row))
+        {
+            cells.RemoveAt(cells.Count - 1);
+        }
+    }
+
+    private static LegendItemLayout CreateItem(int seriesIndex, double x, double y, double rowHeight, double lineHeight, double markerWidth, double markerSize, double textWidth, double textMaxWidth, double valueWidth, double width, int lines) =>
         new(
             seriesIndex,
-            new ChartRect(x, y, width, rowHeight),
+            new ChartRect(x, y, width, rowHeight + (lines * lineHeight)),
             new ChartRect(x, y + ((rowHeight - markerSize) / 2), markerWidth, markerSize),
             new ChartRect(x + markerWidth + MarkerGap, y + ((rowHeight - lineHeight) / 2), textWidth, lineHeight),
             textMaxWidth,
@@ -351,27 +422,18 @@ internal sealed class LegendLayout
         {
             OverflowText = FormatOverflow(OverflowCount);
             var width = measurer.Measure(OverflowText, fontSize, Double.PositiveInfinity);
-            var start = items.Count > 0 ? items[^1].Bounds.Right + ItemGap : 0;
+            var wrapped = (items.Count > 0) && (cells.Count > 0) && (cells[^1].Row == items.Count - 1);
+            var start = items.Count == 0 ? 0 : (wrapped ? cells[^1].Bounds.Right : items[^1].Bounds.Right) + ItemGap;
             if ((items.Count == 0) || (start + width <= availableWidth))
             {
-                var y = items.Count > 0 ? items[^1].Bounds.Y : 0;
-                OverflowBounds = new ChartRect(start, y + ((rowHeight - lineHeight) / 2), width, lineHeight);
+                var y = items.Count == 0 ? (rowHeight - lineHeight) / 2 : wrapped ? cells[^1].Bounds.Y : items[^1].Text.Y;
+                OverflowBounds = new ChartRect(start, y, width, lineHeight);
                 return;
             }
 
             items.RemoveAt(items.Count - 1);
+            RemoveValues(items.Count);
             OverflowCount++;
         }
-    }
-
-    private int GetRowCount(double rowHeight)
-    {
-        var bottom = items.Count > 0 ? items[^1].Bounds.Bottom : 0;
-        if (OverflowCount > 0)
-        {
-            bottom = Math.Max(bottom, OverflowBounds.Bottom);
-        }
-
-        return bottom > 0 ? (int)Math.Round((bottom + RowGap) / (rowHeight + RowGap)) : 0;
     }
 }

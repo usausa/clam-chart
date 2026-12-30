@@ -10,7 +10,8 @@ public partial class ClamChartView
 {
     public static readonly BindableProperty TrackballModeProperty = BindableProperty.Create(nameof(TrackballMode), typeof(ChartTrackballMode), typeof(ClamChartView), ChartTrackballMode.None, propertyChanged: OnInputModeChanged);
     public static readonly BindableProperty TrackballSnapEnabledProperty = BindableProperty.Create(nameof(TrackballSnapEnabled), typeof(bool), typeof(ClamChartView), true, propertyChanged: OnTrackballSnapEnabledChanged);
-    public static readonly BindableProperty TooltipVisibleProperty = BindableProperty.Create(nameof(TooltipVisible), typeof(bool), typeof(ClamChartView), true, propertyChanged: OnTooltipVisibleChanged);
+    public static readonly BindableProperty TooltipVisibleProperty = BindableProperty.Create(nameof(TooltipVisible), typeof(bool), typeof(ClamChartView), true, propertyChanged: OnTooltipInputChanged);
+    public static readonly BindableProperty TooltipSortModeProperty = BindableProperty.Create(nameof(TooltipSortMode), typeof(ChartSortMode), typeof(ClamChartView), ChartSortMode.None, propertyChanged: OnTooltipInputChanged);
     public static readonly BindableProperty TrackedItemProperty = BindableProperty.Create(nameof(TrackedItem), typeof(object), typeof(ClamChartView), defaultBindingMode: BindingMode.OneWayToSource);
     public static readonly BindableProperty TrackedIndexProperty = BindableProperty.Create(nameof(TrackedIndex), typeof(int), typeof(ClamChartView), -1, BindingMode.OneWayToSource);
     public static readonly BindableProperty TrackingChangedCommandProperty = BindableProperty.Create(nameof(TrackingChangedCommand), typeof(ICommand), typeof(ClamChartView));
@@ -43,6 +44,12 @@ public partial class ClamChartView
         set => SetValue(TooltipVisibleProperty, value);
     }
 
+    public ChartSortMode TooltipSortMode
+    {
+        get => (ChartSortMode)GetValue(TooltipSortModeProperty);
+        set => SetValue(TooltipSortModeProperty, value);
+    }
+
     public object? TrackedItem
     {
         get => GetValue(TrackedItemProperty);
@@ -70,6 +77,8 @@ public partial class ClamChartView
     internal override ChartTrackballMode InputTrackballMode => EffectiveDensity == ChartDensity.Minimal ? ChartTrackballMode.None : TrackballMode;
 
     internal string? TooltipHeader => interaction.TooltipHeader;
+
+    internal IReadOnlyList<ChartTooltipText> TooltipTexts => interaction.TrackedTexts;
 
     internal Point TooltipPoint => interaction.TrackPoint;
 
@@ -131,7 +140,7 @@ public partial class ClamChartView
         view.InvalidateCanvas();
     }
 
-    private static void OnTooltipVisibleChanged(BindableObject bindable, object oldValue, object newValue)
+    private static void OnTooltipInputChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamChartView)bindable;
         view.EnsureTrackingLayout();
@@ -287,7 +296,9 @@ public partial class ClamChartView
     private void UpdateTrackingTexts()
     {
         var texts = interaction.TrackedTexts;
+        var order = interaction.TrackedOrder;
         texts.Clear();
+        order.Clear();
         interaction.TooltipHeader = null;
         if (!interaction.IsTracking || (interaction.IsFollowing && (TrackingGroupMode != ChartTrackingGroupMode.Tooltip)) || !TooltipVisible || (interaction.LeadSeries < 0))
         {
@@ -295,9 +306,20 @@ public partial class ClamChartView
         }
 
         var indices = interaction.TrackedIndices;
-        for (var s = 0; s < indices.Count; s++)
+        if (TooltipSortMode == ChartSortMode.None)
         {
-            texts.Add(indices[s] >= 0 ? GetTrackingText(s, indices[s]) : default);
+            for (var s = 0; s < indices.Count; s++)
+            {
+                texts.Add(indices[s] >= 0 ? GetTrackingText(s, indices[s]) : default);
+            }
+        }
+        else
+        {
+            SortTracked(indices, order, TooltipSortMode == ChartSortMode.Descending);
+            foreach (var s in order)
+            {
+                texts.Add(GetTrackingText(s, indices[s]));
+            }
         }
 
         var x = ChartLayout.Geometries[interaction.LeadSeries].X[interaction.LeadIndex];
@@ -309,6 +331,35 @@ public partial class ClamChartView
 
         interaction.TooltipHeader = header;
     }
+
+    private void SortTracked(List<int> indices, List<int> order, bool descending)
+    {
+        for (var s = 0; s < indices.Count; s++)
+        {
+            if (indices[s] < 0)
+            {
+                continue;
+            }
+
+            var value = GetTrackedValue(s, indices[s]);
+            var place = order.Count;
+            while ((place > 0) && IsBefore(value, GetTrackedValue(order[place - 1], indices[order[place - 1]]), descending))
+            {
+                place--;
+            }
+
+            order.Insert(place, s);
+        }
+    }
+
+    private double GetTrackedValue(int seriesIndex, int index)
+    {
+        var geometry = ChartLayout.Geometries[seriesIndex];
+        return geometry.IsRange ? geometry.Value[index] : layoutSeries[seriesIndex].Data.Y[index];
+    }
+
+    private static bool IsBefore(double value, double other, bool descending) =>
+        descending ? value > other : value < other;
 
     internal ChartTooltipText GetTrackingText(int seriesIndex, int index)
     {
@@ -333,9 +384,9 @@ public partial class ClamChartView
         var axis = ChartLayout.GetValueAxis(item.Axis);
         var culture = ResolveFormatCulture();
         var value = CartesianLayout.FormatValue(item.Data.Y[index], item, axis, false, culture);
-        if (item.Kind == ChartSeriesKind.RangeBar)
+        var geometry = ChartLayout.Geometries[seriesIndex];
+        if (geometry.IsRange)
         {
-            var geometry = ChartLayout.Geometries[seriesIndex];
             value = CartesianLayout.FormatValue(geometry.Start[index], item, axis, false, culture) + " – " + CartesianLayout.FormatValue(geometry.End[index], item, axis, false, culture);
         }
         else if (item.IsBubble && (index < item.Data.Size.Length) && Double.IsFinite(item.Data.Size[index]))

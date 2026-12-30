@@ -15,6 +15,7 @@ internal sealed class DataSnapshot : IDisposable
     private double[]? targets;
     private double[]? lows;
     private double[]? sizes;
+    private double[]? colorValues;
 
     public static DataSnapshot Empty { get; } = new(0, ChartXKind.Index, null, null, null, null, null, null);
 
@@ -30,13 +31,15 @@ internal sealed class DataSnapshot : IDisposable
 
     public ReadOnlySpan<double> Size => sizes is null ? default : sizes.AsSpan(0, Count);
 
+    public ReadOnlySpan<double> ColorValue => colorValues is null ? default : colorValues.AsSpan(0, Count);
+
     public bool HasCategories => categories is not null;
 
     public bool HasLabels => labels is not null;
 
     public bool HasColors => colors is not null;
 
-    public DataSnapshot(int count, ChartXKind xKind, double[]? x, double[]? y, object?[]? items, string?[]? categories, string?[]? labels, Color?[]? colors, double[]? maximums = null, double[]? targets = null, double[]? lows = null, double[]? sizes = null)
+    public DataSnapshot(int count, ChartXKind xKind, double[]? x, double[]? y, object?[]? items, string?[]? categories, string?[]? labels, Color?[]? colors, double[]? maximums = null, double[]? targets = null, double[]? lows = null, double[]? sizes = null, double[]? colorValues = null)
     {
         Count = count;
         XKind = xKind;
@@ -50,6 +53,7 @@ internal sealed class DataSnapshot : IDisposable
         this.targets = targets;
         this.lows = lows;
         this.sizes = sizes;
+        this.colorValues = colorValues;
     }
 
     public void Dispose()
@@ -65,6 +69,7 @@ internal sealed class DataSnapshot : IDisposable
         Return(ref targets);
         Return(ref lows);
         Return(ref sizes);
+        Return(ref colorValues);
     }
 
     public object? GetItem(int index) => items is null ? Y[index] : items[index];

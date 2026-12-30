@@ -5,15 +5,19 @@ using ClamChart.Rendering;
 
 internal sealed record AxisLayoutOptions
 {
+    private static readonly AxisRangeOptions DefaultRange = new();
+
+    public static AxisLayoutOptions Default { get; } = new();
+
     public ChartAxisKind Kind { get; init; }
 
     public ChartClock Clock { get; init; } = ChartClock.Utc;
 
     public double LabelFontSize { get; init; } = 11;
 
-    public Color LineColor { get; init; } = Color.FromArgb("#C3C2B7");
+    public Color? LineColor { get; init; }
 
-    public Color GridLineColor { get; init; } = Color.FromArgb("#E1E0D9");
+    public Color? GridLineColor { get; init; }
 
     public double GridLineThickness { get; init; }
 
@@ -27,7 +31,9 @@ internal sealed record AxisLayoutOptions
 
     public int? LabelMaxLength { get; init; }
 
-    public AxisRangeOptions Range { get; init; } = new();
+    public double LabelRotation { get; init; }
+
+    public AxisRangeOptions Range { get; init; } = DefaultRange;
 
     public ChartTickAlignment TickAlignment { get; init; }
 

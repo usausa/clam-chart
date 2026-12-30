@@ -8,6 +8,10 @@ public sealed class ChartAxisStyleTests
 
     private static readonly SKColor Blue = new(0, 0, 255);
 
+    private static readonly SKColor Green = new(0, 255, 0);
+
+    private static readonly SKColor Yellow = new(255, 255, 0);
+
     [Fact]
     public void AxisCarriesItsOwnDefaults()
     {
@@ -16,8 +20,8 @@ public sealed class ChartAxisStyleTests
 
         // Act & Assert
         Assert.Equal(11d, axis.LabelFontSize);
-        Assert.Equal(Color.FromArgb("#C3C2B7"), axis.LineColor);
-        Assert.Equal(Color.FromArgb("#E1E0D9"), axis.GridLineColor);
+        Assert.Null(axis.LineColor);
+        Assert.Null(axis.GridLineColor);
         Assert.Equal(0d, axis.GridLineThickness);
     }
 
@@ -48,6 +52,113 @@ public sealed class ChartAxisStyleTests
         // Assert
         Assert.True(Contains(bitmap, Red), "縦の罫線が X 軸の色で描かれていない");
         Assert.True(Contains(bitmap, Blue), "横の罫線が Y 軸の色で描かれていない");
+    }
+
+    [Fact]
+    public void AnAxisWithoutColorsUsesTheColorsOfTheView()
+    {
+        // Arrange
+        using var view = new TestClamChartView { AxisLineColor = Colors.Blue, GridLineColor = Colors.Red };
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(Contains(bitmap, Red), "罫線がビューの色で描かれていない");
+        Assert.True(Contains(bitmap, Blue), "基線がビューの色で描かれていない");
+    }
+
+    [Fact]
+    public void TheColorsOfAnAxisComeBeforeThoseOfTheView()
+    {
+        // Arrange
+        using var view = new TestClamChartView { AxisLineColor = Colors.Lime, GridLineColor = Colors.Lime };
+        view.YAxis = new NumericAxis { LineColor = Colors.Blue, GridLineColor = Colors.Red };
+        view.SecondaryYAxis = new NumericAxis { LineColor = Colors.Yellow, TickAlignment = ChartTickAlignment.Independent };
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 20, 70, 30 }, Color = Colors.Black, YAxis = ChartAxisTarget.Secondary });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(Contains(bitmap, Red), "罫線が軸の色で描かれていない");
+        Assert.True(Contains(bitmap, Blue), "基線が軸の色で描かれていない");
+        Assert.True(Contains(bitmap, Yellow), "第 2 軸の目盛りが軸の色で描かれていない");
+        Assert.False(Contains(bitmap, Green), "軸の色があるのにビューの色で描かれている");
+    }
+
+    [Fact]
+    public void TheTicksOfTheSecondaryAxisUseTheAxisLineColorOfTheView()
+    {
+        // Arrange
+        using var view = new TestClamChartView { AxisLineColor = Colors.Blue };
+        view.YAxis = new NumericAxis { LineColor = Colors.Transparent };
+        view.SecondaryYAxis = new NumericAxis { TickAlignment = ChartTickAlignment.Independent };
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 20, 70, 30 }, Color = Colors.Black, YAxis = ChartAxisTarget.Secondary });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(Contains(bitmap, Blue), "第 2 軸の目盛りがビューの色で描かれていない");
+    }
+
+    [Fact]
+    public void TheHairlinesOfTheLegendTableUseTheGridLineColorOfTheView()
+    {
+        // Arrange
+        using var view = new TestClamChartView { GridLineColor = Colors.Red, LegendVisible = true, LegendMode = ChartLegendMode.Table, LegendValues = ChartLegendValues.Max };
+        view.YAxis = new NumericAxis { GridLinesVisible = false };
+        view.Series.Add(new LineSeries { Title = "A", ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(Contains(bitmap, Red), "凡例の表の罫線がビューの色で描かれていない");
+    }
+
+    [Fact]
+    public void ColorsOfTheViewChangedAfterADrawAreUsed()
+    {
+        // Arrange
+        using var view = new TestClamChartView { AxisLineColor = Colors.Lime, GridLineColor = Colors.Lime };
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
+        using var before = view.Paint(360, 240);
+
+        // Act
+        view.AxisLineColor = Colors.Blue;
+        view.GridLineColor = Colors.Red;
+        using var after = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(Contains(before, Green), "変える前の色で描かれていない");
+        Assert.False(Contains(after, Green), "変える前の色が残っている");
+        Assert.True(Contains(after, Red), "罫線が変えた後の色で描かれていない");
+        Assert.True(Contains(after, Blue), "基線が変えた後の色で描かれていない");
+    }
+
+    [Fact]
+    public void TheColorOfAChartTypeComesBeforeTheOneOfEveryChart()
+    {
+        // Arrange
+        using var radar = new TestClamRadarChartView { GridLineColor = Colors.Red };
+        using var timeline = new TestClamStateTimelineView { GridLineColor = Colors.Red };
+        using var sparkline = new TestClamSparklineView { AxisLineColor = Colors.Red };
+
+        // Act & Assert
+        Assert.Equal(Colors.Red, radar.EffectiveStyle.GridLineColor);
+        Assert.Equal(Colors.Red, timeline.EffectiveStyle.GridLineColor);
+        Assert.Equal(Colors.Red, sparkline.EffectiveStyle.AxisLineColor);
+        radar.WebColor = Colors.Blue;
+        timeline.SeparatorColor = Colors.Blue;
+        sparkline.BaselineColor = Colors.Blue;
+        Assert.Equal(Colors.Blue, radar.EffectiveStyle.GridLineColor);
+        Assert.Equal(Colors.Blue, timeline.EffectiveStyle.GridLineColor);
+        Assert.Equal(Colors.Blue, sparkline.EffectiveStyle.AxisLineColor);
     }
 
     [Fact]

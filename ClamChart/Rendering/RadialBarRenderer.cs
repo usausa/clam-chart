@@ -21,6 +21,8 @@ internal sealed class RadialBarRenderer : IDisposable
 
     private const int BufferSize = 64;
 
+    private const double ThresholdRatio = -1;
+
     private static readonly SKColor LightSegmentColor = new(36, 41, 46, LightSegmentAlpha);
 
     private static readonly SKColor DarkSegmentColor = new(204, 204, 220, DarkSegmentAlpha);
@@ -73,12 +75,16 @@ internal sealed class RadialBarRenderer : IDisposable
         var previous = progress < 1 ? FindSelection(display, interaction.Previous) : null;
         var selection = new PieSelection(previous, current, progress, style.DimmedOpacity, 0);
         DrawRings(canvas, layout, display, selection, state, style);
+        DrawThresholdLabels(canvas, layout, style, display.EntranceAlpha);
         DrawCenter(canvas, layout, display, style, selection, centerCount, countedKey);
         DrawLegend(canvas, layout, state, style);
     }
 
     private static SKColor GetBaseColor(RadialBarRow row, RadialBarRenderState state, ChartStyle style) =>
         (row.Color ?? (row.Slot < state.Palette.Count ? state.Palette[row.Slot] : style.OtherColor)).ToSKColor();
+
+    private static (SKColor Color, RadialBarRenderState State) GetTones(RadialBarRow row, RadialBarRenderState state, ChartStyle style) =>
+        ValueMappingResolver.GetColor(row.Mapping, style) is { } mapped ? (mapped.ToSKColor(), state with { Thresholds = ValueMappingResolver.NoThresholds }) : (GetBaseColor(row, state, style), state);
 
     private static SKColor GetColor(RadialBarRenderState state, double percent, SKColor baseColor, ChartStyle style)
     {
@@ -149,10 +155,10 @@ internal sealed class RadialBarRenderer : IDisposable
                 }
 
                 var ratio = Double.IsNaN(row.Percent) ? 0 : display.GetRatio(i);
-                var baseColor = GetBaseColor(row, state, style);
+                var (baseColor, tones) = GetTones(row, state, style);
                 if (layout.DisplayMode == ChartRadialBarMode.Segmented)
                 {
-                    DrawSegments(canvas, layout, radius, ratio, baseColor, state, style, alpha, false);
+                    DrawSegments(canvas, layout, radius, ratio, baseColor, tones, style, alpha, false);
                     continue;
                 }
 
@@ -168,11 +174,11 @@ internal sealed class RadialBarRenderer : IDisposable
 
                 if (style.FillMode == ChartFillMode.Gradient)
                 {
-                    DrawGradientBar(canvas, layout, row, radius, ratio, baseColor, state, style, alpha);
+                    DrawGradientBar(canvas, layout, row, radius, ratio, baseColor, tones, style, alpha);
                 }
                 else
                 {
-                    DrawBasicBar(canvas, layout, radius, ratio, GetColor(state, row.Percent, baseColor, style), alpha);
+                    DrawBasicBar(canvas, layout, radius, ratio, GetColor(tones, row.Percent, baseColor, style), alpha);
                 }
             }
 
@@ -254,6 +260,22 @@ internal sealed class RadialBarRenderer : IDisposable
         DrawMarkerBands(canvas, layout.StartAngle, layout.SweepAngle, radius, CollectionsMarshal.AsSpan(steps), baseColor, alpha, paint);
     }
 
+    private void DrawThresholdLabels(SKCanvas canvas, RadialBarLayout layout, ChartStyle style, double alpha)
+    {
+        if ((layout.Labels.Count == 0) || (alpha <= 0))
+        {
+            return;
+        }
+
+        var color = ChartColor.Fade(style.SecondaryTextColor.ToSKColor(), alpha);
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < layout.Labels.Count; i++)
+        {
+            var label = layout.Labels[i];
+            text.DrawText(canvas, label.Text, label.Bounds, RadialBarLayout.LabelFontSize, Double.PositiveInfinity, color, style);
+        }
+    }
+
     private void DrawGlows(SKCanvas canvas, RadialBarLayout layout, GaugeInterpolator<RadialBarRow> display, PieSelection selection, RadialBarRenderState state, ChartStyle style, double entrance)
     {
         var segmented = layout.DisplayMode == ChartRadialBarMode.Segmented;
@@ -273,10 +295,10 @@ internal sealed class RadialBarRenderer : IDisposable
             }
 
             var ratio = Double.IsNaN(row.Percent) ? 0 : display.GetRatio(i);
-            var baseColor = GetBaseColor(row, state, style);
+            var (baseColor, tones) = GetTones(row, state, style);
             if (segmented)
             {
-                DrawSegments(canvas, layout, radius, ratio, baseColor, state, style, alpha, true);
+                DrawSegments(canvas, layout, radius, ratio, baseColor, tones, style, alpha, true);
                 continue;
             }
 
@@ -288,7 +310,7 @@ internal sealed class RadialBarRenderer : IDisposable
             var drawn = Math.Min(ratio, 1);
             if (gradient)
             {
-                glowPaint.Shader = GetGradient(layout, row, baseColor, state, style, out var stops);
+                glowPaint.Shader = GetGradient(layout, row, baseColor, tones, style, out var stops);
                 glowPaint.Color = SKColors.Black.WithAlpha((byte)Math.Round(255 * alpha));
                 DrawSweep(canvas, layout, radius, 0, drawn, glowPaint);
                 glowPaint.Shader = null;
@@ -300,7 +322,7 @@ internal sealed class RadialBarRenderer : IDisposable
             }
             else
             {
-                glowPaint.Color = ChartColor.Fade(GetColor(state, row.Percent, baseColor, style), alpha);
+                glowPaint.Color = ChartColor.Fade(GetColor(tones, row.Percent, baseColor, style), alpha);
                 DrawSweep(canvas, layout, radius, 0, drawn, glowPaint);
             }
         }
@@ -371,7 +393,7 @@ internal sealed class RadialBarRenderer : IDisposable
     private SKShader GetGradient(RadialBarLayout layout, RadialBarRow row, SKColor baseColor, RadialBarRenderState state, ChartStyle style, out GradientStops stops)
     {
         var thresholds = state.Thresholds.Count > 0;
-        var key = (baseColor, thresholds ? 0 : row.Ratio);
+        var key = (baseColor, thresholds ? ThresholdRatio : row.Ratio);
         if (gradients.TryGetValue(key, out var shader))
         {
             stops = gradientStops[key];
@@ -533,7 +555,8 @@ internal sealed class RadialBarRenderer : IDisposable
             var item = legend.Items[i];
             var row = layout.Rows[item.SeriesIndex];
             var marker = item.Marker;
-            var markerColor = GetColor(state, row.Percent, GetBaseColor(row, state, style), style);
+            var (baseColor, tones) = GetTones(row, state, style);
+            var markerColor = GetColor(tones, row.Percent, baseColor, style);
             canvas.DrawCircle((float)marker.CenterX, (float)marker.CenterY, (float)marker.Height / 2, paints.Fill(markerColor));
             text.DrawText(canvas, row.Label ?? String.Empty, item.Text, style.LegendFontSize, item.TextMaxWidth, color, style);
             if (!item.Value.IsEmpty)

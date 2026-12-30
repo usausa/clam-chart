@@ -168,7 +168,7 @@ internal static class CartesianHitMap
         for (var s = series.Count - 1; s >= 0; s--)
         {
             var item = series[s];
-            if (!item.IsVisible || (item.Kind is ChartSeriesKind.Bar or ChartSeriesKind.RangeBar or ChartSeriesKind.Scatter))
+            if (!item.IsVisible || (item.Kind is not (ChartSeriesKind.Line or ChartSeriesKind.Area)))
             {
                 continue;
             }
@@ -249,7 +249,7 @@ internal static class CartesianHitMap
         {
             var item = series[s];
             var geometry = layout.Geometries[s];
-            if ((item.Kind != ChartSeriesKind.Area) || !item.IsVisible || !geometry.IsSorted || (geometry.Count == 0))
+            if ((item.Kind is not (ChartSeriesKind.Area or ChartSeriesKind.RangeArea)) || !item.IsVisible || !geometry.IsSorted || (geometry.Count == 0))
             {
                 continue;
             }

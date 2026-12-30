@@ -9,6 +9,7 @@ internal sealed class SeriesGeometry : IDisposable
     private double[] end = [];
     private double[] value = [];
     private double[] size = [];
+    private double[] colorValue = [];
     private bool[] outer = [];
     private int[] belowSeries = [];
     private int[] belowIndex = [];
@@ -18,6 +19,8 @@ internal sealed class SeriesGeometry : IDisposable
     public bool IsStacked { get; set; }
 
     public bool IsRange { get; set; }
+
+    public bool HasColorValues { get; private set; }
 
     public int BarSlot { get; set; } = -1;
 
@@ -46,6 +49,10 @@ internal sealed class SeriesGeometry : IDisposable
     public Span<double> Value => value.AsSpan(0, Count);
 
     public Span<double> Size => size.AsSpan(0, Count);
+
+    public Span<double> ColorValue => HasColorValues ? colorValue.AsSpan(0, Count) : default;
+
+    public Span<double> PaintedValue => HasColorValues ? ColorValue : Value;
 
     public Span<bool> Outer => outer.AsSpan(0, Count);
 
@@ -77,10 +84,17 @@ internal sealed class SeriesGeometry : IDisposable
         Count = count;
         IsStacked = false;
         IsRange = false;
+        HasColorValues = false;
         BarSlot = -1;
         PlaceBar(0, 0, 0, 0);
         IsSorted = false;
         Connect(false, Double.PositiveInfinity);
+    }
+
+    public void SetColorValues(ReadOnlySpan<double> source)
+    {
+        PrepareColorValues(!source.IsEmpty);
+        source.CopyTo(ColorValue);
     }
 
     public void Connect(bool nulls, double longestGap)
@@ -113,6 +127,7 @@ internal sealed class SeriesGeometry : IDisposable
     {
         IsStacked = source.IsStacked;
         IsRange = source.IsRange;
+        PrepareColorValues(source.HasColorValues);
         BarSlot = source.BarSlot;
         PlaceBar(source.BarOffset, source.BarWidth, source.BarHitStart, source.BarHitEnd);
         IsSorted = source.IsSorted;
@@ -148,6 +163,16 @@ internal sealed class SeriesGeometry : IDisposable
         IsSorted = true;
     }
 
+    private void PrepareColorValues(bool used)
+    {
+        HasColorValues = used;
+        if (used && (colorValue.Length < Count))
+        {
+            DataSnapshot.Return(colorValue);
+            colorValue = DataSnapshot.Rent<double>(Count);
+        }
+    }
+
     private void Release()
     {
         DataSnapshot.Return(x);
@@ -155,6 +180,7 @@ internal sealed class SeriesGeometry : IDisposable
         DataSnapshot.Return(end);
         DataSnapshot.Return(value);
         DataSnapshot.Return(size);
+        DataSnapshot.Return(colorValue);
         DataSnapshot.Return(outer);
         DataSnapshot.Return(belowSeries);
         DataSnapshot.Return(belowIndex);
@@ -163,6 +189,7 @@ internal sealed class SeriesGeometry : IDisposable
         end = [];
         value = [];
         size = [];
+        colorValue = [];
         outer = [];
         belowSeries = [];
         belowIndex = [];

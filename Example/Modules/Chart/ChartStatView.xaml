@@ -135,8 +135,13 @@
                                        TrendValues="{Binding RequestTrend}"
                                        Title="リクエスト"
                                        Unit="件/秒"
+                                       ColorMode="Indicator"
                                        LayoutMode="{Binding LayoutMode}"
-                                       TrendKind="Line" />
+                                       TrendKind="Line">
+                        <clam:ClamStatView.ValueMappings>
+                            <clam:ChartValueMapping Value="0" Text="停止" Level="Critical" />
+                        </clam:ClamStatView.ValueMappings>
+                    </clam:ClamStatView>
                 </Border>
             </Grid>
         </ScrollView>

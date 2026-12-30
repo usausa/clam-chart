@@ -31,7 +31,7 @@ internal sealed class BarGaugeRenderer : IDisposable
     private readonly PaintCache paints = new();
     private readonly ChartTextPainter text;
     private readonly SKPaint shaderPaint = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
-    private readonly Dictionary<(SKColor Color, double Percent), SKShader> gradients = [];
+    private readonly Dictionary<(SKColor Color, double Percent, bool Split), SKShader> gradients = [];
     private readonly Dictionary<(SKColor Color, float Width, float Height), SKShader> cells = [];
     private readonly List<ChartDrawingThreshold> steps = [];
     private int version = -1;
@@ -81,21 +81,23 @@ internal sealed class BarGaugeRenderer : IDisposable
             var slot = display.GetSlot(i);
             var ratio = Double.IsNaN(row.Percent) ? Double.NaN : display.GetRatio(i);
             var bounds = layout.GetTrackBounds(slot);
-            var baseColor = row.Color ?? state.BaseColor;
+            var mapped = ValueMappingResolver.GetColor(row.Mapping, style);
+            var baseColor = mapped ?? row.Color ?? state.BaseColor;
+            var tones = mapped is null ? state : state with { Thresholds = ValueMappingResolver.NoThresholds };
             if (layout.DisplayMode == ChartBarGaugeMode.Segmented)
             {
-                DrawCells(canvas, layout, bounds, ratio, baseColor, state, style, alpha);
+                DrawCells(canvas, layout, bounds, ratio, baseColor, tones, style, alpha);
             }
             else
             {
                 DrawTrack(canvas, layout, state, bounds, ratio, ChartColor.Fade(track, alpha));
                 if (style.FillMode == ChartFillMode.Gradient)
                 {
-                    DrawGradient(canvas, layout, bounds, row, ratio, baseColor, state, style, alpha);
+                    DrawGradient(canvas, layout, bounds, row, ratio, baseColor, tones, style, alpha);
                 }
                 else
                 {
-                    DrawBasic(canvas, layout, bounds, ratio, GetColor(state, row.Percent, baseColor, style), alpha);
+                    DrawBasic(canvas, layout, bounds, ratio, GetColor(tones, row.Percent, baseColor, style), alpha);
                 }
             }
 
@@ -112,7 +114,7 @@ internal sealed class BarGaugeRenderer : IDisposable
 
             if ((row.ValueText is { } value) && !layout.ValueTemplate.IsEmpty)
             {
-                var color = state.ValueColorMode == ChartBarGaugeValueColorMode.Text ? style.PrimaryTextColor.ToSKColor() : GetColor(state, row.Percent, baseColor, style).ToSKColor();
+                var color = state.ValueColorMode == ChartBarGaugeValueColorMode.Text ? style.PrimaryTextColor.ToSKColor() : GetColor(tones, row.Percent, baseColor, style).ToSKColor();
                 DrawAligned(canvas, value, layout.GetValueBounds(slot), layout.ValueFontSize, layout.IsHorizontal ? 1 : 0, ChartColor.Fade(color, alpha * overlay), style);
             }
         }
@@ -205,7 +207,7 @@ internal sealed class BarGaugeRenderer : IDisposable
     private SKShader GetGradient(BarGaugeLayout layout, BarGaugeRow row, Color baseColor, BarGaugeRenderState state, ChartStyle style, float length)
     {
         var color = baseColor.ToSKColor();
-        var key = (color, row.Percent);
+        var key = (color, row.Percent, state.Thresholds.Count > 0);
         if (gradients.TryGetValue(key, out var shader))
         {
             return shader;

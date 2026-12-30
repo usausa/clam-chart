@@ -38,7 +38,8 @@ public partial class ClamBarGaugeView : ChartViewBase
     public static readonly BindableProperty ValueConverterProperty = BindableProperty.Create(nameof(ValueConverter), typeof(IValueConverter), typeof(ClamBarGaugeView), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty TrackVisibleProperty = BindableProperty.Create(nameof(TrackVisible), typeof(bool), typeof(ClamBarGaugeView), true, propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty TargetVisibleProperty = BindableProperty.Create(nameof(TargetVisible), typeof(bool), typeof(ClamBarGaugeView), true, propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamBarGaugeView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateThresholds(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamBarGaugeView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateList(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ValueMappingsProperty = BindableProperty.Create(nameof(ValueMappings), typeof(IList<ChartValueMapping>), typeof(ClamBarGaugeView), defaultValueCreator: static _ => new ObservableCollection<ChartValueMapping>(), validateValue: static (_, value) => ValidateList(value, nameof(ValueMappings)), propertyChanged: OnValueMappingsChanged);
     public static readonly BindableProperty ColorProperty = BindableProperty.Create(nameof(Color), typeof(Color), typeof(ClamBarGaugeView), propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty SortModeProperty = BindableProperty.Create(nameof(SortMode), typeof(ChartSortMode), typeof(ClamBarGaugeView), ChartSortMode.None, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty MaxItemsProperty = BindableProperty.Create(nameof(MaxItems), typeof(int?), typeof(ClamBarGaugeView), validateValue: static (_, value) => ValidateMaxItems(value, nameof(MaxItems)), propertyChanged: OnSizeInputChanged);
@@ -49,6 +50,7 @@ public partial class ClamBarGaugeView : ChartViewBase
 
     private readonly ChartDataSource source;
     private readonly ChartCollectionWatcher thresholdsWatcher;
+    private readonly ChartCollectionWatcher mappingsWatcher;
     private readonly List<GaugeEntry> entries = [];
     private BarGaugeRenderer? renderer;
     private DataSnapshot snapshot = DataSnapshot.Empty;
@@ -199,6 +201,12 @@ public partial class ClamBarGaugeView : ChartViewBase
         get => (IList<ChartThreshold>)GetValue(ThresholdsProperty);
         set => SetValue(ThresholdsProperty, value);
     }
+
+    public IList<ChartValueMapping> ValueMappings
+    {
+        get => (IList<ChartValueMapping>)GetValue(ValueMappingsProperty);
+        set => SetValue(ValueMappingsProperty, value);
+    }
 #pragma warning restore CA2227
 
     public Color? Color
@@ -253,8 +261,10 @@ public partial class ClamBarGaugeView : ChartViewBase
     {
         source = new ChartDataSource(InvalidateData);
         dataAnimator = new ChartAnimator(this, DataAnimationName, OnDataProgress);
-        thresholdsWatcher = new ChartCollectionWatcher(OnThresholdsCollectionChanged, true);
+        thresholdsWatcher = new ChartCollectionWatcher(OnListChanged, true);
         thresholdsWatcher.Watch(Thresholds);
+        mappingsWatcher = new ChartCollectionWatcher(OnListChanged, true);
+        mappingsWatcher.Watch(ValueMappings);
     }
 
     protected override void Dispose(bool disposing)
@@ -268,6 +278,7 @@ public partial class ClamBarGaugeView : ChartViewBase
         released = true;
         ReleasePendingMap();
         thresholdsWatcher.Deactivate();
+        mappingsWatcher.Deactivate();
         ReplaceSnapshot(DataSnapshot.Empty);
     }
 
@@ -305,12 +316,14 @@ public partial class ClamBarGaugeView : ChartViewBase
     {
         source.Activate();
         thresholdsWatcher.Activate();
+        mappingsWatcher.Activate();
     }
 
     internal override void OnDetached()
     {
         source.Deactivate();
         thresholdsWatcher.Deactivate();
+        mappingsWatcher.Deactivate();
     }
 
     internal override SkeletonShape SkeletonShape => Orientation == ChartOrientation.Vertical ? SkeletonShape.Bars : SkeletonShape.Rows;
@@ -359,8 +372,11 @@ public partial class ClamBarGaugeView : ChartViewBase
 
     internal override string? CreateAutomationSummary(ChartSummaryText text)
     {
-        foreach (var row in ChartLayout.Rows)
+        var rows = ChartLayout.Rows;
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < rows.Count; i++)
         {
+            var row = rows[i];
             if (row.ValueText is { } value)
             {
                 text.AddText(String.IsNullOrEmpty(row.Label) ? value : row.Label + " " + value);
@@ -405,7 +421,7 @@ public partial class ClamBarGaugeView : ChartViewBase
     private static bool ValidateMaxItems(object? value, string name) =>
         (value is not int count) || (count >= 0) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be zero or more.");
 
-    private static bool ValidateThresholds(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
+    private static bool ValidateList(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
 
     private static void OnDataPropertyChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ClamBarGaugeView)bindable).InvalidateData();
@@ -449,7 +465,14 @@ public partial class ClamBarGaugeView : ChartViewBase
         view.InvalidateLayout();
     }
 
-    private void OnThresholdsCollectionChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
+    private static void OnValueMappingsChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ClamBarGaugeView)bindable;
+        view.mappingsWatcher.Watch(newValue);
+        view.InvalidateLayout();
+    }
+
+    private void OnListChanged(NotifyCollectionChangedEventArgs e) => InvalidateLayout();
 
     private void InvalidateHeight()
     {
@@ -473,6 +496,7 @@ public partial class ClamBarGaugeView : ChartViewBase
         LabelPosition = LabelPosition,
         ValueVisible = ValueVisible,
         ValueMode = ValueMode,
+        Mappings = ValueMappings,
         Formatting = new ChartValueFormatting(ValueFormatter, ValueConverter, valueFormat, culture),
         Minimum = Minimum,
         Maximum = Maximum,

@@ -78,6 +78,7 @@ internal sealed class SeriesInterpolation : IDisposable
 
         target.Value.CopyTo(Display.Value);
         target.Size.CopyTo(Display.Size);
+        target.ColorValue.CopyTo(Display.ColorValue);
         target.Outer.CopyTo(Display.Outer);
         fromOpacity = opacity;
         toOpacity = opacity;
@@ -141,6 +142,11 @@ internal sealed class SeriesInterpolation : IDisposable
                 SetFrom(position, display.X[u], display.Start[u], display.End[u]);
                 Display.Value[position] = display.Value[u];
                 Display.Size[position] = display.Size[u];
+                if (Display.HasColorValues)
+                {
+                    Display.ColorValue[position] = display.HasColorValues ? display.ColorValue[u] : Double.NaN;
+                }
+
                 Display.Outer[position] = display.Outer[u];
                 position++;
             }
@@ -180,6 +186,7 @@ internal sealed class SeriesInterpolation : IDisposable
 
         display.Value.CopyTo(Display.Value);
         display.Size.CopyTo(Display.Size);
+        display.ColorValue.CopyTo(Display.ColorValue);
         display.Outer.CopyTo(Display.Outer);
         fromOpacity = previous.Opacity;
         toOpacity = collapse == SeriesCollapse.None ? 0 : 1;
@@ -235,7 +242,7 @@ internal sealed class SeriesInterpolation : IDisposable
     }
 
     private static bool IsJoined(SeriesGeometry display, int index, int last, in MorphView view) =>
-        (last >= 0) && (Math.Abs(display.X[index] - display.X[last]) < view.PositionTolerance) && (Math.Abs(display.End[index] - display.End[last]) < view.ValueTolerance);
+        (last >= 0) && (Math.Abs(display.X[index] - display.X[last]) < view.PositionTolerance) && (Math.Abs(display.End[index] - display.End[last]) < view.ValueTolerance) && (!display.IsRange || (Math.Abs(display.Start[index] - display.Start[last]) < view.ValueTolerance));
 
     private static bool Differs(double from, double to) => !from.Equals(to);
 
@@ -390,6 +397,10 @@ internal sealed class SeriesInterpolation : IDisposable
         Display.Value[position] = target.Value[index];
         Display.Size[position] = target.Size[index];
         Display.Outer[position] = target.Outer[index];
+        if (target.HasColorValues)
+        {
+            Display.ColorValue[position] = target.ColorValue[index];
+        }
     }
 
     private void SetFrom(int position, double x, double start, double end)

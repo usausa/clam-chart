@@ -222,8 +222,9 @@ internal sealed class BarGaugeLayout
             var valid = Double.IsFinite(entry.Value) && (range > 0);
             var ratio = valid ? ((entry.Value / 2) - (options.Minimum / 2)) / range : Double.NaN;
             var target = Double.IsFinite(entry.Target) && (range > 0) ? Math.Clamp(((entry.Target / 2) - (options.Minimum / 2)) / range, 0, 1) : Double.NaN;
-            var text = options.ValueVisible && valid ? FormatValue(options, culture, entry.Value, maximum, ratio) : null;
-            rows.Add(new BarGaugeRow(entry.DataIndex, slot, entry.Label, text, valid ? Math.Clamp(ratio, 0, 1) : 0, valid ? ratio * 100 : Double.NaN, target, entry.Color));
+            var mapping = valid ? ValueMappingResolver.Find(options.Mappings, entry.Value) : null;
+            var text = options.ValueVisible && valid ? mapping?.Text ?? FormatValue(options, culture, entry.Value, maximum, ratio) : null;
+            rows.Add(new BarGaugeRow(entry.DataIndex, slot, entry.Label, text, valid ? Math.Clamp(ratio, 0, 1) : 0, valid ? ratio * 100 : Double.NaN, target, entry.Color, mapping));
         }
     }
 

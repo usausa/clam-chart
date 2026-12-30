@@ -247,15 +247,6 @@ internal sealed class StateTimelineLayout
 
     private static string ToNumberKey(double value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static Color? GetLevelColor(ChartThresholdLevel level, ChartStyle style) => level switch
-    {
-        ChartThresholdLevel.Good => style.GoodColor,
-        ChartThresholdLevel.Warning => style.WarningColor,
-        ChartThresholdLevel.Serious => style.SeriousColor,
-        ChartThresholdLevel.Critical => style.CriticalColor,
-        _ => null
-    };
-
     private void PrepareColors(StateTimelineLayoutOptions options, ChartStyle style)
     {
         mappings.Clear();
@@ -406,7 +397,7 @@ internal sealed class StateTimelineLayout
         var raw = entry.Text ?? options.Formatting.Format(entry.Number);
         if ((mappings.Count > 0) && mappings.TryGetValue(entry.Text ?? ToNumberKey(entry.Number), out var mapping))
         {
-            var color = (mapping.Color ?? GetLevelColor(mapping.Level, style))?.ToSKColor() ?? GetDefaultColor(entry, row);
+            var color = (mapping.Color ?? ThresholdResolver.GetLevelColor(mapping.Level, style))?.ToSKColor() ?? GetDefaultColor(entry, row);
             return (AddState(mapping.Text ?? raw, color, true), key);
         }
 
@@ -545,7 +536,7 @@ internal sealed class StateTimelineLayout
         var plot = new ChartRect(left, area.Y, Math.Max(0, area.Right - left), Math.Max(0, area.Height - axisHeight));
         var (minimum, maximum) = GetDataRange();
         Axis.Resolve(minimum ?? Double.NaN, maximum ?? Double.NaN, plot.Width, NoCategories, null, measurer, fontSize, plot.Width);
-        Axis.Place(plot, area, lineHeight, CartesianLayout.LabelGap);
+        Axis.Place(plot, area, measurer, lineHeight, CartesianLayout.LabelGap);
         Plot = plot;
         RangeEnd = (maximum is { } dataEnd) && Axis.Scale.Maximum.Equals(dataEnd) ? dataEnd : ChartDateTime.ClampTicks(Axis.Scale.Maximum);
 

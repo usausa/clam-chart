@@ -7,5 +7,6 @@ internal enum ChartSeriesKind
     Bar,
     Scatter,
     RangeBar,
+    RangeArea,
     Radar
 }

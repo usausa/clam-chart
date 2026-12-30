@@ -17,45 +17,64 @@
              shell:ShellProperty.Function2Enabled="True">
 
     <Grid>
-        <Grid Style="{StaticResource ChartGrid}"
-              RowDefinitions="*,*">
-            <clam:ClamChartView Grid.Row="0"
-                                ValueAccessors="{x:Static models:MonthlySales.Accessors}"
-                                XKey="month"
-                                SelectedItem="{Binding SelectedSales}"
-                                MultiSelectEnabled="{Binding MultiSelectEnabled}"
-                                SelectionMode="{Binding SelectionMode}"
-                                DataLabelsMode="{Binding LabelsMode}"
-                                StackMode="{Binding StackMode}">
-                <clam:BarSeries ItemsSource="{Binding Sales}"
-                                YKey="store"
-                                StackGroup="{Binding StackGroup}"
-                                Title="Store" />
-                <clam:BarSeries ItemsSource="{Binding Sales}"
-                                YKey="online"
-                                StackGroup="{Binding StackGroup}"
-                                Title="Online" />
-                <clam:BarSeries ItemsSource="{Binding Sales}"
-                                YKey="wholesale"
-                                StackGroup="{Binding StackGroup}"
-                                Title="Wholesale" />
-            </clam:ClamChartView>
-            <clam:ClamChartView Grid.Row="1"
-                                Orientation="Horizontal"
-                                ValueAccessors="{x:Static models:ProductRank.Accessors}"
-                                XKey="name"
-                                MultiSelectEnabled="{Binding MultiSelectEnabled}"
-                                SelectionMode="{Binding SelectionMode}"
-                                DataLabelsMode="All">
-                <clam:ClamChartView.XAxis>
-                    <clam:CategoryAxis LabelMaxLength="10" />
-                </clam:ClamChartView.XAxis>
-                <clam:BarSeries ItemsSource="{Binding Ranking}"
-                                YKey="units"
-                                Title="Units"
-                                TrackVisible="True" />
-            </clam:ClamChartView>
-        </Grid>
+        <ScrollView>
+            <Grid Style="{StaticResource ChartGrid}"
+                  RowDefinitions="320,320,320">
+                <clam:ClamChartView Grid.Row="0"
+                                    ValueAccessors="{x:Static models:MonthlySales.Accessors}"
+                                    XKey="month"
+                                    SelectedItem="{Binding SelectedSales}"
+                                    SelectionMode="{Binding SelectionMode}"
+                                    FillMode="{Binding FillMode}"
+                                    DataLabelsMode="{Binding LabelsMode}"
+                                    MultiSelectEnabled="{Binding MultiSelectEnabled}"
+                                    StackMode="{Binding StackMode}"
+                                    TooltipSortMode="{Binding TooltipSortMode}"
+                                    TrackballMode="LongPress">
+                    <clam:BarSeries ItemsSource="{Binding Sales}"
+                                    YKey="store"
+                                    StackGroup="{Binding StackGroup}"
+                                    Title="Store" />
+                    <clam:BarSeries ItemsSource="{Binding Sales}"
+                                    YKey="online"
+                                    StackGroup="{Binding StackGroup}"
+                                    Title="Online" />
+                    <clam:BarSeries ItemsSource="{Binding Sales}"
+                                    YKey="wholesale"
+                                    StackGroup="{Binding StackGroup}"
+                                    Title="Wholesale" />
+                </clam:ClamChartView>
+                <clam:ClamChartView Grid.Row="1"
+                                    Orientation="Horizontal"
+                                    ValueAccessors="{x:Static models:ProductRank.Accessors}"
+                                    XKey="name"
+                                    SelectionMode="{Binding SelectionMode}"
+                                    DataLabelsMode="All"
+                                    MultiSelectEnabled="{Binding MultiSelectEnabled}">
+                    <clam:ClamChartView.XAxis>
+                        <clam:CategoryAxis LabelMaxLength="10" />
+                    </clam:ClamChartView.XAxis>
+                    <clam:BarSeries ItemsSource="{Binding Ranking}"
+                                    YKey="units"
+                                    Title="Units"
+                                    TrackVisible="True" />
+                </clam:ClamChartView>
+                <clam:ClamChartView Grid.Row="2"
+                                    ValueAccessors="{x:Static models:ProductRank.Accessors}"
+                                    XKey="name"
+                                    TrackballMode="LongPress">
+                    <clam:ClamChartView.XAxis>
+                        <clam:CategoryAxis LabelRotation="{Binding LabelRotation}" />
+                    </clam:ClamChartView.XAxis>
+                    <clam:BarSeries ItemsSource="{Binding Ranking}"
+                                    YKey="units"
+                                    Title="Growth"
+                                    FillMode="{Binding FillMode}"
+                                    ColorKey="growth"
+                                    Thresholds="{Binding GrowthThresholds}" />
+                </clam:ClamChartView>
+            </Grid>
+        </ScrollView>
 
         <cmc:BottomSheetView Style="{StaticResource SettingSheet}"
                              IsOpen="{Binding IsSettingOpen}">
@@ -230,6 +249,147 @@
                                     <DataTrigger TargetType="Button"
                                                  Binding="{Binding LabelsMode}"
                                                  Value="{x:Static clam:ChartDataLabelsMode.Last}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="塗り" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectFillModeCommand}"
+                                    CommandParameter="{x:Static clam:ChartFillMode.Solid}"
+                                    Text="単色">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Solid}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectFillModeCommand}"
+                                    CommandParameter="{x:Static clam:ChartFillMode.Gradient}"
+                                    Text="グラデーション">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding FillMode}"
+                                                 Value="{x:Static clam:ChartFillMode.Gradient}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="ツールチップの並べ替え" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectTooltipSortCommand}"
+                                    CommandParameter="{x:Static clam:ChartSortMode.None}"
+                                    Text="なし">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding TooltipSortMode}"
+                                                 Value="{x:Static clam:ChartSortMode.None}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectTooltipSortCommand}"
+                                    CommandParameter="{x:Static clam:ChartSortMode.Descending}"
+                                    Text="降順">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding TooltipSortMode}"
+                                                 Value="{x:Static clam:ChartSortMode.Descending}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectTooltipSortCommand}"
+                                    CommandParameter="{x:Static clam:ChartSortMode.Ascending}"
+                                    Text="昇順">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding TooltipSortMode}"
+                                                 Value="{x:Static clam:ChartSortMode.Ascending}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="ラベルの角度" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*,*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectRotationCommand}"
+                                    CommandParameter="{x:Double 0}"
+                                    Text="0°">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding LabelRotation}"
+                                                 Value="{x:Double 0}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectRotationCommand}"
+                                    CommandParameter="{x:Double 45}"
+                                    Text="45°">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding LabelRotation}"
+                                                 Value="{x:Double 45}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectRotationCommand}"
+                                    CommandParameter="{x:Double 90}"
+                                    Text="90°">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding LabelRotation}"
+                                                 Value="{x:Double 90}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="3"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectRotationCommand}"
+                                    CommandParameter="{x:Double -45}"
+                                    Text="-45°">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding LabelRotation}"
+                                                 Value="{x:Double -45}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

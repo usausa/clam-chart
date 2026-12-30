@@ -28,7 +28,7 @@ public sealed partial class ChartRadialBarViewModel : ChartViewModelBase
         new("web-01", 35),
         new("web-02", 62),
         new("db-01", 88),
-        new("batch", 15)
+        new("batch", 0)
     ];
 
     public IList<ChartThreshold> LoadThresholds { get; } =
@@ -46,6 +46,9 @@ public sealed partial class ChartRadialBarViewModel : ChartViewModelBase
 
     [ObservableProperty]
     public partial ChartCapStyle CapStyle { get; set; }
+
+    [ObservableProperty]
+    public partial bool ThresholdLabelsVisible { get; set; } = true;
 
     public IObserveCommand SelectDisplayModeCommand { get; }
 
@@ -96,6 +99,11 @@ public sealed partial class ChartRadialBarViewModel : ChartViewModelBase
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
+            if (entry.Value == 0)
+            {
+                continue;
+            }
+
             entries[i] = entry with { Value = Math.Round(Math.Clamp(entry.Value + SampleData.Next(-step, step), minimum, maximum)) };
         }
     }

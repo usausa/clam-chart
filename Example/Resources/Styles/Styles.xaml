@@ -510,6 +510,8 @@
         <Setter Property="ContentPadding" Value="0" />
         <Setter Property="PrimaryTextColor" Value="#F0EFEC" />
         <Setter Property="SecondaryTextColor" Value="#C3C2B7" />
+        <Setter Property="AxisLineColor" Value="#383835" />
+        <Setter Property="GridLineColor" Value="{StaticResource BoardLineColor}" />
         <Setter Property="TooltipBackground" Value="#F01F1F1D" />
         <Setter Property="TooltipTextColor" Value="#F0EFEC" />
         <Setter Property="TooltipBorderColor" Value="#1AF0EFEC" />

@@ -11,12 +11,14 @@ internal sealed class ChartValueReader
     private readonly ChartAccessor? target;
     private readonly ChartAccessor? low;
     private readonly ChartAccessor? size;
+    private readonly ChartAccessor? colorValue;
     private readonly Func<object, double?>? valueSelector;
     private readonly Func<object, string?>? labelSelector;
     private readonly Func<object, double?>? lowSelector;
     private readonly Func<object, double?>? sizeSelector;
+    private readonly Func<object, double?>? colorValueSelector;
 
-    public bool ReadsValuesDirectly => (valueSelector is null) && (y is null);
+    public bool ReadsValuesDirectly => (valueSelector is null) && (y is null) && !HasLowSource && !HasSizeSource && !HasColorValueSource;
 
     public bool HasLabelSource => (labelSelector is not null) || (label is not null);
 
@@ -30,6 +32,8 @@ internal sealed class ChartValueReader
 
     public bool HasSizeSource => (sizeSelector is not null) || (size is not null);
 
+    public bool HasColorValueSource => (colorValueSelector is not null) || (colorValue is not null);
+
     public ChartValueReader(ChartValueOptions options)
     {
         clock = options.Clock;
@@ -41,10 +45,12 @@ internal sealed class ChartValueReader
         target = Resolve(options.Accessors, options.TargetKey, "the target", static kind => kind == ChartValueKind.Number);
         low = Resolve(options.Accessors, options.LowKey, "the low value", static kind => kind == ChartValueKind.Number);
         size = Resolve(options.Accessors, options.SizeKey, "the size", static kind => kind == ChartValueKind.Number);
+        colorValue = Resolve(options.Accessors, options.ColorValueKey, "the color value", static kind => kind == ChartValueKind.Number);
         valueSelector = options.ValueSelector;
         labelSelector = options.LabelSelector;
         lowSelector = options.LowSelector;
         sizeSelector = options.SizeSelector;
+        colorValueSelector = options.ColorValueSelector;
     }
 
     public ChartXKind ResolveXKind(object? sample)
@@ -213,6 +219,21 @@ internal sealed class ChartValueReader
         }
 
         return size?.GetNumber(item) ?? Double.NaN;
+    }
+
+    public double ReadColorValue(object? item)
+    {
+        if (item is null)
+        {
+            return Double.NaN;
+        }
+
+        if (colorValueSelector is not null)
+        {
+            return colorValueSelector(item) ?? Double.NaN;
+        }
+
+        return colorValue?.GetNumber(item) ?? Double.NaN;
     }
 
     public static ChartAccessor? Resolve(IChartAccessorProvider? provider, string? key, string role, Func<ChartValueKind, bool> accepts)

@@ -14,8 +14,6 @@ internal sealed class AxisLayout
 
     private const string Ellipsis = "…";
 
-    private static readonly AxisLayoutOptions DefaultOptions = new();
-
     private static readonly double SampleTime = new DateTime(2000, 10, 20, 20, 0, 0).Ticks;
 
     private readonly List<double> ticks = [];
@@ -29,8 +27,11 @@ internal sealed class AxisLayout
     private ChartClock clock = ChartClock.Utc;
     private double labelStep = Double.NaN;
     private bool exponentLabels;
+    private double rotationSine;
+    private double rotationCosine;
+    private double rotationLimit;
 
-    public AxisLayoutOptions Options { get; private set; } = DefaultOptions;
+    public AxisLayoutOptions Options { get; private set; } = AxisLayoutOptions.Default;
 
     public AxisSide Side { get; private set; }
 
@@ -69,6 +70,10 @@ internal sealed class AxisLayout
 
     public double LabelWidth { get; private set; }
 
+    public double LabelHeight { get; private set; }
+
+    public double LabelRotation { get; private set; }
+
     public ChartRect Plot { get; private set; }
 
     public double TitleWidth { get; private set; }
@@ -98,6 +103,27 @@ internal sealed class AxisLayout
         dayFirst = ChartCulture.IsDayFirst(culture);
     }
 
+    public void MeasureLabelHeight(IReadOnlyList<string?> categories, IChartTextMeasurer measurer, double maxHeight)
+    {
+        LabelHeight = measurer.GetLineHeight(Options.LabelFontSize);
+        LabelRotation = ShowsLabels && (Side == AxisSide.Bottom) ? Options.LabelRotation : 0;
+        if (LabelRotation == 0)
+        {
+            return;
+        }
+
+        (rotationSine, rotationCosine) = Math.SinCos(Math.Abs(LabelRotation) * Math.PI / 180);
+        var widest = 0d;
+        for (var i = 0; i < categories.Count; i++)
+        {
+            widest = Math.Max(widest, measurer.Measure(Shorten(GetText(i, categories)), Options.LabelFontSize, Double.PositiveInfinity));
+        }
+
+        var thickness = LabelHeight * rotationCosine;
+        rotationLimit = Math.Max(maxHeight - thickness, 0) / rotationSine;
+        LabelHeight = Math.Max(thickness + (Math.Min(widest, rotationLimit) * rotationSine), LabelHeight);
+    }
+
     public void Resolve(double dataMinimum, double dataMaximum, double length, IReadOnlyList<string?> categories, AxisLayout? primary, IChartTextMeasurer measurer, double fontSize, double maxLabelWidth)
     {
         ticks.Clear();
@@ -119,11 +145,17 @@ internal sealed class AxisLayout
         CreateLabels(categories, measurer, fontSize, maxLabelWidth);
     }
 
-    public void Place(ChartRect plot, ChartRect bounds, double lineHeight, double labelOffset)
+    public void Place(ChartRect plot, ChartRect bounds, IChartTextMeasurer measurer, double lineHeight, double labelOffset)
     {
         Plot = plot;
         if (labels.Count == 0)
         {
+            return;
+        }
+
+        if (LabelRotation != 0)
+        {
+            PlaceRotatedLabels(bounds, measurer, lineHeight, labelOffset);
             return;
         }
 
@@ -143,7 +175,35 @@ internal sealed class AxisLayout
             extents.Add(IsVertical ? new LabelExtent(rect.Y, rect.Bottom) : new LabelExtent(rect.X, rect.Right));
         }
 
-        LabelThinning.Select(CollectionsMarshal.AsSpan(extents), CartesianLayout.LabelSpacing, Options.MaxLabelCount ?? Int32.MaxValue, selected);
+        ThinLabels(CartesianLayout.LabelSpacing);
+    }
+
+    private void PlaceRotatedLabels(ChartRect bounds, IChartTextMeasurer measurer, double lineHeight, double labelOffset)
+    {
+        var top = Plot.Bottom + labelOffset + (((lineHeight * rotationCosine) - lineHeight) / 2);
+        extents.Clear();
+        for (var i = 0; i < labels.Count; i++)
+        {
+            var label = labels[i];
+            var position = ToPixel(label.Value);
+            var room = Math.Max(LabelRotation > 0 ? bounds.Right - position : position - bounds.X, 0) / rotationCosine;
+            var maxWidth = Math.Min(rotationLimit, room);
+            if (label.Width > maxWidth)
+            {
+                label = label with { Width = measurer.Measure(label.Text, Options.LabelFontSize, maxWidth), MaxWidth = maxWidth };
+            }
+
+            var taken = Math.Min(lineHeight / rotationSine, (label.Width * rotationCosine) + (lineHeight * rotationSine));
+            labels[i] = label with { Bounds = new ChartRect(LabelRotation > 0 ? position : position - label.Width, top, label.Width, lineHeight) };
+            extents.Add(LabelRotation > 0 ? new LabelExtent(position, position + taken) : new LabelExtent(position - taken, position));
+        }
+
+        ThinLabels(CartesianLayout.LabelSpacing * rotationCosine);
+    }
+
+    private void ThinLabels(double gap)
+    {
+        LabelThinning.Select(CollectionsMarshal.AsSpan(extents), gap, Options.MaxLabelCount ?? Int32.MaxValue, selected);
         if (selected.Count < labels.Count)
         {
             for (var i = 0; i < selected.Count; i++)

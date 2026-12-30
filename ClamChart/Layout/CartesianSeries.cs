@@ -47,6 +47,8 @@ internal sealed record CartesianSeries
 
     public ChartColorBy ColorBy { get; init; }
 
+    public bool IsDashed { get; init; }
+
     public bool ConnectNulls { get; init; }
 
     public TimeSpan? MaxGap { get; init; }

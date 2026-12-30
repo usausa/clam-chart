@@ -6,9 +6,9 @@ internal sealed record CartesianLayoutOptions
 
     public ChartStackMode StackMode { get; init; }
 
-    public AxisLayoutOptions XAxis { get; init; } = new();
+    public AxisLayoutOptions XAxis { get; init; } = AxisLayoutOptions.Default;
 
-    public AxisLayoutOptions YAxis { get; init; } = new();
+    public AxisLayoutOptions YAxis { get; init; } = AxisLayoutOptions.Default;
 
     public AxisLayoutOptions? SecondaryYAxis { get; init; }
 

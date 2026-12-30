@@ -27,7 +27,4 @@ public sealed class RadarSeries : ChartSeries
     }
 
     internal override ChartSeriesKind Kind => ChartSeriesKind.Radar;
-
-    private static bool ValidateOpacity(object? value, string name) =>
-        (value is double opacity) && (opacity >= 0) && (opacity <= 1) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be between 0 and 1.");
 }

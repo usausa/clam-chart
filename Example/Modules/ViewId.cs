@@ -16,6 +16,7 @@ public enum ViewId
     ChartRadar,
     ChartHeatmap,
     ChartStateTimeline,
+    ChartRangeArea,
     ChartTimeSeries,
     ChartDualAxis,
     ChartThreshold,
