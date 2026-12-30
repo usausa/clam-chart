@@ -3,8 +3,6 @@ namespace ClamChart.Tests;
 using System.Collections.ObjectModel;
 using System.Globalization;
 
-using ClamChart.Data;
-using ClamChart.Layout;
 using ClamChart.Rendering;
 
 using SkiaSharp;

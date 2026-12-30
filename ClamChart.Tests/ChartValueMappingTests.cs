@@ -458,9 +458,9 @@ public sealed class ChartValueMappingTests
     private static TestClamStatView Stat(double value, params ChartValueMapping[] mappings) =>
         new() { Value = value, Culture = CultureInfo.GetCultureInfo("en-US"), ValueMappings = new ObservableCollection<ChartValueMapping>(mappings) };
 
-    private static TestClamBarGaugeView Gauge(double[] values, params ChartValueMapping[] mappings) =>
+    private static TestClamBarGaugeView Gauge(IEnumerable<double> values, params ChartValueMapping[] mappings) =>
         new() { ItemsSource = values, Culture = CultureInfo.GetCultureInfo("en-US"), ValueMappings = new ObservableCollection<ChartValueMapping>(mappings) };
 
-    private static TestClamRadialBarView Ring(double[] values, params ChartValueMapping[] mappings) =>
+    private static TestClamRadialBarView Ring(IEnumerable<double> values, params ChartValueMapping[] mappings) =>
         new() { ItemsSource = values.Select(static (x, i) => new ChartEntry($"C{i}", x)).ToList(), Culture = CultureInfo.GetCultureInfo("en-US"), LegendVisible = false, ValueMappings = new ObservableCollection<ChartValueMapping>(mappings) };
 }

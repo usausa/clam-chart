@@ -2,8 +2,6 @@ namespace ClamChart.Tests;
 
 using System.Collections.ObjectModel;
 
-using ClamChart.Data;
-
 using SkiaSharp;
 
 public sealed class ClamChartViewCombinationTests

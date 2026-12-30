@@ -17,7 +17,8 @@ public sealed class ChartThemeTests
         try
         {
             application.Resources.MergedDictionaries.Add(new ClamChartThemes());
-            using var view = new TestClamChartView { Style = (Style)application.Resources["ClamChartTheme"] };
+            using var view = new TestClamChartView();
+            view.Style = (Style)application.Resources["ClamChartTheme"];
 
             // Act
             var style = view.EffectiveStyle;

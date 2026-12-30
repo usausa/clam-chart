@@ -97,7 +97,9 @@ public sealed class ClamChartViewLabelRotationTests
     public void TheTextIsDrawnAlongTheAngle(double angle)
     {
         // Arrange
-        using var view = new TestClamChartView { LegendVisible = false, XAxis = new CategoryAxis { LabelRotation = angle } };
+        using var view = new TestClamChartView();
+        view.LegendVisible = false;
+        view.XAxis = new CategoryAxis { LabelRotation = angle };
         view.Series.Add(new BarSeries { ItemsSource = new List<ChartEntry> { new("MMMMMMMMMM", 1) } });
 
         // Act

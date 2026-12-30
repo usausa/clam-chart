@@ -2,8 +2,6 @@ namespace ClamChart.Tests;
 
 using System.Collections.ObjectModel;
 
-using ClamChart.Data;
-
 using SkiaSharp;
 using SkiaSharp.Views.Maui;
 
@@ -93,7 +91,10 @@ public sealed class ClamChartViewTooltipSortTests
     public void StackedRowsAreSortedByTheirOwnValues()
     {
         // Arrange
-        using var view = new TestClamChartView { TrackballMode = ChartTrackballMode.Touch, StackMode = ChartStackMode.Percent, TooltipSortMode = ChartSortMode.Descending };
+        using var view = new TestClamChartView();
+        view.TrackballMode = ChartTrackballMode.Touch;
+        view.StackMode = ChartStackMode.Percent;
+        view.TooltipSortMode = ChartSortMode.Descending;
         view.Series.Add(new AreaSeries { Title = "A", StackGroup = "S", ItemsSource = new List<double> { 30, 30 } });
         view.Series.Add(new AreaSeries { Title = "B", StackGroup = "S", ItemsSource = new List<double> { 10, 10 } });
         view.Series.Add(new AreaSeries { Title = "C", StackGroup = "S", ItemsSource = new List<double> { 20, 20 } });
@@ -109,7 +110,10 @@ public sealed class ClamChartViewTooltipSortTests
     public void RowsOfOtherStacksAreSortedByTheShownValues()
     {
         // Arrange
-        using var view = new TestClamChartView { TrackballMode = ChartTrackballMode.Touch, StackMode = ChartStackMode.Percent, TooltipSortMode = ChartSortMode.Descending };
+        using var view = new TestClamChartView();
+        view.TrackballMode = ChartTrackballMode.Touch;
+        view.StackMode = ChartStackMode.Percent;
+        view.TooltipSortMode = ChartSortMode.Descending;
         view.Series.Add(new AreaSeries { Title = "A", StackGroup = "S", ItemsSource = new List<double> { 30, 30 } });
         view.Series.Add(new AreaSeries { Title = "B", StackGroup = "S", ItemsSource = new List<double> { 50, 50 } });
         view.Series.Add(new AreaSeries { Title = "C", StackGroup = "T", ItemsSource = new List<double> { 10, 10 } });
@@ -191,20 +195,25 @@ public sealed class ClamChartViewTooltipSortTests
         Track(plain);
         using var first = view.Paint(360, 240);
         using var second = plain.Paint(360, 240);
-        var time = 100d;
 
         // Act
-        var moves = ChartAllocation.Measure(() =>
+        var moves = MeasureMoves(view);
+
+        // Assert
+        Assert.Equal(0, moves);
+        Assert.Equal(MeasurePaint(plain), MeasurePaint(view));
+    }
+
+    private static long MeasureMoves(TestClamChartView view)
+    {
+        var time = 100d;
+        return ChartAllocation.Measure(() =>
         {
             for (var i = 0; i < 20; i++)
             {
                 view.HandleTouch(1, SKTouchAction.Moved, new Point(60 + (i * 12), 60), time++);
             }
         });
-
-        // Assert
-        Assert.Equal(0, moves);
-        Assert.Equal(MeasurePaint(plain), MeasurePaint(view));
     }
 
     private static double FindTop(SKBitmap bitmap, Func<SKColor, bool> predicate)

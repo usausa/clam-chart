@@ -58,7 +58,9 @@ public sealed class ChartAxisStyleTests
     public void AnAxisWithoutColorsUsesTheColorsOfTheView()
     {
         // Arrange
-        using var view = new TestClamChartView { AxisLineColor = Colors.Blue, GridLineColor = Colors.Red };
+        using var view = new TestClamChartView();
+        view.AxisLineColor = Colors.Blue;
+        view.GridLineColor = Colors.Red;
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
 
         // Act
@@ -73,7 +75,9 @@ public sealed class ChartAxisStyleTests
     public void TheColorsOfAnAxisComeBeforeThoseOfTheView()
     {
         // Arrange
-        using var view = new TestClamChartView { AxisLineColor = Colors.Lime, GridLineColor = Colors.Lime };
+        using var view = new TestClamChartView();
+        view.AxisLineColor = Colors.Lime;
+        view.GridLineColor = Colors.Lime;
         view.YAxis = new NumericAxis { LineColor = Colors.Blue, GridLineColor = Colors.Red };
         view.SecondaryYAxis = new NumericAxis { LineColor = Colors.Yellow, TickAlignment = ChartTickAlignment.Independent };
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
@@ -93,7 +97,8 @@ public sealed class ChartAxisStyleTests
     public void TheTicksOfTheSecondaryAxisUseTheAxisLineColorOfTheView()
     {
         // Arrange
-        using var view = new TestClamChartView { AxisLineColor = Colors.Blue };
+        using var view = new TestClamChartView();
+        view.AxisLineColor = Colors.Blue;
         view.YAxis = new NumericAxis { LineColor = Colors.Transparent };
         view.SecondaryYAxis = new NumericAxis { TickAlignment = ChartTickAlignment.Independent };
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
@@ -110,7 +115,11 @@ public sealed class ChartAxisStyleTests
     public void TheHairlinesOfTheLegendTableUseTheGridLineColorOfTheView()
     {
         // Arrange
-        using var view = new TestClamChartView { GridLineColor = Colors.Red, LegendVisible = true, LegendMode = ChartLegendMode.Table, LegendValues = ChartLegendValues.Max };
+        using var view = new TestClamChartView();
+        view.GridLineColor = Colors.Red;
+        view.LegendVisible = true;
+        view.LegendMode = ChartLegendMode.Table;
+        view.LegendValues = ChartLegendValues.Max;
         view.YAxis = new NumericAxis { GridLinesVisible = false };
         view.Series.Add(new LineSeries { Title = "A", ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
 
@@ -125,7 +134,9 @@ public sealed class ChartAxisStyleTests
     public void ColorsOfTheViewChangedAfterADrawAreUsed()
     {
         // Arrange
-        using var view = new TestClamChartView { AxisLineColor = Colors.Lime, GridLineColor = Colors.Lime };
+        using var view = new TestClamChartView();
+        view.AxisLineColor = Colors.Lime;
+        view.GridLineColor = Colors.Lime;
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
         using var before = view.Paint(360, 240);
 
@@ -145,9 +156,12 @@ public sealed class ChartAxisStyleTests
     public void TheColorOfAChartTypeComesBeforeTheOneOfEveryChart()
     {
         // Arrange
-        using var radar = new TestClamRadarChartView { GridLineColor = Colors.Red };
-        using var timeline = new TestClamStateTimelineView { GridLineColor = Colors.Red };
-        using var sparkline = new TestClamSparklineView { AxisLineColor = Colors.Red };
+        using var radar = new TestClamRadarChartView();
+        radar.GridLineColor = Colors.Red;
+        using var timeline = new TestClamStateTimelineView();
+        timeline.GridLineColor = Colors.Red;
+        using var sparkline = new TestClamSparklineView();
+        sparkline.AxisLineColor = Colors.Red;
 
         // Act & Assert
         Assert.Equal(Colors.Red, radar.EffectiveStyle.GridLineColor);

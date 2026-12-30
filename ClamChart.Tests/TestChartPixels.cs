@@ -29,6 +29,8 @@ internal static class TestChartPixels
     {
         using var bitmap = new SKBitmap(720, 480);
         using var canvas = new SKCanvas(bitmap);
-        return ChartAllocation.Measure(() => view.Render(canvas, 360, 240));
+        return MeasureRender(view, canvas);
     }
+
+    private static long MeasureRender(ChartViewBase view, SKCanvas canvas) => ChartAllocation.Measure(() => view.Render(canvas, 360, 240));
 }

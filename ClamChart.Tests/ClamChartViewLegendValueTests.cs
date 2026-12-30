@@ -2,7 +2,6 @@ namespace ClamChart.Tests;
 
 using System.Globalization;
 
-using ClamChart.Data;
 using ClamChart.Layout;
 
 using static ClamChart.Tests.TestChartPixels;

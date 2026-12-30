@@ -1,7 +1,5 @@
 namespace ClamChart.Tests;
 
-using ClamChart.Data;
-
 using SkiaSharp;
 
 using static ClamChart.Tests.TestChartPixels;

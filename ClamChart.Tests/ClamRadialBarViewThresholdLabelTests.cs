@@ -2,8 +2,6 @@ namespace ClamChart.Tests;
 
 using System.Globalization;
 
-using ClamChart.Layout;
-
 using static ClamChart.Tests.TestChartPixels;
 
 public sealed class ClamRadialBarViewThresholdLabelTests
