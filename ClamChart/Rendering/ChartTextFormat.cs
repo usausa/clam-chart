@@ -39,7 +39,7 @@ internal sealed class ChartTextFormat : IEquatable<ChartTextFormat>
 
         if (converter is not null)
         {
-            return converter.Convert(value, typeof(string), null, culture) as string ?? String.Empty;
+            return ConvertText(converter, value, culture);
         }
 
         return format.Format(value, culture);
@@ -55,7 +55,7 @@ internal sealed class ChartTextFormat : IEquatable<ChartTextFormat>
         var time = ChartDateTime.FromTicks(ticks);
         if (converter is not null)
         {
-            return converter.Convert(time, typeof(string), null, culture) as string ?? String.Empty;
+            return ConvertText(converter, time, culture);
         }
 
         if (format.IsDefault)
@@ -75,10 +75,16 @@ internal sealed class ChartTextFormat : IEquatable<ChartTextFormat>
 
         if (converter is not null)
         {
-            return converter.Convert(text, typeof(string), null, culture) as string ?? String.Empty;
+            return ConvertText(converter, text, culture);
         }
 
         return format.composite is null ? text : String.Format(culture, format.composite, text);
+    }
+
+    private static string ConvertText(IValueConverter converter, object value, CultureInfo culture)
+    {
+        var result = converter.Convert(value, typeof(string), null, culture);
+        return (result == Binding.DoNothing) || (result == BindableProperty.UnsetValue) ? String.Empty : Convert.ToString(result, culture) ?? String.Empty;
     }
 
     public string Format(double value, IFormatProvider provider)

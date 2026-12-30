@@ -64,10 +64,18 @@ public sealed class ChartTextFormatTests
     }
 
     [Fact]
-    public void ConverterResultsThatAreNotTextBecomeEmpty()
+    public void ConverterResultsThatAreNotTextAreWrittenInTheCulture()
     {
+        // Arrange
+        var culture = CultureInfo.GetCultureInfo("de-DE");
+        var converter = new NumberConverter();
+        var time = new DateTime(2026, 10, 2);
+
         // Act & Assert
-        Assert.Equal(String.Empty, ChartTextFormat.FormatValue(40, null, new NumberConverter(), ChartTextFormat.Default, CultureInfo.InvariantCulture));
+        Assert.Equal("40,5", ChartTextFormat.FormatValue(40.5, null, converter, ChartTextFormat.Default, culture));
+        Assert.Equal(time.ToString(culture), ChartTextFormat.FormatTime(time.Ticks, null, converter, ChartTextFormat.Default, "d", culture));
+        Assert.Equal("A", ChartTextFormat.FormatCategory("A", null, converter, ChartTextFormat.Default, culture));
+        Assert.Equal(String.Empty, ChartTextFormat.FormatValue(40.5, null, new NullConverter(), ChartTextFormat.Default, culture));
     }
 
     [Fact]
@@ -123,10 +131,38 @@ public sealed class ChartTextFormatTests
         Assert.Equal("1234@", converted.Format(1234));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConverterThatGivesNoValueWritesNothing(bool unset)
+    {
+        // Arrange
+        var converter = new FixedConverter(unset ? BindableProperty.UnsetValue : Binding.DoNothing);
+
+        // Act & Assert
+        Assert.Empty(ChartTextFormat.FormatValue(1, null, converter, ChartTextFormat.Default, CultureInfo.InvariantCulture));
+        Assert.Empty(ChartTextFormat.FormatTime(1, null, converter, ChartTextFormat.Default, "M/d", CultureInfo.InvariantCulture));
+        Assert.Empty(ChartTextFormat.FormatCategory("A", null, converter, ChartTextFormat.Default, CultureInfo.InvariantCulture));
+    }
+
+    private sealed class FixedConverter(object result) : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => result;
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
     private sealed class CultureConverter : IValueConverter
     {
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
             $"{System.Convert.ToString(value, CultureInfo.InvariantCulture)}@{culture.Name}";
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
+    private sealed class NullConverter : IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }

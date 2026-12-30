@@ -267,7 +267,7 @@ public sealed class PieInterpolatorTests
 
     private static PieLayout Layout(PieLayoutOptions options, params double[] values)
     {
-        using var data = DataSnapshotBuilder.Build(values.Select(static (value, index) => new ChartEntry($"C{index}", value)).ToList(), Reader, ChartEmptyPointMode.Gap);
+        using var data = DataSnapshotBuilder.Build(values.Select(static (value, index) => new ChartEntry($"C{index}", value)).ToList(), Reader);
         var layout = new PieLayout();
         layout.Update(200, 200, new Thickness(0), new ChartStyle(), CultureInfo.InvariantCulture, options, data, Measurer);
         return layout;

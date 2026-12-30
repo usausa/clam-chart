@@ -23,6 +23,8 @@ public sealed partial class ChartThresholdViewModel : ChartViewModelBase
         new() { Value = 90, Level = ChartThresholdLevel.Critical }
     ];
 
+    public ObservableCollection<ChartThreshold> SeriesThresholds { get; } = [];
+
     public DateTime MaintenanceStart { get; }
 
     public DateTime MaintenanceEnd { get; }
@@ -34,6 +36,9 @@ public sealed partial class ChartThresholdViewModel : ChartViewModelBase
 
     [ObservableProperty]
     public partial ChartThresholdsMode ThresholdsMode { get; set; } = ChartThresholdsMode.Lines;
+
+    [ObservableProperty]
+    public partial ChartColorBy ColorBy { get; set; }
 
     [ObservableProperty]
     public partial int ThresholdIndex { get; set; } = 1;
@@ -71,8 +76,8 @@ public sealed partial class ChartThresholdViewModel : ChartViewModelBase
         [
             new ThresholdRow { Name = "web-01", Values = Walk(50), NormalMinimum = 40, NormalMaximum = 60 },
             new ThresholdRow { Name = "web-02", Values = Walk(50), Emphasis = ChartSparklineEmphasis.Last },
-            new ThresholdRow { Name = "db-01", Values = Walk(70), Thresholds = LoadThresholds, ThresholdsMode = ChartThresholdsMode.ColorSeries | ChartThresholdsMode.Lines },
-            new ThresholdRow { Name = "batch", Values = Walk(70), Emphasis = ChartSparklineEmphasis.Last, Thresholds = LoadThresholds, ThresholdsMode = ChartThresholdsMode.ColorSeries }
+            new ThresholdRow { Name = "db-01", Values = Walk(70), Thresholds = LoadThresholds, ThresholdsMode = ChartThresholdsMode.Lines },
+            new ThresholdRow { Name = "batch", Values = Walk(70), Emphasis = ChartSparklineEmphasis.Last, Thresholds = LoadThresholds }
         ];
         timer = Microsoft.Maui.Dispatching.Dispatcher.GetForCurrentThread()?.CreateTimer();
         if (timer is not null)
@@ -152,8 +157,17 @@ public sealed partial class ChartThresholdViewModel : ChartViewModelBase
             1 => ChartThresholdsMode.Lines,
             2 => ChartThresholdsMode.Bands,
             3 => ChartThresholdsMode.Lines | ChartThresholdsMode.Bands,
-            4 => ChartThresholdsMode.ColorSeries,
             _ => ChartThresholdsMode.None
         };
+        SeriesThresholds.Clear();
+        if (index is 4 or 5)
+        {
+            foreach (var threshold in LoadThresholds)
+            {
+                SeriesThresholds.Add(threshold);
+            }
+        }
+
+        ColorBy = index is 5 ? ChartColorBy.Last : ChartColorBy.Value;
     }
 }

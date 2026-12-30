@@ -12,7 +12,7 @@ internal sealed class HeatmapInteraction : SelectionInteraction
 
     public string? TooltipHeader { get; set; }
 
-    public List<string?> TrackedTexts { get; } = [];
+    public List<ChartTooltipText> TrackedTexts { get; } = [];
 
     public void ClearTracking()
     {

@@ -410,7 +410,11 @@ public sealed class ClamChartViewAnimationTests
         using var plain = Quiet(new LineSeries { ItemsSource = line }, new ScatterSeries { ItemsSource = points.ToList() });
         using var view = Quiet(new LineSeries { ItemsSource = line }, new ScatterSeries { ItemsSource = points });
         view.Thresholds = [new ChartThreshold { Level = ChartThresholdLevel.Good, Label = "Base" }, new ChartThreshold { Value = 35, Level = ChartThresholdLevel.Critical, Label = "Limit" }];
-        view.ThresholdsMode = ChartThresholdsMode.Lines | ChartThresholdsMode.Bands | ChartThresholdsMode.ColorSeries;
+        view.ThresholdsMode = ChartThresholdsMode.Lines | ChartThresholdsMode.Bands;
+        foreach (var series in view.Series)
+        {
+            series.Thresholds = view.Thresholds;
+        }
         view.Annotations.Add(new ChartReferenceLine { Value = 45, Label = "Target", DashPattern = [2, 1] });
         view.Annotations.Add(new ChartReferenceBand { Axis = ChartAnnotationAxis.X, Start = 1, End = 2, Label = "Window" });
         var driver = Driver(view);

@@ -86,7 +86,7 @@ public sealed class ClamStateTimelineViewRenderingTests
         var highlighted = GetPixel(bitmap, Point(view, 0, 2.2));
         Assert.True(highlighted.Alpha > 179);
         Assert.Equal("02:00 – 03:00", view.TooltipHeader);
-        Assert.Equal(["web Stopped", "1h"], view.TooltipTexts);
+        Assert.Equal(["web Stopped", "1h"], view.TooltipTexts.Select(static x => x.Text));
     }
 
     [Fact]
@@ -99,10 +99,10 @@ public sealed class ClamStateTimelineViewRenderingTests
         // Act
         view.HandleTouch(1, SKTouchAction.Pressed, Point(view, 0, 9 + (0.375 / 3600)), 0);
         using var second = view.Paint(300, 200);
-        var closed = view.TooltipTexts.ToArray();
+        var closed = view.TooltipTexts.Select(static x => x.Text).ToArray();
         view.HandleTouch(1, SKTouchAction.Moved, Point(view, 0, 9 + (0.625 / 3600)), 10);
         using var third = view.Paint(300, 200);
-        var open = view.TooltipTexts.ToArray();
+        var open = view.TooltipTexts.Select(static x => x.Text).ToArray();
 
         // Assert
         Assert.Equal(["web Stopped", "250ms"], closed);
@@ -148,6 +148,7 @@ public sealed class ClamStateTimelineViewRenderingTests
     {
         var view = new TestClamStateTimelineView
         {
+            TimeZone = TimeZoneInfo.Utc,
             AnimationDriver = new TestAnimationDriver(),
             EntranceAnimation = ChartEntranceAnimation.None,
             ContentPadding = new Thickness(0),
@@ -175,6 +176,7 @@ public sealed class ClamStateTimelineViewRenderingTests
     {
         var view = new TestClamStateTimelineView
         {
+            TimeZone = TimeZoneInfo.Utc,
             AnimationDriver = new TestAnimationDriver(),
             EntranceAnimation = ChartEntranceAnimation.None,
             ContentPadding = new Thickness(0),

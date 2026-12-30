@@ -26,6 +26,7 @@ internal sealed class AxisLayout
     private readonly Dictionary<double, string> cache = [];
     private CultureInfo formatCulture = CultureInfo.InvariantCulture;
     private bool dayFirst;
+    private ChartClock clock = ChartClock.Utc;
     private double labelStep = Double.NaN;
     private bool exponentLabels;
 
@@ -81,6 +82,8 @@ internal sealed class AxisLayout
     public double TitleRotation { get; private set; }
 
     public IReadOnlyList<ChartRect> TitleMarkers => titleMarkers;
+
+    public void ClearTexts() => cache.Clear();
 
     public void Configure(AxisLayoutOptions options, AxisSide side, CultureInfo culture)
     {
@@ -178,10 +181,11 @@ internal sealed class AxisLayout
     public string GetTrackingTimeText(double value, TimeLabelPrecision precision)
     {
         var finest = precision < TimeInterval.LabelPrecision ? precision : TimeInterval.LabelPrecision;
-        var spansDays = (long)(Scale.Minimum / TimeSpan.TicksPerDay) != (long)(Scale.Maximum / TimeSpan.TicksPerDay);
-        var spansYears = ChartDateTime.FromTicks(Scale.Minimum).Year != ChartDateTime.FromTicks(Scale.Maximum).Year;
-        var format = spansYears ? TimeInterval.GetYearTrackingFormat(finest, dayFirst) : TimeInterval.GetTrackingFormat(finest, spansDays, dayFirst);
-        return ChartTextFormat.FormatTime(value, null, null, ChartTextFormat.Default, format, formatCulture);
+        var first = clock.ToZoneTime(Scale.Minimum);
+        var last = clock.ToZoneTime(Scale.Maximum);
+        var spansDays = first.Date != last.Date;
+        var format = first.Year != last.Year ? TimeInterval.GetYearTrackingFormat(finest, dayFirst) : TimeInterval.GetTrackingFormat(finest, spansDays, dayFirst);
+        return ChartTextFormat.FormatTime(clock.ToZoneTicks(value), null, null, ChartTextFormat.Default, format, formatCulture);
     }
 
     public double ToPixel(double value) => Map(value, Scale);
@@ -268,7 +272,15 @@ internal sealed class AxisLayout
 
     private void ResolveTime(double dataMinimum, double dataMaximum, double length, IChartTextMeasurer measurer, double fontSize)
     {
-        var (minimum, maximum) = AxisRangeResolver.ResolveTime(dataMinimum, dataMaximum, Options.Range);
+        var isEmpty = Double.IsNaN(dataMinimum) && Double.IsNaN(dataMaximum) && (AxisRangeResolver.GetFixedBounds(Options.Range) is (null, null));
+        var axisClock = isEmpty ? ChartClock.Utc : Options.Clock;
+        if (!ReferenceEquals(axisClock, clock))
+        {
+            clock = axisClock;
+            cache.Clear();
+        }
+
+        var (minimum, maximum) = AxisRangeResolver.ResolveTime(dataMinimum, dataMaximum, Options.Range, clock);
         Scale = new AxisScale(minimum, maximum, maximum - minimum);
         var interval = Options.TimeInterval ?? TickGenerator.SelectTimeInterval(
             maximum - minimum,
@@ -283,7 +295,7 @@ internal sealed class AxisLayout
         }
 
         TimeInterval = interval;
-        TickGenerator.Time(minimum, maximum, interval, Options.FirstDayOfWeek, ticks);
+        TickGenerator.Time(minimum, maximum, interval, Options.FirstDayOfWeek, clock, ticks);
     }
 
     private TimeLabelWidths MeasureTimeLabels(IChartTextMeasurer measurer, double fontSize)
@@ -343,7 +355,7 @@ internal sealed class AxisLayout
         {
             text = Options.Kind switch
             {
-                ChartAxisKind.DateTime => ChartTextFormat.FormatTime(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetTickFormat(value, dayFirst), formatCulture),
+                ChartAxisKind.DateTime => FormatTick(value),
                 _ when IsPercent && HasDefaultFormat => FormatPercent(value, formatCulture),
                 _ when HasDefaultFormat => CompactNumberFormat.Format(value, labelStep, exponentLabels, formatCulture),
                 _ => ChartTextFormat.FormatValue(value, Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, formatCulture)
@@ -353,6 +365,9 @@ internal sealed class AxisLayout
 
         return text;
     }
+
+    private string FormatTick(double value) =>
+        ChartTextFormat.FormatTime(clock.ToZoneTicks(value), Options.LabelFormatter, Options.LabelConverter, Options.LabelFormat, TimeInterval.GetTickFormat(value, clock, dayFirst), formatCulture);
 
     private string Shorten(string text)
     {

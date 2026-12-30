@@ -121,7 +121,10 @@ internal sealed class SnapshotInterpolator : IDisposable
             if (was && item.IsVisible)
             {
                 var map = s < maps.Count ? maps[s] : null;
-                builder.BuildMorph(current[s], map, (map is null) || (map.Length == 0), geometry, collapse);
+                var values = target.HasSecondaryAxis && (item.Axis == ChartAxisTarget.Secondary) ? fromSecondary : fromY;
+                var separate = item.Kind is ChartSeriesKind.Bar or ChartSeriesKind.RangeBar or ChartSeriesKind.Scatter;
+                var view = new MorphView(Progress, fromX.Minimum, fromX.Maximum, target.XAxis.Scale.Minimum, target.XAxis.Scale.Maximum, values.Span, separate);
+                builder.BuildMorph(current[s], map, (map is null) || (map.Length == 0), geometry, collapse, view);
             }
             else if (was)
             {

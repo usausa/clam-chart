@@ -98,10 +98,10 @@ FallbackFonts.Typefaces = [SKTypeface.FromStream(await FileSystem.OpenAppPackage
 | Bars | `CornerRadius`, `MaxBarWidth`, `BarWidthRatio`, `NegativeColor`, `StackGroup`, `TrackVisible` for a progress track, `Orientation` for horizontal bars, `RangeBarSeries` from a low to a high value |
 | Points | `ScatterSeries` with `MarkerShape` and `FillOpacity`, `BubbleSeries` sized by a value between `MinBubbleSize` and `MaxBubbleSize`, from 0 or from the smallest value (`SizeIncludesZero`) |
 | Pies | `InnerRadius`, `StartAngle` and `SweepAngle` for half donuts, `SegmentGap`, `MaxSlices` with a merged slice, labels inside or outside with leader lines, and the center value |
-| Radars | `ClamRadarChartView` with `GridShape` (polygon or circle), `LevelCount`, `Minimum` and `Maximum`, and `RadarSeries` with `Thickness` and `FillOpacity` |
+| Radars | `ClamRadarChartView` with `GridShape` (polygon or circle), `LevelCount`, `Minimum` and `Maximum`, and `RadarSeries` with `Thickness`, `FillOpacity` and `ConnectNulls` |
 | Heatmaps | `ClamHeatmapView` as a matrix or a calendar, the Grafana Oranges scale or a `ColorScale` of your own, `CellGap` and a color scale legend |
 | State timelines | `ClamStateTimelineView` with Grafana value mappings (`ValueMappings`) and `Thresholds`, and the panel options of Grafana: `MergeValues`, `ShowValue`, `AlignValue`, `RowHeight`, `FillOpacity` and `LineWidth` |
-| Thresholds | `Thresholds` on either value axis with `ThresholdsMode` lines, bands or colored series, reference lines and bands as annotations |
+| Thresholds | `Thresholds` of a series that color it by its values or by the last one (`ColorBy`), `Thresholds` on either value axis with `ThresholdsMode` lines or bands, reference lines and bands as annotations |
 | Tiles and gauges | `ColorMode` of a KPI tile from a quiet value to a tinted background, basic and segmented gauges, values in the bar color or the text color, threshold markers around radial bars, `BarGlow` for glowing rings, `AlertAnimationEnabled` for a critical value |
 | Labels | Legend as a list or a table with last, minimum, maximum and mean, sortable by a header, data labels, tooltip and axis labels, with a format, a converter or a delegate |
 | Size | `Density` thins the axes, the legend and the labels as the chart gets smaller |
@@ -182,8 +182,8 @@ Bind `Minimum` and `Maximum` of a `DateTimeAxis` to switch between a day, a week
 | Category | Detail |
 |---|---|
 | **Charts** | Line, area, bar, range bar, scatter and bubble series mixed in one chart, grouped, stacked and 100% stacked bars, horizontal bars, pie, donut and half donut, radar with polygon or circle grids, matrix and calendar heatmaps, state timelines, line, area, bar and win-loss sparklines, KPI tiles, bar gauges and radial bars |
-| **Axes** | Category, numeric and date and time axes, a second value axis with aligned or independent ticks, fixed and soft ranges, a sliding time window, label thinning, a length limit for category labels, turned titles of vertical axes, categories wide enough to scroll |
-| **Data** | Lists of numbers, chart models or items of any type through typed accessors, collection and item changes, missing values, dense lines thinned for drawing (LTTB) |
+| **Axes** | Category, numeric and date and time axes in the zone of the device or a given `TimeZone`, a second value axis with aligned or independent ticks, fixed and soft ranges, a sliding time window, label thinning, a length limit for category labels, turned titles of vertical axes, categories wide enough to scroll |
+| **Data** | Lists of numbers, chart models or items of any type through typed accessors, collection and item changes, missing values that break a line or a radar or are joined (`ConnectNulls`, `MaxGap`), dense lines thinned for drawing (LTTB) |
 | **Interaction** | Taps, selection that dims the other elements, a long-press or touch trackball with a tooltip that snaps to the points or follows the finger, a crosshair or a tooltip shared by a group of charts, legend toggles for series and pie slices, legend tables sorted by a header tap, haptic feedback, touch pass-through for overlays |
 | **Animation** | Entrance, updates, streaming, selection and legend toggles, a loading shimmer, a pulsing live point and a critical alert, switchable per chart, for the whole app and by the system animation scale |
 | **Widgets** | Edge-to-edge sparklines for cards, overlay styles, a placeholder while loading, images of a chart (`RenderToImage`, `SaveAsPngAsync`), sparklines, radial bars and bar gauges drawn on any canvas and on any thread (`ChartDrawing`, with a `ChartDrawingCache` for callers that draw in every frame) and summaries for screen readers |

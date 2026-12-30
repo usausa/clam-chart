@@ -78,7 +78,7 @@ public sealed class ChartSeriesTests
 
         // Act
         var input = series.CreateLayoutSeries();
-        var options = series.CreateValueOptions(null, "day");
+        var options = series.CreateValueOptions(null, "day", ChartClock.Utc);
 
         // Assert
         Assert.False(series.TrackVisible);
@@ -101,7 +101,7 @@ public sealed class ChartSeriesTests
 
         // Act
         var input = series.CreateLayoutSeries();
-        var options = series.CreateValueOptions(null, null);
+        var options = series.CreateValueOptions(null, null, ChartClock.Utc);
 
         // Assert
         Assert.Equal(8, series.MinBubbleSize);

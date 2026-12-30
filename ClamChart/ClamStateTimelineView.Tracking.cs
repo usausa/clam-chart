@@ -2,9 +2,9 @@ namespace ClamChart;
 
 using System.Windows.Input;
 
-using ClamChart.Data;
 using ClamChart.Layout;
 using ClamChart.Platform;
+using ClamChart.Rendering;
 
 using SkiaSharp;
 
@@ -56,7 +56,7 @@ public partial class ClamStateTimelineView
 
     internal string? TooltipHeader => interaction.TooltipHeader;
 
-    internal IReadOnlyList<string?> TooltipTexts => interaction.TrackedTexts;
+    internal IReadOnlyList<ChartTooltipText> TooltipTexts => interaction.TrackedTexts;
 
     internal override void OnTrackStarted(Point point)
     {
@@ -95,6 +95,11 @@ public partial class ClamStateTimelineView
     private static void OnTooltipVisibleChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamStateTimelineView)bindable;
+        if (view.interaction.IsTracking)
+        {
+            view.EnsureLayout();
+        }
+
         view.UpdateTrackingTexts();
         view.InvalidateRender();
     }
@@ -155,10 +160,9 @@ public partial class ClamStateTimelineView
         var segment = layout.Segments[index];
         var end = segment.End ?? layout.RangeEnd;
         interaction.TooltipHeader = layout.Axis.GetTrackingTimeText(segment.Start, layout.TimePrecision) + " – " + layout.Axis.GetTrackingTimeText(end, layout.TimePrecision);
-        var name = layout.RowNames[segment.Row];
-        texts.Add(String.IsNullOrEmpty(name) ? layout.GetText(index) : name + " " + layout.GetText(index));
+        texts.Add(ChartTooltipText.Create(layout.RowNames[segment.Row], layout.GetText(index)));
         colors.Add(layout.GetColor(index));
-        texts.Add(StateTimelineLayout.FormatDuration(end - segment.Start));
+        texts.Add(new ChartTooltipText(StateTimelineLayout.FormatDuration(end - segment.Start)));
         colors.Add(SKColors.Transparent);
     }
 
@@ -180,7 +184,7 @@ public partial class ClamStateTimelineView
 
         var index = GetTrackedIndex();
         var time = interaction.IsTracking ? GetTime(Math.Clamp(interaction.TrackPoint.X, ChartLayout.Plot.X, ChartLayout.Plot.Right)) : Double.NaN;
-        var args = new ChartTrackingEventArgs(index, GetItem(index), Double.IsFinite(time) ? ChartDateTime.FromTicks(time) : null, []);
+        var args = new ChartTrackingEventArgs(index, GetItem(index), Double.IsFinite(time) ? Clock.ToZoneTime(time) : null, []);
         handler?.Invoke(this, args);
         ExecuteCommand(TrackingChangedCommand, args);
     }

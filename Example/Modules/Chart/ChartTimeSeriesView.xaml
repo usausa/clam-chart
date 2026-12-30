@@ -29,6 +29,8 @@
                 </clam:ClamChartView.YAxis>
                 <clam:AreaSeries ItemsSource="{Binding Samples}"
                                  YKey="temperature"
+                                 ConnectNulls="{Binding ConnectNulls}"
+                                 MaxGap="{Binding MaxGap}"
                                  Title="Temperature"
                                  ValueFormat="{}{0:N1} °C" />
             </clam:ClamChartView>
@@ -79,6 +81,53 @@
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
                                                  Binding="{Binding RangeIndex}"
+                                                 Value="{x:Int32 2}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Label Style="{StaticResource SheetTitle}"
+                               Text="欠けた値" />
+                        <Grid Style="{StaticResource SheetGrid}"
+                              ColumnDefinitions="*,*,*">
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectGapCommand}"
+                                    CommandParameter="{x:Int32 0}"
+                                    Text="切る">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding GapIndex}"
+                                                 Value="{x:Int32 0}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectGapCommand}"
+                                    CommandParameter="{x:Int32 1}"
+                                    Text="つなぐ">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding GapIndex}"
+                                                 Value="{x:Int32 1}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectGapCommand}"
+                                    CommandParameter="{x:Int32 2}"
+                                    Text="1 時間まで">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding GapIndex}"
                                                  Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />

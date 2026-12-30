@@ -139,11 +139,13 @@ public partial class ClamRadarChartView : ChartViewBase
         ReleaseSeries();
     }
 
+    internal override void InvalidateMarkerKnockout() => InvalidateLayout();
+
     internal override void OnAttached()
     {
         foreach (var series in attached)
         {
-            series.Source.Activate();
+            series.Activate();
         }
     }
 
@@ -151,7 +153,7 @@ public partial class ClamRadarChartView : ChartViewBase
     {
         foreach (var series in attached)
         {
-            series.Source.Deactivate();
+            series.Deactivate();
         }
     }
 
@@ -167,8 +169,8 @@ public partial class ClamRadarChartView : ChartViewBase
     {
         foreach (var series in attached)
         {
-            var reader = new ChartValueReader(series.CreateValueOptions(ValueAccessors, XKey));
-            var snapshot = DataSnapshotBuilder.Build(series.ItemsSource, reader, series.EmptyPointMode);
+            var reader = new ChartValueReader(series.CreateValueOptions(ValueAccessors, XKey, Clock));
+            var snapshot = DataSnapshotBuilder.Build(series.ItemsSource, reader);
             RecordChange(series, series.Snapshot.Count, snapshot.Count);
             series.ReplaceSnapshot(snapshot);
             series.Source.Changes.Clear();

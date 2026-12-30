@@ -11,6 +11,8 @@ internal sealed class PieInterpolator : IDisposable
 
     private const double Tolerance = 1e-9;
 
+    private const double HiddenLength = 1d / 4096;
+
     private PieEntries current = new();
     private PieEntries next = new();
     private int[] keys = [];
@@ -107,7 +109,7 @@ internal sealed class PieInterpolator : IDisposable
         for (var d = 0; d < source.Count; d++)
         {
             keys[d] = Remap(source.Key[d], map, positional, newCount);
-            used[d] = false;
+            used[d] = (source.Key[d] == DepartingKey) && (Math.Abs(source.End[d] - source.Start[d]) < HiddenLength);
         }
 
         for (var t = 0; t < slices.Count; t++)

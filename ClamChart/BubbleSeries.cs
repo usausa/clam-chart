@@ -54,8 +54,8 @@ public sealed class BubbleSeries : ScatterSeries
             SizeIncludesZero = SizeIncludesZero
         };
 
-    internal override ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey) =>
-        base.CreateValueOptions(accessors, xKey) with
+    internal override ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey, ChartClock clock) =>
+        base.CreateValueOptions(accessors, xKey, clock) with
         {
             SizeKey = SizeKey,
             SizeSelector = SizeSelector

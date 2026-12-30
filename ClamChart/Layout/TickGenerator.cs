@@ -135,7 +135,7 @@ internal static class TickGenerator
         return TimeIntervals[^1];
     }
 
-    public static void Time(double minimum, double maximum, TimeInterval interval, DayOfWeek firstDayOfWeek, List<double> ticks)
+    public static void Time(double minimum, double maximum, TimeInterval interval, DayOfWeek firstDayOfWeek, ChartClock clock, List<double> ticks)
     {
         ticks.Clear();
         if (!(maximum >= minimum))
@@ -145,19 +145,63 @@ internal static class TickGenerator
 
         var start = ChartDateTime.ClampTicks(minimum);
         var end = ChartDateTime.ClampTicks(maximum);
+        var first = clock.ToZoneTicks(start);
+        var last = clock.ToZoneTicks(end);
         var count = Math.Max(interval.Count, 1);
-        switch (interval.Unit)
+        var origin = interval.Unit == ChartDateTimeIntervalType.Weeks ? (((int)firstDayOfWeek + 6) % 7) * TimeSpan.TicksPerDay : 0;
+        var step = interval.Unit switch
         {
-            case ChartDateTimeIntervalType.Months:
-                AddMonths(start, end, count, ticks);
-                break;
-            case ChartDateTimeIntervalType.Years:
-                AddYears(start, end, count, ticks);
-                break;
-            default:
-                var offset = interval.Unit == ChartDateTimeIntervalType.Weeks ? (((int)firstDayOfWeek + 6) % 7) * TimeSpan.TicksPerDay : 0;
-                AddFixed(start, end, interval.MinimumTicks, offset, ticks);
-                break;
+            ChartDateTimeIntervalType.Months => Widen(GetFirstMonth(first), GetMonth(new DateTime(last)), count),
+            ChartDateTimeIntervalType.Years => Widen(GetFirstYear(first), new DateTime(last).Year, count),
+            _ => WidenFixed(first, last, interval.MinimumTicks, origin)
+        };
+        var daily = (interval.MinimumTicks % TimeSpan.TicksPerDay) == 0;
+        var reached = Int64.MinValue;
+        var changes = clock.FindChanges(start, end);
+        for (var i = 0; i <= changes.Count; i++)
+        {
+            var from = i > 0 ? changes[i - 1] : start;
+            first = clock.ToZoneTicks(from);
+            last = i < changes.Count ? clock.ToZoneTicks(changes[i] - TimeSpan.TicksPerSecond) : clock.ToZoneTicks(end);
+            var added = ticks.Count;
+            var next = daily ? Math.Max(first, reached + 1) : first;
+            var midnight = first - (first % TimeSpan.TicksPerDay);
+            if ((midnight != first) && clock.StartsDay(from))
+            {
+                Add(midnight, midnight);
+                if (ticks.Count > added)
+                {
+                    ticks[added] = first;
+                    next = first + 1;
+                }
+            }
+
+            Add(next, last);
+            if (ticks.Count > added)
+            {
+                reached = (long)ticks[^1];
+            }
+
+            for (; added < ticks.Count; added++)
+            {
+                ticks[added] -= first - from;
+            }
+        }
+
+        void Add(long low, long high)
+        {
+            switch (interval.Unit)
+            {
+                case ChartDateTimeIntervalType.Months:
+                    AddMonths(low, high, step, ticks);
+                    break;
+                case ChartDateTimeIntervalType.Years:
+                    AddYears(low, high, step, ticks);
+                    break;
+                default:
+                    AddFixed(low, high, step, origin, ticks);
+                    break;
+            }
         }
     }
 
@@ -171,12 +215,6 @@ internal static class TickGenerator
     private static void AddFixed(long start, long end, long step, long offset, List<double> ticks)
     {
         var tick = GetFirstFixed(start, step, offset);
-        if ((tick <= end) && (((end - tick) / step) >= MaxTickCount))
-        {
-            step *= ((end - tick) / step / MaxTickCount) + 1;
-            tick = GetFirstFixed(start, step, offset);
-        }
-
         while ((tick <= end) && (ticks.Count < MaxTickCount))
         {
             ticks.Add(tick);
@@ -184,18 +222,29 @@ internal static class TickGenerator
         }
     }
 
-    private static void AddMonths(long start, long end, int count, List<double> ticks)
+    private static long WidenFixed(long start, long end, long step, long offset)
+    {
+        var tick = GetFirstFixed(start, step, offset);
+        return (tick <= end) && (((end - tick) / step) >= MaxTickCount) ? step * (((end - tick) / step / MaxTickCount) + 1) : step;
+    }
+
+    private static long GetMonth(DateTime date) => ((long)date.Year * 12) + date.Month - 1;
+
+    private static long GetFirstMonth(long start)
     {
         var date = new DateTime(start);
-        var month = ((long)date.Year * 12) + date.Month - 1;
-        if (date != new DateTime(date.Year, date.Month, 1))
-        {
-            month++;
-        }
+        return date == new DateTime(date.Year, date.Month, 1) ? GetMonth(date) : GetMonth(date) + 1;
+    }
 
-        var last = new DateTime(end);
-        count = Widen(month, ((long)last.Year * 12) + last.Month - 1, count);
-        month = CeilingToMultiple(month, count);
+    private static long GetFirstYear(long start)
+    {
+        var date = new DateTime(start);
+        return date == new DateTime(date.Year, 1, 1) ? date.Year : date.Year + 1;
+    }
+
+    private static void AddMonths(long start, long end, long count, List<double> ticks)
+    {
+        var month = CeilingToMultiple(GetFirstMonth(start), count);
         while (((month / 12) <= MaxYear) && (ticks.Count < MaxTickCount))
         {
             var tick = new DateTime((int)(month / 12), (int)(month % 12) + 1, 1).Ticks;
@@ -209,17 +258,9 @@ internal static class TickGenerator
         }
     }
 
-    private static void AddYears(long start, long end, int count, List<double> ticks)
+    private static void AddYears(long start, long end, long count, List<double> ticks)
     {
-        var date = new DateTime(start);
-        var year = (long)date.Year;
-        if (date != new DateTime(date.Year, 1, 1))
-        {
-            year++;
-        }
-
-        count = Widen(year, new DateTime(end).Year, count);
-        year = CeilingToMultiple(year, count);
+        var year = CeilingToMultiple(GetFirstYear(start), count);
         while ((year <= MaxYear) && (ticks.Count < MaxTickCount))
         {
             var tick = new DateTime((int)year, 1, 1).Ticks;
@@ -239,11 +280,11 @@ internal static class TickGenerator
         return offset + ((remainder > 0 ? quotient + 1 : quotient) * step);
     }
 
-    private static int Widen(long first, long last, int count)
+    private static long Widen(long first, long last, long count)
     {
         var steps = (last - CeilingToMultiple(first, count)) / count;
-        return steps >= MaxTickCount ? count * (int)((steps / MaxTickCount) + 1) : count;
+        return steps >= MaxTickCount ? count * ((steps / MaxTickCount) + 1) : count;
     }
 
-    private static long CeilingToMultiple(long value, int multiple) => ((value + multiple - 1) / multiple) * multiple;
+    private static long CeilingToMultiple(long value, long multiple) => ((value + multiple - 1) / multiple) * multiple;
 }

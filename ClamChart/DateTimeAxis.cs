@@ -55,14 +55,15 @@ public sealed class DateTimeAxis : ChartAxis
     internal override AxisLayoutOptions CreateOptions(AxisContext context) =>
         CreateCommonOptions(context) with
         {
-            Range = new AxisRangeOptions { Minimum = WindowSize is null ? ToTicks(Minimum) : null, Maximum = ToTicks(Maximum), Window = WindowSize?.Ticks },
+            Clock = context.Clock,
+            Range = new AxisRangeOptions { Minimum = WindowSize is null ? ToTicks(Minimum, context.Clock) : null, Maximum = ToTicks(Maximum, context.Clock), Window = WindowSize?.Ticks },
             TimeInterval = (IntervalType != ChartDateTimeIntervalType.Auto) && (Interval is { } interval) ? TimeInterval.FromUnits(IntervalType, interval) : null,
             MinimumTimeUnit = IntervalType,
             FirstDayOfWeek = context.Culture.DateTimeFormat.FirstDayOfWeek,
             LabelFormatter = tickFormatter
         };
 
-    private static double? ToTicks(DateTime? value) => value is { } time ? ChartDateTime.ToLocalTicks(time) : null;
+    private static double? ToTicks(DateTime? value, ChartClock clock) => value is { } time ? clock.ToUtcTicks(time) : null;
 
     private static bool ValidateWindowSize(object? value, string name) =>
         (value is not TimeSpan span) || (span > TimeSpan.Zero) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be greater than zero.");

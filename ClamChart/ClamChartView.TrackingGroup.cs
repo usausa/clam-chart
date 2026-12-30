@@ -23,10 +23,13 @@ public partial class ClamChartView
         set => SetValue(TrackingGroupModeProperty, value);
     }
 
+    internal override void OnWindowChanged(Window? previous) => LeaveTrackingGroup(TrackingGroup, previous);
+
     private static void OnTrackingGroupChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamChartView)bindable;
-        view.LeaveTrackingGroup((string?)oldValue);
+        view.LeaveTrackingGroup((string?)oldValue, view.Window);
+        view.RemoveTrackingGroup((string?)oldValue);
         view.JoinTrackingGroup((string?)newValue);
     }
 
@@ -35,6 +38,7 @@ public partial class ClamChartView
         var view = (ClamChartView)bindable;
         if (view.interaction.IsFollowing)
         {
+            view.EnsureLayout();
             view.UpdateTrackingTexts();
             view.InvalidateCanvas();
         }
@@ -57,14 +61,21 @@ public partial class ClamChartView
         members.Add(trackingReference);
     }
 
-    private void LeaveTrackingGroup(string? group)
+    private void LeaveTrackingGroup(string? group, Window? window)
     {
         if (interaction.IsFollowing)
         {
             interaction.ClearTracking();
             InvalidateCanvas();
         }
+        else if (interaction.IsTracking)
+        {
+            NotifyTracking(group, window, false);
+        }
+    }
 
+    private void RemoveTrackingGroup(string? group)
+    {
         if (String.IsNullOrEmpty(group) || (trackingReference is null) || !TrackingGroups.TryGetValue(group, out var members))
         {
             return;
@@ -77,9 +88,10 @@ public partial class ClamChartView
         }
     }
 
-    private void ShareTracking()
+    private void ShareTracking() => NotifyTracking(TrackingGroup, Window, interaction.IsTracking && !interaction.IsFollowing && !interaction.IsCrosshair);
+
+    private void NotifyTracking(string? group, Window? window, bool tracking)
     {
-        var group = TrackingGroup;
         if (String.IsNullOrEmpty(group) || !TrackingGroups.TryGetValue(group, out var members))
         {
             return;
@@ -87,12 +99,11 @@ public partial class ClamChartView
 
         var layout = ChartLayout;
         var kind = layout.XAxis.Options.Kind;
-        var x = interaction.IsTracking && !interaction.IsFollowing && !interaction.IsCrosshair ? GetSharedX() : Double.NaN;
+        var x = tracking ? GetSharedX() : Double.NaN;
         var active = Double.IsFinite(x);
         var category = active && (kind == ChartAxisKind.Category) ? GetCategoryName(x) : null;
         var offset = category is null ? 0 : x - Math.Round(x);
         var across = active ? GetAcrossRatio() : Double.NaN;
-        var window = Window;
         for (var i = members.Count - 1; i >= 0; i--)
         {
             if (!members[i].TryGetTarget(out var member))

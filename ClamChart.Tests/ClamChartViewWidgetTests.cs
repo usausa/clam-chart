@@ -73,6 +73,60 @@ public sealed class ClamChartViewWidgetTests
         Assert.NotEqual(line, GetPixel(bitmap, follower.ChartLayout.XAxis.ToPixel(1), follower.ChartLayout.PlotBounds.Y + 3));
     }
 
+    [Theory]
+    [InlineData("Group")]
+    [InlineData("Window")]
+    public void LeaderThatLeavesReleasesItsFollowers(string how)
+    {
+        // Arrange
+        using var leader = NumericChart("ops");
+        using var follower = NumericChart("ops");
+        var root = new VerticalStackLayout { leader, follower };
+        var window = new Window(new ContentPage { Content = root });
+        Paint(leader, follower);
+        using var before = follower.Paint(360, 240);
+        leader.HandleTouch(1, SKTouchAction.Pressed, new Point(leader.ChartLayout.XAxis.ToPixel(10), 100), 0);
+        using var during = follower.Paint(360, 240);
+
+        // Act
+        if (how == "Group")
+        {
+            leader.TrackingGroup = null;
+        }
+        else
+        {
+            root.Children.Remove(leader);
+        }
+
+        using var after = follower.Paint(360, 240);
+
+        // Assert
+        Assert.Same(window, follower.Window);
+        Assert.False(before.Bytes.AsSpan().SequenceEqual(during.Bytes));
+        Assert.True(before.Bytes.AsSpan().SequenceEqual(after.Bytes));
+    }
+
+    [Fact]
+    public void FollowerThatLeavesTheWindowStopsFollowing()
+    {
+        // Arrange
+        using var leader = NumericChart("ops");
+        using var follower = NumericChart("ops");
+        var root = new VerticalStackLayout { leader, follower };
+        var window = new Window(new ContentPage { Content = root });
+        Paint(leader, follower);
+        using var before = follower.Paint(360, 240);
+        leader.HandleTouch(1, SKTouchAction.Pressed, new Point(leader.ChartLayout.XAxis.ToPixel(10), 100), 0);
+
+        // Act
+        root.Children.Remove(follower);
+        using var after = follower.Paint(360, 240);
+
+        // Assert
+        Assert.Same(window, leader.Window);
+        Assert.True(before.Bytes.AsSpan().SequenceEqual(after.Bytes));
+    }
+
     [Fact]
     public void UnsnappedLeaderSharesTheFingerPosition()
     {
@@ -143,7 +197,7 @@ public sealed class ClamChartViewWidgetTests
         var follower = tooltip.ChartLayout.PlotBounds;
         Assert.Equal(tooltip.ChartLayout.XAxis.ToPixel(1), anchor.X, 6);
         Assert.Equal(follower.Y + (follower.Height * 0.75), anchor.Y, 6);
-        Assert.Equal("2", tooltip.GetTrackingText(0, 1));
+        Assert.Equal("2", tooltip.GetTrackingText(0, 1).Text);
         Assert.Null(tooltip.TrackedItem);
         Assert.Equal(-1, tooltip.TrackedIndex);
         Assert.Null(crosshair.TooltipHeader);

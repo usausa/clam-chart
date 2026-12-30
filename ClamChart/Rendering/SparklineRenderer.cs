@@ -70,7 +70,7 @@ internal sealed partial class SparklineRenderer : IDisposable
         var overlay = display.OverlayAlpha;
         DrawBackground(canvas, layout, scale, style, overlay, thresholdsMode);
         DrawReference(canvas, layout, scale, style, overlay);
-        var coloring = ((thresholdsMode & ChartThresholdsMode.ColorSeries) != 0) && (layout.Thresholds.Count > 0);
+        var coloring = layout.Tones.IsSplit;
         var count = 0;
         canvas.Save();
         try

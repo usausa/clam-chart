@@ -297,9 +297,9 @@ public sealed class AxisRangeResolverTests
         var earlier = start - TimeSpan.TicksPerHour;
 
         // Act & Assert
-        Assert.Equal((start, end), AxisRangeResolver.ResolveTime(start, end, Default));
-        Assert.Equal((earlier, end), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Minimum = earlier }));
-        Assert.Equal((start, end), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Minimum = end, Maximum = start }));
+        Assert.Equal((start, end), AxisRangeResolver.ResolveTime(start, end, Default, ChartClock.Utc));
+        Assert.Equal((earlier, end), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Minimum = earlier }, ChartClock.Utc));
+        Assert.Equal((start, end), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Minimum = end, Maximum = start }, ChartClock.Utc));
     }
 
     [Theory]
@@ -313,7 +313,7 @@ public sealed class AxisRangeResolverTests
         double time = new DateTime(2026, 10, 19, hour, minute, second).Ticks;
 
         // Act & Assert
-        Assert.Equal((time - padding, time + padding), AxisRangeResolver.ResolveTime(time, time, Default));
+        Assert.Equal((time - padding, time + padding), AxisRangeResolver.ResolveTime(time, time, Default, ChartClock.Utc));
     }
 
     [Fact]
@@ -323,9 +323,9 @@ public sealed class AxisRangeResolverTests
         double time = new DateTime(2026, 10, 19, 10, 0, 0).Ticks;
 
         // Act & Assert
-        Assert.Equal((time, time + TimeSpan.TicksPerHour), AxisRangeResolver.ResolveTime(time - TimeSpan.TicksPerHour, time - 1, new AxisRangeOptions { Minimum = time }));
-        Assert.Equal((time - TimeSpan.TicksPerHour, time), AxisRangeResolver.ResolveTime(time + 1, time + TimeSpan.TicksPerHour, new AxisRangeOptions { Maximum = time }));
-        Assert.Equal((0d, TimeSpan.TicksPerMinute * 2d), AxisRangeResolver.ResolveTime(Double.NaN, Double.NaN, Default));
+        Assert.Equal((time, time + TimeSpan.TicksPerHour), AxisRangeResolver.ResolveTime(time - TimeSpan.TicksPerHour, time - 1, new AxisRangeOptions { Minimum = time }, ChartClock.Utc));
+        Assert.Equal((time - TimeSpan.TicksPerHour, time), AxisRangeResolver.ResolveTime(time + 1, time + TimeSpan.TicksPerHour, new AxisRangeOptions { Maximum = time }, ChartClock.Utc));
+        Assert.Equal((0d, TimeSpan.TicksPerMinute * 2d), AxisRangeResolver.ResolveTime(Double.NaN, Double.NaN, Default, ChartClock.Utc));
     }
 
     [Fact]
@@ -336,7 +336,7 @@ public sealed class AxisRangeResolverTests
         double day = TimeSpan.TicksPerDay;
 
         // Act & Assert
-        Assert.Equal((0d, day), AxisRangeResolver.ResolveTime(start, start + TimeSpan.TicksPerDay, new AxisRangeOptions { Maximum = 0 }));
+        Assert.Equal((0d, day), AxisRangeResolver.ResolveTime(start, start + TimeSpan.TicksPerDay, new AxisRangeOptions { Maximum = 0 }, ChartClock.Utc));
     }
 
     [Fact]
@@ -349,8 +349,8 @@ public sealed class AxisRangeResolverTests
         var window = (double)TimeSpan.TicksPerMinute * 5;
 
         // Act & Assert
-        Assert.Equal((end - window, end), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Window = window }));
-        Assert.Equal((maximum - window, maximum), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Maximum = maximum, Window = window }));
+        Assert.Equal((end - window, end), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Window = window }, ChartClock.Utc));
+        Assert.Equal((maximum - window, maximum), AxisRangeResolver.ResolveTime(start, end, new AxisRangeOptions { Maximum = maximum, Window = window }, ChartClock.Utc));
         Assert.Equal((end - window, end), AxisRangeResolver.GetWindow(end, new AxisRangeOptions { Window = window }));
     }
 
@@ -363,7 +363,7 @@ public sealed class AxisRangeResolverTests
         // Act & Assert
         Assert.Null(AxisRangeResolver.GetWindow(Double.NaN, options));
         Assert.Null(AxisRangeResolver.GetWindow(100, Default));
-        Assert.Equal((0d, TimeSpan.TicksPerMinute * 2d), AxisRangeResolver.ResolveTime(Double.NaN, Double.NaN, options));
+        Assert.Equal((0d, TimeSpan.TicksPerMinute * 2d), AxisRangeResolver.ResolveTime(Double.NaN, Double.NaN, options, ChartClock.Utc));
     }
 
     [Fact]

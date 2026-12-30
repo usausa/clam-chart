@@ -31,6 +31,12 @@ internal sealed class SeriesGeometry : IDisposable
 
     public bool IsSorted { get; private set; }
 
+    public bool ConnectsNulls { get; private set; }
+
+    public double LongestGap { get; private set; } = Double.PositiveInfinity;
+
+    public bool IsLinked => ConnectsNulls || !Double.IsPositiveInfinity(LongestGap);
+
     public Span<double> X => x.AsSpan(0, Count);
 
     public Span<double> Start => start.AsSpan(0, Count);
@@ -74,6 +80,33 @@ internal sealed class SeriesGeometry : IDisposable
         BarSlot = -1;
         PlaceBar(0, 0, 0, 0);
         IsSorted = false;
+        Connect(false, Double.PositiveInfinity);
+    }
+
+    public void Connect(bool nulls, double longestGap)
+    {
+        ConnectsNulls = nulls;
+        LongestGap = longestGap;
+    }
+
+    public bool HasPoint(int index) => Double.IsFinite(x[index]) && Double.IsFinite(end[index]);
+
+    public bool IsCut(int from, int to) => Math.Abs(x[to] - x[from]) > LongestGap;
+
+    public int SkipNulls(int index, int step)
+    {
+        while (ConnectsNulls && (index >= 0) && (index < Count) && !HasPoint(index))
+        {
+            index += step;
+        }
+
+        return index;
+    }
+
+    public int FindLinked(int index, int step)
+    {
+        var linked = SkipNulls(index + step, step);
+        return (linked >= 0) && (linked < Count) && HasPoint(linked) && !IsCut(index, linked) ? linked : -1;
     }
 
     public void CopyShape(SeriesGeometry source)
@@ -83,6 +116,7 @@ internal sealed class SeriesGeometry : IDisposable
         BarSlot = source.BarSlot;
         PlaceBar(source.BarOffset, source.BarWidth, source.BarHitStart, source.BarHitEnd);
         IsSorted = source.IsSorted;
+        Connect(source.ConnectsNulls, source.LongestGap);
     }
 
     public void PlaceBar(double offset, double width, double hitStart, double hitEnd)

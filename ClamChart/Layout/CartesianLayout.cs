@@ -31,6 +31,8 @@ internal sealed class CartesianLayout : IDisposable
 
     public const string MeanHeader = "Mean";
 
+    private const int MaxWindowShifts = 3;
+
     private static readonly IReadOnlyList<string?> NoCategories = [];
 
     private readonly List<SeriesGeometry> geometries = [];
@@ -48,6 +50,7 @@ internal sealed class CartesianLayout : IDisposable
     private readonly List<(int Last, int Minimum, int Maximum)> labelPoints = [];
     private readonly List<DataLabel> dataLabels = [];
     private readonly List<CartesianAnnotation> annotations = [];
+    private readonly List<SeriesTones> tones = [];
     private readonly List<ChartThreshold> primaryThresholds = [];
     private readonly List<ChartThreshold> secondaryThresholds = [];
     private readonly CategoryMerger categories = new();
@@ -55,6 +58,7 @@ internal sealed class CartesianLayout : IDisposable
     private TimeLabelPrecision? timePrecision;
     private (double Minimum, double Maximum) positionRange;
     private (double Low, double High) visibleRange;
+    private double windowShift;
     private int legendSortColumn = -1;
     private bool legendSortDescending;
 
@@ -106,6 +110,8 @@ internal sealed class CartesianLayout : IDisposable
     public AxisLayout GetValueAxis(ChartAxisTarget target) =>
         (target == ChartAxisTarget.Secondary) && HasSecondaryAxis ? SecondaryYAxis : YAxis;
 
+    public SeriesTones GetTones(int seriesIndex) => tones[seriesIndex];
+
     public IReadOnlyList<ChartThreshold> GetThresholds(ChartAxisTarget target) => GetThresholdList(target);
 
     public ChartLegendSortKey? GetLegendSortKey(int column) =>
@@ -122,6 +128,13 @@ internal sealed class CartesianLayout : IDisposable
         return XAxis.GetTrackingTimeText(x, timePrecision.Value);
     }
 
+    public void ClearTexts()
+    {
+        XAxis.ClearTexts();
+        YAxis.ClearTexts();
+        SecondaryYAxis.ClearTexts();
+    }
+
     public void Update(double width, double height, Thickness padding, ChartStyle style, CultureInfo culture, CartesianLayoutOptions options, IReadOnlyList<CartesianSeries> series, IChartTextMeasurer measurer)
     {
         timePrecision = null;
@@ -134,9 +147,28 @@ internal sealed class CartesianLayout : IDisposable
         PrepareThresholds(options.Thresholds);
         PrepareSeries(series, options.StackMode);
         SizeBubbles(series);
-        PrepareVisibleRange(series);
         YAxis.IsPercent = IsPercentAxis(series, ChartAxisTarget.Primary, options.StackMode);
         SecondaryYAxis.IsPercent = HasSecondaryAxis && IsPercentAxis(series, ChartAxisTarget.Secondary, options.StackMode);
+        windowShift = 0;
+        for (var i = 0; i <= MaxWindowShifts; i++)
+        {
+            Arrange(width, height, style, culture, options, series, measurer);
+            var shift = GetWindowShift();
+            if (shift.Equals(windowShift))
+            {
+                break;
+            }
+
+            windowShift = shift;
+        }
+
+        PrepareTones();
+        PrepareDataLabels(series, options, style, culture, measurer);
+    }
+
+    private void Arrange(double width, double height, ChartStyle style, CultureInfo culture, CartesianLayoutOptions options, IReadOnlyList<CartesianSeries> series, IChartTextMeasurer measurer)
+    {
+        PrepareVisibleRange(series);
         PrepareLegend(series, options, culture);
 
         var titleLineHeight = measurer.GetLineHeight(style.AxisTitleFontSize);
@@ -219,8 +251,6 @@ internal sealed class CartesianLayout : IDisposable
         {
             Legend.Offset(Bounds.X, options.LegendPosition == ChartLegendPosition.Top ? Bounds.Y : Bounds.Bottom - legendHeight);
         }
-
-        PrepareDataLabels(series, options, style, culture, measurer);
     }
 
     public static double GetBubbleSize(double value, double largest, double minimum, double maximum)
@@ -365,12 +395,14 @@ internal sealed class CartesianLayout : IDisposable
         while (geometries.Count < series.Count)
         {
             geometries.Add(new SeriesGeometry());
+            tones.Add(new SeriesTones());
         }
 
         while (geometries.Count > series.Count)
         {
             geometries[^1].Dispose();
             geometries.RemoveAt(geometries.Count - 1);
+            tones.RemoveAt(tones.Count - 1);
         }
 
         for (var s = 0; s < series.Count; s++)
@@ -378,7 +410,9 @@ internal sealed class CartesianLayout : IDisposable
             var data = series[s].Data;
             var geometry = geometries[s];
             geometry.Reset(data.Count);
+            geometry.Connect(series[s].ConnectNulls, (XAxis.Options.Kind == ChartAxisKind.DateTime) && (series[s].MaxGap is { Ticks: > 0 } gap) ? gap.Ticks : Double.PositiveInfinity);
             data.X.CopyTo(geometry.X);
+            tones[s].Update(series[s].Thresholds, series[s].ColorBy);
         }
 
         if (XAxis.Options.Kind == ChartAxisKind.Category)
@@ -394,6 +428,29 @@ internal sealed class CartesianLayout : IDisposable
         stacks.Calculate(series, geometries, mode);
     }
 
+    private void PrepareTones()
+    {
+        for (var s = 0; s < tones.Count; s++)
+        {
+            if (tones[s].IsActive && !tones[s].IsSplit)
+            {
+                var index = FindLastPoint(geometries[s], visibleRange);
+                tones[s].SetLast(index >= 0 ? geometries[s].Value[index] : Double.NaN);
+            }
+        }
+    }
+
+    private static int FindLastPoint(SeriesGeometry geometry, (double Low, double High) range)
+    {
+        var last = geometry.Count - 1;
+        while ((last >= 0) && !IsLabelPoint(geometry, last, range))
+        {
+            last--;
+        }
+
+        return last;
+    }
+
     private void PrepareVisibleRange(IReadOnlyList<CartesianSeries> series)
     {
         positionRange = GetPositionRange(series);
@@ -403,7 +460,7 @@ internal sealed class CartesianLayout : IDisposable
             return;
         }
 
-        if (AxisRangeResolver.GetWindow(positionRange.Maximum, XAxis.Options.Range) is { } window)
+        if (AxisRangeResolver.GetWindow(positionRange.Maximum + windowShift, XAxis.Options.Range) is { } window)
         {
             visibleRange = window;
             return;
@@ -411,6 +468,13 @@ internal sealed class CartesianLayout : IDisposable
 
         var (minimum, maximum) = AxisRangeResolver.GetFixedBounds(XAxis.Options.Range);
         visibleRange = (minimum ?? Double.NegativeInfinity, maximum ?? Double.PositiveInfinity);
+    }
+
+    private double GetWindowShift()
+    {
+        var range = XAxis.Options.Range;
+        var length = XAxis.IsVertical ? PlotBounds.Height : PlotBounds.Width;
+        return (XAxis.Options.Kind == ChartAxisKind.DateTime) && (range.Window is { } window) && (range.Maximum is null) && (length > BubbleExtent * 2) ? Math.Round(BubbleExtent * window / length) : 0;
     }
 
     private void PrepareLegend(IReadOnlyList<CartesianSeries> series, CartesianLayoutOptions options, CultureInfo culture)
@@ -633,7 +697,7 @@ internal sealed class CartesianLayout : IDisposable
     {
         if (IsVertical(XAxis.Side) == vertical)
         {
-            var (minimum, maximum) = Pad(positionRange, BubbleExtent, length);
+            var (minimum, maximum) = XAxis.Options.Range.Window is null ? Pad(positionRange, BubbleExtent, length) : (positionRange.Minimum, positionRange.Maximum + windowShift);
             XAxis.Resolve(minimum, maximum, length, Categories, null, measurer, XAxis.Options.LabelFontSize, maxLabelWidth);
         }
 
@@ -773,10 +837,10 @@ internal sealed class CartesianLayout : IDisposable
 
             var geometry = geometries[s];
             var interpolation = item.Kind is ChartSeriesKind.Bar or ChartSeriesKind.RangeBar or ChartSeriesKind.Scatter ? (ChartLineInterpolation?)null : item.Interpolation;
-            Include(geometry.X, geometry.End, interpolation, low, high, ref minimum, ref maximum);
+            Include(geometry, geometry.End, interpolation, low, high, ref minimum, ref maximum);
             if (geometry.IsStacked || geometry.IsRange)
             {
-                Include(geometry.X, geometry.Start, interpolation, low, high, ref minimum, ref maximum);
+                Include(geometry, geometry.Start, interpolation, low, high, ref minimum, ref maximum);
             }
         }
 
@@ -836,15 +900,7 @@ internal sealed class CartesianLayout : IDisposable
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var i = 0; i < source.Count; i++)
         {
-            var item = source[i];
-            var thresholds = GetThresholdList(item.YAxis);
-            var index = thresholds.Count;
-            while ((index > 0) && (thresholds[index - 1].Value > item.Value))
-            {
-                index--;
-            }
-
-            thresholds.Insert(index, item);
+            ThresholdResolver.Insert(source[i], GetThresholdList(source[i].YAxis));
         }
     }
 
@@ -882,21 +938,22 @@ internal sealed class CartesianLayout : IDisposable
         {
             if (series[s].IsVisible)
             {
-                precision = TimeInterval.GetValuePrecision(geometries[s].X, precision);
+                precision = TimeInterval.GetValuePrecision(geometries[s].X, precision, XAxis.Options.Clock);
             }
         }
 
         return precision;
     }
 
-    private static void Include(ReadOnlySpan<double> x, ReadOnlySpan<double> values, ChartLineInterpolation? interpolation, double low, double high, ref double minimum, ref double maximum)
+    private static void Include(SeriesGeometry geometry, ReadOnlySpan<double> values, ChartLineInterpolation? interpolation, double low, double high, ref double minimum, ref double maximum)
     {
+        var x = geometry.X;
         var previous = -1;
         for (var i = 0; i < values.Length; i++)
         {
             if (!Double.IsFinite(x[i]) || !Double.IsFinite(values[i]))
             {
-                previous = -1;
+                previous = geometry.ConnectsNulls ? previous : -1;
                 continue;
             }
 
@@ -905,7 +962,7 @@ internal sealed class CartesianLayout : IDisposable
                 Include(values[i], ref minimum, ref maximum);
             }
 
-            if ((interpolation is { } shape) && (previous >= 0))
+            if ((interpolation is { } shape) && (previous >= 0) && !geometry.IsCut(previous, i))
             {
                 IncludeEdge(x[previous], values[previous], x[i], values[i], low, shape, ref minimum, ref maximum);
                 IncludeEdge(x[previous], values[previous], x[i], values[i], high, shape, ref minimum, ref maximum);

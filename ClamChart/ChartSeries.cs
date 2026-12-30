@@ -1,6 +1,8 @@
 namespace ClamChart;
 
 using System.Collections;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 
 using ClamChart.Data;
 using ClamChart.Layout;
@@ -15,14 +17,17 @@ public abstract class ChartSeries : Element
     public static readonly BindableProperty YKeyProperty = BindableProperty.Create(nameof(YKey), typeof(string), typeof(ChartSeries), propertyChanged: OnDataChanged);
     public static readonly BindableProperty YAxisProperty = BindableProperty.Create(nameof(YAxis), typeof(ChartAxisTarget), typeof(ChartSeries), ChartAxisTarget.Primary, propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty ColorProperty = BindableProperty.Create(nameof(Color), typeof(Color), typeof(ChartSeries), propertyChanged: OnRenderChanged);
+    public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ChartSeries), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateThresholds(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ColorByProperty = BindableProperty.Create(nameof(ColorBy), typeof(ChartColorBy), typeof(ChartSeries), ChartColorBy.Value, propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty IsVisibleProperty = BindableProperty.Create(nameof(IsVisible), typeof(bool), typeof(ChartSeries), true, BindingMode.TwoWay, propertyChanged: OnVisibilityChanged);
     public static readonly BindableProperty LegendVisibleProperty = BindableProperty.Create(nameof(LegendVisible), typeof(bool), typeof(ChartSeries), true, propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty ValueFormatProperty = BindableProperty.Create(nameof(ValueFormat), typeof(string), typeof(ChartSeries), propertyChanged: OnValueFormatChanged);
     public static readonly BindableProperty ValueConverterProperty = BindableProperty.Create(nameof(ValueConverter), typeof(IValueConverter), typeof(ChartSeries), propertyChanged: OnLayoutChanged);
-    public static readonly BindableProperty EmptyPointModeProperty = BindableProperty.Create(nameof(EmptyPointMode), typeof(ChartEmptyPointMode), typeof(ChartSeries), ChartEmptyPointMode.Gap, propertyChanged: OnDataChanged);
     public static readonly BindableProperty TrackItemChangesProperty = BindableProperty.Create(nameof(TrackItemChanges), typeof(bool), typeof(ChartSeries), true, propertyChanged: OnTrackItemChangesChanged);
     public static readonly BindableProperty ValueSelectorProperty = BindableProperty.Create(nameof(ValueSelector), typeof(Func<object, double?>), typeof(ChartSeries), propertyChanged: OnDataChanged);
     public static readonly BindableProperty ValueFormatterProperty = BindableProperty.Create(nameof(ValueFormatter), typeof(Func<double, string>), typeof(ChartSeries), propertyChanged: OnLayoutChanged);
+
+    private readonly ChartCollectionWatcher thresholdsWatcher;
 
     public string? Title
     {
@@ -66,6 +71,20 @@ public abstract class ChartSeries : Element
         set => SetValue(ColorProperty, value);
     }
 
+#pragma warning disable CA2227
+    public IList<ChartThreshold> Thresholds
+    {
+        get => (IList<ChartThreshold>)GetValue(ThresholdsProperty);
+        set => SetValue(ThresholdsProperty, value);
+    }
+#pragma warning restore CA2227
+
+    public ChartColorBy ColorBy
+    {
+        get => (ChartColorBy)GetValue(ColorByProperty);
+        set => SetValue(ColorByProperty, value);
+    }
+
     public bool IsVisible
     {
         get => (bool)GetValue(IsVisibleProperty);
@@ -88,12 +107,6 @@ public abstract class ChartSeries : Element
     {
         get => (IValueConverter?)GetValue(ValueConverterProperty);
         set => SetValue(ValueConverterProperty, value);
-    }
-
-    public ChartEmptyPointMode EmptyPointMode
-    {
-        get => (ChartEmptyPointMode)GetValue(EmptyPointModeProperty);
-        set => SetValue(EmptyPointModeProperty, value);
     }
 
     public bool TrackItemChanges
@@ -133,11 +146,26 @@ public abstract class ChartSeries : Element
     internal ChartSeries()
     {
         Source = new ChartDataSource(OnSourceChanged);
+        thresholdsWatcher = new ChartCollectionWatcher(OnThresholdsCollectionChanged, true);
+        thresholdsWatcher.Watch(Thresholds);
     }
 
-    internal virtual ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey) =>
+    internal void Activate()
+    {
+        Source.Activate();
+        thresholdsWatcher.Activate();
+    }
+
+    internal void Deactivate()
+    {
+        Source.Deactivate();
+        thresholdsWatcher.Deactivate();
+    }
+
+    internal virtual ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey, ChartClock clock) =>
         new()
         {
+            Clock = clock,
             Accessors = ValueAccessors ?? accessors,
             XKey = XKey ?? xKey,
             YKey = YKey,
@@ -155,7 +183,9 @@ public abstract class ChartSeries : Element
             LegendVisible = LegendVisible,
             ValueFormat = Format,
             ValueConverter = ValueConverter,
-            ValueFormatter = ValueFormatter
+            ValueFormatter = ValueFormatter,
+            Thresholds = Thresholds,
+            ColorBy = ColorBy
         };
 
     internal void ReplaceSnapshot(DataSnapshot value)
@@ -183,6 +213,15 @@ public abstract class ChartSeries : Element
     internal static bool ValidateRatio(object? value, string name) =>
         (value is double ratio) && (ratio > 0) && (ratio <= 1) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be greater than 0 and not more than 1.");
 
+    private static bool ValidateThresholds(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
+
+    private static void OnThresholdsChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var series = (ChartSeries)bindable;
+        series.thresholdsWatcher.Watch(newValue);
+        series.Owner?.InvalidateLayout();
+    }
+
     private static void OnValueFormatChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var series = (ChartSeries)bindable;
@@ -209,4 +248,6 @@ public abstract class ChartSeries : Element
         ((ChartSeries)bindable).Source.SetTrackItemChanges((bool)newValue);
 
     private void OnSourceChanged() => Owner?.InvalidateData();
+
+    private void OnThresholdsCollectionChanged(NotifyCollectionChangedEventArgs e) => Owner?.InvalidateLayout();
 }

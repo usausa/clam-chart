@@ -2,6 +2,32 @@ namespace ClamChart.Layout;
 
 internal static class ThresholdResolver
 {
+    public static void Sort(IList<ChartThreshold>? source, List<ChartThreshold> sorted)
+    {
+        sorted.Clear();
+        if (source is null)
+        {
+            return;
+        }
+
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < source.Count; i++)
+        {
+            Insert(source[i], sorted);
+        }
+    }
+
+    public static void Insert(ChartThreshold threshold, List<ChartThreshold> sorted)
+    {
+        var index = sorted.Count;
+        while ((index > 0) && (sorted[index - 1].Value > threshold.Value))
+        {
+            index--;
+        }
+
+        sorted.Insert(index, threshold);
+    }
+
     public static ChartThreshold? Resolve(IList<ChartThreshold> thresholds, double value)
     {
         if (!Double.IsFinite(value))

@@ -52,6 +52,83 @@ public sealed class HeatmapLayoutTests
     }
 
     [Fact]
+    public void ColumnsWithoutXHaveNoNames()
+    {
+        // Act
+        var layout = Layout(new double[] { 1, 2, 3 }, new ChartValueOptions());
+
+        // Assert
+        Assert.Equal([null, null, null], layout.ColumnNames);
+        Assert.Empty(layout.ColumnLabels);
+    }
+
+    [Fact]
+    public void TimeColumnsFinerThanADayAreNamedByTheTime()
+    {
+        // Arrange
+        var start = new DateTime(2026, 1, 1, 22, 0, 0);
+        ChartTimePoint[] items = [.. Enumerable.Range(0, 5).Select(x => new ChartTimePoint(start.AddHours(x), x))];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), null, 400);
+
+        // Assert
+        Assert.Equal(["22:00", "23:00", "1/2", "01:00", "02:00"], layout.ColumnLabels.Select(static x => x.Text));
+        Assert.Equal("1/1 22:00", layout.GetCellText(0));
+        Assert.Equal("1/2 01:00", layout.GetCellText(3));
+    }
+
+    [Fact]
+    public void TheFirstShownTimeColumnOfADayAlsoShowsTheDate()
+    {
+        // Arrange
+        var start = new DateTime(2026, 1, 1, 1, 30, 0);
+        ChartTimePoint[] items = [.. Enumerable.Range(0, 49).Select(x => new ChartTimePoint(start.AddHours(x), x))];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions());
+
+        // Assert
+        var labels = layout.ColumnLabels;
+        Assert.Equal(2, labels.Count(static x => x.Text.Contains('/', StringComparison.Ordinal)));
+        Assert.Equal("1/3 01:30", labels[^1].Text);
+        for (var i = 1; i < labels.Count; i++)
+        {
+            Assert.True(labels[i].Bounds.X - labels[i - 1].Bounds.Right >= 7.999);
+        }
+    }
+
+    [Fact]
+    public void TimeColumnsOfOneDayAreNamedByTheTimeAlone()
+    {
+        // Arrange
+        var start = new DateTime(2026, 1, 1, 9, 0, 0);
+        ChartTimePoint[] items = [.. Enumerable.Range(0, 3).Select(x => new ChartTimePoint(start.AddSeconds(x * 90), x))];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), null, 400);
+
+        // Assert
+        Assert.Equal(["09:00:00", "09:01:30", "09:03:00"], layout.ColumnLabels.Select(static x => x.Text));
+        Assert.Equal("09:01:30", layout.GetCellText(1));
+    }
+
+    [Fact]
+    public void TimeColumnsADayApartKeepTheShortDate()
+    {
+        // Arrange
+        var start = new DateTime(2026, 1, 1, 9, 0, 0);
+        ChartTimePoint[] items = [.. Enumerable.Range(0, 3).Select(x => new ChartTimePoint(start.AddDays(x), x))];
+
+        // Act
+        var layout = Layout(items, new ChartValueOptions(), null, 400);
+
+        // Assert
+        Assert.Equal(["1/1/2026", "1/2/2026", "1/3/2026"], layout.ColumnLabels.Select(static x => x.Text));
+        Assert.Equal("1/2/2026", layout.GetCellText(1));
+    }
+
+    [Fact]
     public void ValuesWithoutRowsMakeOneRow()
     {
         // Arrange
@@ -455,7 +532,7 @@ public sealed class HeatmapLayoutTests
 
     private static HeatmapLayout Layout(IEnumerable items, ChartValueOptions values, HeatmapLayoutOptions? options = null, double width = 300, double height = 200)
     {
-        using var data = DataSnapshotBuilder.Build(items, new ChartValueReader(values), ChartEmptyPointMode.Gap);
+        using var data = DataSnapshotBuilder.Build(items, new ChartValueReader(values));
         var layout = new HeatmapLayout();
         layout.Update(width, height, new Thickness(0), new ChartStyle(), Culture, options ?? new HeatmapLayoutOptions(), data, Measurer);
         return layout;

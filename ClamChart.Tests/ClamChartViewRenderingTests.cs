@@ -1,5 +1,7 @@
 namespace ClamChart.Tests;
 
+using ClamChart.Tests.Data;
+
 using SkiaSharp;
 using SkiaSharp.Views.Maui;
 
@@ -10,6 +12,90 @@ public sealed class ClamChartViewRenderingTests
     private static readonly SKColor Lime = new(0, 255, 0);
 
     private static readonly SKColor Red = new(255, 0, 0);
+
+    [Theory]
+    [InlineData(ChartDataLabelsMode.All, ChartOrientation.Vertical, 1)]
+    [InlineData(ChartDataLabelsMode.All, ChartOrientation.Horizontal, 1)]
+    [InlineData(ChartDataLabelsMode.All, ChartOrientation.Vertical, -1)]
+    [InlineData(ChartDataLabelsMode.All, ChartOrientation.Horizontal, -1)]
+    [InlineData(ChartDataLabelsMode.Last, ChartOrientation.Vertical, 1)]
+    [InlineData(ChartDataLabelsMode.MinMax, ChartOrientation.Vertical, 1)]
+    public void BarsOfZeroAreLabeledNextToTheBaseline(ChartDataLabelsMode mode, ChartOrientation orientation, double sign)
+    {
+        // Arrange
+        using var view = ZeroBars(new BarSeries(), mode, orientation, sign);
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var along = layout.XAxis.ToPixel(3);
+        var across = layout.YAxis.ToPixel(0);
+        var direction = layout.YAxis.ToPixel(sign) > across ? 1 : -1;
+        var bounds = orientation == ChartOrientation.Vertical ? new ChartRect(along - 6, across + (direction * 11) - 9, 12, 18) : new ChartRect(across + (direction * 10) - 8, along - 6, 16, 12);
+        Assert.True(CountText(bitmap, bounds) > 5);
+        Assert.Equal(1, view.ChartLayout.DataLabels.Count(static x => (x.Index == 3) && (x.Text == "0")));
+    }
+
+    [Fact]
+    public void StackedZerosAndZerosOutsideTheAxisStayUnlabeled()
+    {
+        // Arrange
+        using var stacked = ZeroBars(new BarSeries { StackGroup = "A" }, ChartDataLabelsMode.All, ChartOrientation.Vertical, 1);
+        using var outside = ZeroBars(new BarSeries(), ChartDataLabelsMode.All, ChartOrientation.Vertical, 1);
+        outside.YAxis = new NumericAxis { Minimum = 5 };
+
+        // Act
+        using var first = stacked.Paint(360, 240);
+        using var second = outside.Paint(360, 240);
+
+        // Assert
+        Assert.Equal(0, CountText(first, Column(stacked)));
+        Assert.Equal(0, CountText(second, Column(outside)));
+
+        static ChartRect Column(TestClamChartView view)
+        {
+            var plot = view.ChartLayout.PlotBounds;
+            return new ChartRect(view.ChartLayout.XAxis.ToPixel(3) - 6, plot.Y + 2, 12, plot.Height - 4);
+        }
+    }
+
+    [Theory]
+    [InlineData(ChartOrientation.Vertical, 20, 20)]
+    [InlineData(ChartOrientation.Horizontal, 20, 20)]
+    [InlineData(ChartOrientation.Vertical, 20, 20.05)]
+    public void RangeBarsWithoutALengthAreDrawnAsALineWithTheirLabels(ChartOrientation orientation, double low, double high)
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.Orientation = orientation;
+        view.DataLabelsMode = ChartDataLabelsMode.All;
+        view.Series.Add(new RangeBarSeries
+        {
+            ItemsSource = new List<TestSalesItem> { new() { Month = "A", Target = 10, Sales = 30 }, new() { Month = "B", Target = low, Sales = high } },
+            ValueAccessors = TestSalesItem.Accessors,
+            XKey = "month",
+            LowKey = "target",
+            HighKey = "sales",
+            Color = Colors.Red
+        });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var layout = view.ChartLayout;
+        var along = layout.XAxis.ToPixel(1);
+        var across = layout.YAxis.ToPixel((low + high) / 2);
+        var vertical = orientation == ChartOrientation.Vertical;
+        var red = Enumerable.Range(-6, 13).Sum(x => (vertical ? GetPixel(bitmap, along, across + (x / 2d)) : GetPixel(bitmap, across + (x / 2d), along)) is { Red: > 200, Green: < 60 } color ? color.Alpha / 255d : 0);
+        Assert.InRange(red / 2, 0.9, 1.1);
+        var above = vertical ? new ChartRect(along - 10, across - 20, 20, 17) : new ChartRect(across + 3, along - 8, 20, 16);
+        var below = vertical ? new ChartRect(along - 10, across + 3, 20, 17) : new ChartRect(across - 23, along - 8, 20, 16);
+        Assert.True(CountText(bitmap, above) > 5);
+        Assert.True(CountText(bitmap, below) > 5);
+    }
 
     [Fact]
     public void BackgroundStaysTransparent()
@@ -332,13 +418,12 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesKeepsGradientBarsSolid()
+    public void SeriesThresholdsKeepGradientBarsSolid()
     {
         // Arrange
         using var view = Bars(new BarSeries { ItemsSource = Entries(20, 80) });
         view.FillMode = ChartFillMode.Gradient;
-        view.Thresholds = Steps(50);
-        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        view.Series[0].Thresholds = Steps(50);
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -791,10 +876,11 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesPaintsEachSeriesByTheThresholdsOfItsAxis()
+    public void SeriesThresholdsPaintOnlyTheirSeriesAndIgnoreTheAxisOfTheThreshold()
     {
         // Arrange
-        using var view = DualAxisChart(ChartThresholdsMode.ColorSeries, [new ChartThreshold { Color = Colors.Lime, YAxis = ChartAxisTarget.Secondary }, new ChartThreshold { Value = 5, Color = Colors.Red, YAxis = ChartAxisTarget.Secondary }]);
+        using var view = DualAxisChart(ChartThresholdsMode.None, []);
+        view.Series[1].Thresholds = [new ChartThreshold { Color = Colors.Lime }, new ChartThreshold { Value = 5, Color = Colors.Red, YAxis = ChartAxisTarget.Primary }];
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -828,14 +914,13 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesPaintsTheLineByRegionButNotTheSecondaryAxis()
+    public void SeriesThresholdsPaintTheLineByRegionAndStayOutOfTheRange()
     {
         // Arrange
         using var view = new TestClamChartView();
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 0, 100 } });
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 100, 0 }, YAxis = ChartAxisTarget.Secondary, Color = Colors.Blue });
-        view.Thresholds = [.. Steps(50), new ChartThreshold { Value = 500, Color = Colors.Yellow }];
-        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        view.Series[0].Thresholds = [.. Steps(50), new ChartThreshold { Value = 500, Color = Colors.Yellow }];
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -849,16 +934,14 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesPaintsBarsByTheirValueAndAreasByRegion()
+    public void SeriesThresholdsPaintBarsByTheirValueAndAreasByRegion()
     {
         // Arrange
         using var bars = Bars(new BarSeries { ItemsSource = Entries(20, 80) });
-        bars.Thresholds = Steps(50);
-        bars.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        bars.Series[0].Thresholds = Steps(50);
         using var area = new TestClamChartView();
         area.Series.Add(new AreaSeries { ItemsSource = new List<double> { 0, 100 }, FillOpacity = 1 });
-        area.Thresholds = Steps(50);
-        area.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        area.Series[0].Thresholds = Steps(50);
 
         // Act
         using var barBitmap = bars.Paint(360, 240);
@@ -877,7 +960,7 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesPaintsStackedMarkersByTheirStackedPosition()
+    public void SeriesThresholdsPaintStackedMarkersByTheirStackedPosition()
     {
         // Arrange
         using var view = new TestClamChartView();
@@ -885,8 +968,8 @@ public sealed class ClamChartViewRenderingTests
         view.YAxis = new NumericAxis { Minimum = 0, Maximum = 100, GridLinesVisible = false };
         view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Always });
         view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Always });
-        view.Thresholds = Steps(50);
-        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        view.Series[0].Thresholds = Steps(50);
+        view.Series[1].Thresholds = view.Series[0].Thresholds;
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -899,7 +982,7 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesPaintsTrackedMarkersOfStacksByTheirStackedPosition()
+    public void SeriesThresholdsPaintTrackedMarkersOfStacksByTheirStackedPosition()
     {
         // Arrange
         using var view = new TestClamChartView();
@@ -909,8 +992,8 @@ public sealed class ClamChartViewRenderingTests
         view.YAxis = new NumericAxis { Minimum = 0, Maximum = 100, GridLinesVisible = false };
         view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Never });
         view.Series.Add(new AreaSeries { ItemsSource = new List<double> { 30, 30, 30 }, StackGroup = "S", ShowMarkers = ChartVisibilityMode.Never });
-        view.Thresholds = Steps(50);
-        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        view.Series[0].Thresholds = Steps(50);
+        view.Series[1].Thresholds = view.Series[0].Thresholds;
         using var first = view.Paint(360, 240);
         var layout = view.ChartLayout;
         var x = layout.XAxis.ToPixel(layout.Geometries[1].X[1]);
@@ -987,6 +1070,7 @@ public sealed class ClamChartViewRenderingTests
         // Arrange
         var start = new DateTime(2026, 10, 1, 9, 0, 0);
         using var view = new TestClamChartView();
+        view.TimeZone = TimeZoneInfo.Utc;
         view.Series.Add(new LineSeries { ItemsSource = new List<ChartTimePoint> { new(start, 10), new(start.AddHours(4), 10.5) } });
         view.Annotations.Add(new ChartReferenceLine { Axis = ChartAnnotationAxis.X, Time = start.AddHours(1), DashPattern = [] });
         view.Annotations.Add(new ChartReferenceLine { Axis = ChartAnnotationAxis.X, Value = 3 });
@@ -1173,12 +1257,11 @@ public sealed class ClamChartViewRenderingTests
     }
 
     [Fact]
-    public void ColorSeriesPaintsEachScatterPointByItsValue()
+    public void SeriesThresholdsPaintEachScatterPointByItsValue()
     {
         // Arrange
         using var view = Scatter(ChartMarkerShape.Circle);
-        view.Thresholds = Steps(5);
-        view.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        view.Series[0].Thresholds = Steps(5);
 
         // Act
         using var bitmap = view.Paint(360, 240);
@@ -1517,6 +1600,18 @@ public sealed class ClamChartViewRenderingTests
 
     private static bool IsInk(SKColor color) =>
         (color.Alpha > 0) && (color.Red < 160) && (Math.Abs(color.Red - color.Green) < 24) && (Math.Abs(color.Green - color.Blue) < 24);
+
+    private static int CountText(SKBitmap bitmap, ChartRect bounds) =>
+        CountPixels(bitmap, new SKRect((float)bounds.X, (float)bounds.Y, (float)bounds.Right, (float)bounds.Bottom), IsInk);
+
+    private static TestClamChartView ZeroBars(BarSeries series, ChartDataLabelsMode mode, ChartOrientation orientation, double sign)
+    {
+        var view = new TestClamChartView { Orientation = orientation, DataLabelsMode = mode };
+        series.Color = Colors.Red;
+        series.ItemsSource = new List<ChartEntry> { new("A", 10 * sign), new("B", 5 * sign), new("C", 25 * sign), new("D", 0) };
+        view.Series.Add(series);
+        return view;
+    }
 
     private static int CountPixels(SKBitmap bitmap, SKRect bounds, Func<SKColor, bool> predicate)
     {

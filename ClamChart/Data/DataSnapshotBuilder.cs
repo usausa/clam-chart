@@ -6,7 +6,7 @@ internal static class DataSnapshotBuilder
 {
     private const int InitialCapacity = 16;
 
-    public static DataSnapshot Build(IEnumerable? source, ChartValueReader reader, ChartEmptyPointMode emptyPointMode)
+    public static DataSnapshot Build(IEnumerable? source, ChartValueReader reader)
     {
         if (source is null)
         {
@@ -17,19 +17,19 @@ internal static class DataSnapshotBuilder
         {
             if (source is IReadOnlyList<double> values)
             {
-                return BuildValues(values, emptyPointMode);
+                return BuildValues(values);
             }
 
             if (source is IReadOnlyList<double?> nullableValues)
             {
-                return BuildValues(nullableValues, emptyPointMode);
+                return BuildValues(nullableValues);
             }
         }
 
-        return BuildItems(source, reader, emptyPointMode);
+        return BuildItems(source, reader);
     }
 
-    private static DataSnapshot BuildValues(IReadOnlyList<double> values, ChartEmptyPointMode emptyPointMode)
+    private static DataSnapshot BuildValues(IReadOnlyList<double> values)
     {
         var count = values.Count;
         var x = DataSnapshot.Rent<double>(count);
@@ -40,11 +40,10 @@ internal static class DataSnapshotBuilder
             y[i] = values[i];
         }
 
-        ApplyEmptyPoints(x, y, count, emptyPointMode);
         return new DataSnapshot(count, ChartXKind.Index, x, y, null, null, null, null);
     }
 
-    private static DataSnapshot BuildValues(IReadOnlyList<double?> values, ChartEmptyPointMode emptyPointMode)
+    private static DataSnapshot BuildValues(IReadOnlyList<double?> values)
     {
         var count = values.Count;
         var x = DataSnapshot.Rent<double>(count);
@@ -55,11 +54,10 @@ internal static class DataSnapshotBuilder
             y[i] = values[i] ?? Double.NaN;
         }
 
-        ApplyEmptyPoints(x, y, count, emptyPointMode);
         return new DataSnapshot(count, ChartXKind.Index, x, y, null, null, null, null);
     }
 
-    private static DataSnapshot BuildItems(IEnumerable source, ChartValueReader reader, ChartEmptyPointMode emptyPointMode)
+    private static DataSnapshot BuildItems(IEnumerable source, ChartValueReader reader)
     {
         var items = Collect(source, out var count);
         var sample = FindSample(items, count);
@@ -95,12 +93,6 @@ internal static class DataSnapshotBuilder
         {
             snapshot.Dispose();
             throw;
-        }
-
-        ApplyEmptyPoints(x, y, count, emptyPointMode);
-        if (lows is not null)
-        {
-            ApplyEmptyPoints(x, lows, count, emptyPointMode);
         }
 
         return snapshot;
@@ -149,52 +141,5 @@ internal static class DataSnapshotBuilder
         }
 
         return null;
-    }
-
-    private static void ApplyEmptyPoints(double[] x, double[] y, int count, ChartEmptyPointMode emptyPointMode)
-    {
-        if (emptyPointMode == ChartEmptyPointMode.Zero)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                if (Double.IsNaN(y[i]))
-                {
-                    y[i] = 0;
-                }
-            }
-        }
-        else if (emptyPointMode == ChartEmptyPointMode.Interpolate)
-        {
-            var previous = -1;
-            for (var i = 0; i < count; i++)
-            {
-                if (Double.IsNaN(y[i]) || Double.IsNaN(x[i]))
-                {
-                    continue;
-                }
-
-                if ((previous >= 0) && (i - previous > 1))
-                {
-                    Interpolate(x, y, previous, i);
-                }
-
-                previous = i;
-            }
-        }
-    }
-
-    private static void Interpolate(double[] x, double[] y, int start, int end)
-    {
-        var span = x[end] - x[start];
-        for (var i = start + 1; i < end; i++)
-        {
-            if (Double.IsNaN(x[i]))
-            {
-                continue;
-            }
-
-            var ratio = Math.Abs(span) > 0 ? (x[i] - x[start]) / span : (double)(i - start) / (end - start);
-            y[i] = y[start] + ((y[end] - y[start]) * ratio);
-        }
     }
 }

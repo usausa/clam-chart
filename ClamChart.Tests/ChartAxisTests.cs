@@ -2,7 +2,7 @@ namespace ClamChart.Tests;
 
 public sealed class ChartAxisTests
 {
-    private static readonly AxisContext Context = new(true, true, false, true, null, CultureInfo.InvariantCulture);
+    private static readonly AxisContext Context = new(true, true, false, true, null, CultureInfo.InvariantCulture, ChartClock.Utc);
 
     [Fact]
     public void NumericAxisRejectsNonFiniteBoundsAndNonPositiveIntervals()
@@ -97,19 +97,19 @@ public sealed class ChartAxisTests
     {
         // Arrange
         var minimum = new DateTime(2026, 10, 19, 9, 0, 0);
-        var maximum = new DateTime(2026, 10, 19, 1, 0, 0, DateTimeKind.Utc);
+        var maximum = new DateTime(2026, 10, 19, 8, 0, 0, DateTimeKind.Utc);
         var axis = new DateTimeAxis { Minimum = minimum, Maximum = maximum, IntervalType = ChartDateTimeIntervalType.Hours, Interval = 1.5 };
 
         // Act
-        var options = axis.CreateOptions(Context with { Culture = CultureInfo.GetCultureInfo("de-DE") });
+        var options = axis.CreateOptions(Context with { Culture = CultureInfo.GetCultureInfo("de-DE"), Clock = new ChartClock(TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(2), "Test", "Test")) });
 
         // Assert
         Assert.Equal(ChartAxisKind.DateTime, options.Kind);
         Assert.Equal(new TimeInterval(ChartDateTimeIntervalType.Minutes, 90), options.TimeInterval);
         Assert.Equal(ChartDateTimeIntervalType.Hours, options.MinimumTimeUnit);
         Assert.Equal(DayOfWeek.Monday, options.FirstDayOfWeek);
-        Assert.Equal(minimum.Ticks, options.Range.Minimum);
-        Assert.Equal(maximum.ToLocalTime().Ticks, options.Range.Maximum);
+        Assert.Equal(minimum.AddHours(-2).Ticks, options.Range.Minimum);
+        Assert.Equal(maximum.Ticks, options.Range.Maximum);
     }
 
     [Fact]

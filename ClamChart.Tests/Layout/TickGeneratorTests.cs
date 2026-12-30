@@ -367,9 +367,9 @@ public sealed class TickGeneratorTests
         var years = new List<double>();
 
         // Act
-        TickGenerator.Time(start.Ticks, start.AddDays(1).Ticks, new TimeInterval(ChartDateTimeIntervalType.Minutes, 1), DayOfWeek.Monday, minutes);
-        TickGenerator.Time(new DateTime(1000, 1, 1).Ticks, new DateTime(2000, 1, 1).Ticks, new TimeInterval(ChartDateTimeIntervalType.Months, 1), DayOfWeek.Monday, months);
-        TickGenerator.Time(new DateTime(1, 1, 1).Ticks, DateTime.MaxValue.Ticks, new TimeInterval(ChartDateTimeIntervalType.Years, 1), DayOfWeek.Monday, years);
+        TickGenerator.Time(start.Ticks, start.AddDays(1).Ticks, new TimeInterval(ChartDateTimeIntervalType.Minutes, 1), DayOfWeek.Monday, ChartClock.Utc, minutes);
+        TickGenerator.Time(new DateTime(1000, 1, 1).Ticks, new DateTime(2000, 1, 1).Ticks, new TimeInterval(ChartDateTimeIntervalType.Months, 1), DayOfWeek.Monday, ChartClock.Utc, months);
+        TickGenerator.Time(new DateTime(1, 1, 1).Ticks, DateTime.MaxValue.Ticks, new TimeInterval(ChartDateTimeIntervalType.Years, 1), DayOfWeek.Monday, ChartClock.Utc, years);
 
         // Assert
         Assert.Equal(721, minutes.Count);
@@ -406,7 +406,7 @@ public sealed class TickGeneratorTests
     private static DateTime[] Time(DateTime start, DateTime end, TimeInterval interval, DayOfWeek firstDayOfWeek = DayOfWeek.Sunday)
     {
         var ticks = new List<double>();
-        TickGenerator.Time(start.Ticks, end.Ticks, interval, firstDayOfWeek, ticks);
+        TickGenerator.Time(start.Ticks, end.Ticks, interval, firstDayOfWeek, ChartClock.Utc, ticks);
         return ticks.Select(static x => new DateTime((long)x)).ToArray();
     }
 }

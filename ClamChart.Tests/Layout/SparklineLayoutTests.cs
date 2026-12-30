@@ -176,7 +176,7 @@ public sealed class SparklineLayoutTests
         var layout = Layout([3, 5, 4], new SparklineLayoutOptions { Thresholds = [critical, good, warning] });
 
         // Assert
-        Assert.Equal([good, warning, critical], layout.Thresholds);
+        Assert.Equal([good, warning, critical], layout.Tones.Steps);
         Assert.Equal(5, layout.Scale.Maximum);
     }
 

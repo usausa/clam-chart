@@ -71,8 +71,8 @@ public sealed class RangeBarSeries : ChartSeries
             MaxBarWidth = MaxBarWidth
         };
 
-    internal override ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey) =>
-        base.CreateValueOptions(accessors, xKey) with
+    internal override ChartValueOptions CreateValueOptions(IChartAccessorProvider? accessors, string? xKey, ChartClock clock) =>
+        base.CreateValueOptions(accessors, xKey, clock) with
         {
             YKey = HighKey,
             ValueSelector = HighSelector,

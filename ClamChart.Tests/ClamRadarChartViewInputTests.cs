@@ -222,10 +222,10 @@ public sealed class ClamRadarChartViewInputTests
         using var bitmap = view.Paint(300, 300);
 
         // Act
-        var named = view.GetTrackingText(0, 1);
-        var plain = view.GetTrackingText(1, 1);
+        var named = view.GetTrackingText(0, 1).Text;
+        var plain = view.GetTrackingText(1, 1).Text;
         view.TooltipFormatter = static info => info.X + "=" + info.Y.ToString(CultureInfo.InvariantCulture);
-        var custom = view.GetTrackingText(0, 1);
+        var custom = view.GetTrackingText(0, 1).Text;
 
         // Assert
         Assert.Equal("First " + 8.ToString("0.0", CultureInfo.CurrentCulture), named);
@@ -348,7 +348,7 @@ public sealed class ClamRadarChartViewInputTests
     }
 
     private static RadarSeries Series(string title, params double[] values) =>
-        new() { Title = title, ItemsSource = values.Select(static (value, index) => new ChartEntry(((char)('A' + index)).ToString(), value)).ToList(), EmptyPointMode = ChartEmptyPointMode.Gap };
+        new() { Title = title, ItemsSource = values.Select(static (value, index) => new ChartEntry(((char)('A' + index)).ToString(), value)).ToList() };
 
     private static Point Vertex(TestClamRadarChartView view, int seriesIndex, int axis)
     {

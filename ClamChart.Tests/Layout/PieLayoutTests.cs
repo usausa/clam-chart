@@ -132,7 +132,7 @@ public sealed class PieLayoutTests
     public void ExplicitColorsAreKept()
     {
         // Arrange
-        using var data = DataSnapshotBuilder.Build(new List<ChartEntry> { new("A", 1, Colors.Lime), new("B", 3) }, Reader, ChartEmptyPointMode.Gap);
+        using var data = DataSnapshotBuilder.Build(new List<ChartEntry> { new("A", 1, Colors.Lime), new("B", 3) }, Reader);
 
         // Act
         var layout = Layout(data);
@@ -239,7 +239,7 @@ public sealed class PieLayoutTests
     public void SlicesWithoutALabelAreLeftOutOfTheLegend()
     {
         // Arrange
-        using var data = DataSnapshotBuilder.Build(new List<ChartEntry> { new(null, 1), new("B", 3) }, Reader, ChartEmptyPointMode.Gap);
+        using var data = DataSnapshotBuilder.Build(new List<ChartEntry> { new(null, 1), new("B", 3) }, Reader);
 
         // Act
         var layout = Layout(data, new PieLayoutOptions { LegendVisible = true });
@@ -404,7 +404,7 @@ public sealed class PieLayoutTests
         // Arrange
         string[] names = ["Groceries and daily goods", "Rent"];
         var entries = names.Select(static (name, index) => new ChartEntry(name, (index + 1) * 10)).ToList();
-        using var data = DataSnapshotBuilder.Build(entries, Reader, ChartEmptyPointMode.Gap);
+        using var data = DataSnapshotBuilder.Build(entries, Reader);
 
         // Act
         var plain = Layout(data, width: 160, height: 160);
@@ -561,7 +561,7 @@ public sealed class PieLayoutTests
 
     private static PieLayout Layout(IEnumerable<double> values, PieLayoutOptions? options = null, double width = 200, double height = 200)
     {
-        using var data = DataSnapshotBuilder.Build(values.Select(static (value, index) => new ChartEntry($"C{index}", value)).ToList(), Reader, ChartEmptyPointMode.Gap);
+        using var data = DataSnapshotBuilder.Build(values.Select(static (value, index) => new ChartEntry($"C{index}", value)).ToList(), Reader);
         return Layout(data, options, width, height);
     }
 

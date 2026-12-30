@@ -150,6 +150,6 @@ public partial class ClamRadarChartView
     {
         var series = attached[seriesIndex];
         var data = series.Snapshot;
-        return new ChartItemEventArgs(series, seriesIndex, index, data.GetItem(index), data.GetXValue(index), data.Y[index], position);
+        return new ChartItemEventArgs(series, seriesIndex, index, data.GetItem(index), data.GetXValue(index, Clock), data.Y[index], position);
     }
 }

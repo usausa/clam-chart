@@ -25,16 +25,16 @@ internal sealed class TestSeriesSet : IDisposable
     }
 
     public CartesianSeries AddValues(ChartSeriesKind kind, double[] values, string? stackGroup = null, ChartAxisTarget axis = ChartAxisTarget.Primary, bool visible = true, string? title = null) =>
-        Add(DataSnapshotBuilder.Build(values, Reader, ChartEmptyPointMode.Gap), kind, stackGroup, axis, visible, title);
+        Add(DataSnapshotBuilder.Build(values, Reader), kind, stackGroup, axis, visible, title);
 
     public CartesianSeries AddEntries(ChartSeriesKind kind, (string? Label, double Value)[] entries, string? stackGroup = null, ChartAxisTarget axis = ChartAxisTarget.Primary, bool visible = true, string? title = null) =>
-        Add(DataSnapshotBuilder.Build(entries.Select(static x => new ChartEntry(x.Label, x.Value)).ToList(), Reader, ChartEmptyPointMode.Gap), kind, stackGroup, axis, visible, title);
+        Add(DataSnapshotBuilder.Build(entries.Select(static x => new ChartEntry(x.Label, x.Value)).ToList(), Reader), kind, stackGroup, axis, visible, title);
 
     public CartesianSeries AddPoints(ChartSeriesKind kind, (double X, double Y)[] points, string? stackGroup = null, ChartAxisTarget axis = ChartAxisTarget.Primary, bool visible = true, string? title = null) =>
-        Add(DataSnapshotBuilder.Build(points.Select(static x => new ChartPoint(x.X, x.Y)).ToList(), Reader, ChartEmptyPointMode.Gap), kind, stackGroup, axis, visible, title);
+        Add(DataSnapshotBuilder.Build(points.Select(static x => new ChartPoint(x.X, x.Y)).ToList(), Reader), kind, stackGroup, axis, visible, title);
 
     public CartesianSeries AddTimes(ChartSeriesKind kind, (DateTime X, double Y)[] points, string? title = null) =>
-        Add(DataSnapshotBuilder.Build(points.Select(static x => new ChartTimePoint(x.X, x.Y)).ToList(), Reader, ChartEmptyPointMode.Gap), kind, null, ChartAxisTarget.Primary, true, title);
+        Add(DataSnapshotBuilder.Build(points.Select(static x => new ChartTimePoint(x.X, x.Y)).ToList(), Reader), kind, null, ChartAxisTarget.Primary, true, title);
 
     public void Replace(int index, CartesianSeries item) => series[index] = item;
 

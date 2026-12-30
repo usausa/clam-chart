@@ -1,9 +1,12 @@
 namespace ClamChart.Layout;
 
+using ClamChart.Data;
 using ClamChart.Rendering;
 
 internal sealed record StateTimelineLayoutOptions
 {
+    public ChartClock Clock { get; init; } = ChartClock.Utc;
+
     public double? Minimum { get; init; }
 
     public double? Maximum { get; init; }

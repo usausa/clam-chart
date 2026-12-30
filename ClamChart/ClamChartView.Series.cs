@@ -129,13 +129,13 @@ public partial class ClamChartView
         AddLogicalChild(series);
         if (Handler is not null)
         {
-            series.Source.Activate();
+            series.Activate();
         }
     }
 
     private void Detach(ChartSeries series)
     {
-        series.Source.Deactivate();
+        series.Deactivate();
         series.Owner = null;
         series.OtherColorReported = false;
         RemoveLogicalChild(series);

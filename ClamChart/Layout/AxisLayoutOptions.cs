@@ -1,10 +1,13 @@
 namespace ClamChart.Layout;
 
+using ClamChart.Data;
 using ClamChart.Rendering;
 
 internal sealed record AxisLayoutOptions
 {
     public ChartAxisKind Kind { get; init; }
+
+    public ChartClock Clock { get; init; } = ChartClock.Utc;
 
     public double LabelFontSize { get; init; } = 11;
 

@@ -45,7 +45,7 @@ public partial class ClamStatView : ChartViewBase
     private ChartTextFormat valueFormat = ChartTextFormat.Default;
     private ChartTextFormat deltaFormat = ChartTextFormat.Default;
     private ChartValueFormatting formatting = ChartValueFormatting.Default;
-    private Color? stateColor;
+    private ChartThreshold? state;
     private bool critical;
     private StatLayoutOptions? summaryOptions;
     private bool released;
@@ -225,6 +225,8 @@ public partial class ClamStatView : ChartViewBase
         trend.Dispose();
     }
 
+    internal override void InvalidateEmptyText() => InvalidateLayout();
+
     internal override void OnAttached()
     {
         trend.Source.Activate();
@@ -255,8 +257,7 @@ public partial class ClamStatView : ChartViewBase
         var finite = Double.IsFinite(value);
         var colorMode = ColorMode;
         formatting = new ChartValueFormatting(ValueFormatter, ValueConverter, valueFormat, culture);
-        var state = ThresholdResolver.Resolve(Thresholds, value);
-        stateColor = ThresholdResolver.GetColor(state, EffectiveStyle);
+        state = ThresholdResolver.Resolve(Thresholds, value);
         critical = finite && (state?.Level == ChartThresholdLevel.Critical);
         var options = summaryOptions = new StatLayoutOptions
         {
@@ -269,7 +270,7 @@ public partial class ClamStatView : ChartViewBase
             Caption = DeltaCaption,
             DeltaPlacement = DeltaPlacement,
             IconLevel = colorMode != ChartStatColorMode.None ? state?.Level ?? ChartThresholdLevel.None : ChartThresholdLevel.None,
-            ShowBand = (colorMode == ChartStatColorMode.Indicator) && (stateColor is not null),
+            ShowBand = (colorMode == ChartStatColorMode.Indicator) && (ThresholdResolver.GetColor(state, EffectiveStyle) is not null),
             LayoutMode = LayoutMode,
             TrendPlacement = TrendPlacement,
             HasTrend = trend.Values.HasFinite()
@@ -312,8 +313,8 @@ public partial class ClamStatView : ChartViewBase
         CountUp.Easing = AnimationEasing;
         trend.Interpolator.Easing = AnimationEasing;
         var pulse = AlertAnimationEnabled && critical ? AlertPulse.GetOpacity(EffectPhase) : 1;
-        var state = new StatRenderState(ColorMode, stateColor, Fill, palette.Count > 0 ? palette[0] : EffectiveStyle.OtherColor, CountUp, formatting, !Double.IsFinite(Value), AccentTextColor, GradientStrength, TrendFadeEnabled, pulse);
-        painter.Render(canvas, ChartLayout, state, trend, EffectiveStyle);
+        var renderState = new StatRenderState(ColorMode, ThresholdResolver.GetColor(state, EffectiveStyle), Fill, palette.Count > 0 ? palette[0] : EffectiveStyle.OtherColor, CountUp, formatting, !Double.IsFinite(Value), AccentTextColor, GradientStrength, TrendFadeEnabled, pulse);
+        painter.Render(canvas, ChartLayout, renderState, trend, EffectiveStyle);
     }
 
     private static bool ValidateFontSize(object? value, string name) =>

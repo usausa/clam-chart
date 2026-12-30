@@ -84,12 +84,14 @@ internal sealed class DataSnapshot : IDisposable
         return false;
     }
 
-    public object? GetXValue(int index) => XKind switch
+    public object? GetXValue(int index, ChartClock clock) => XKind switch
     {
         ChartXKind.Category => GetCategory(index),
-        ChartXKind.Time => ChartDateTime.FromTicks(X[index]),
+        ChartXKind.Time => clock.ToZoneTime(X[index]),
         _ => X[index]
     };
+
+    public double GetZoneX(int index, ChartClock clock) => XKind == ChartXKind.Time ? clock.ToZoneTicks(X[index]) : X[index];
 
     public bool HasItem(int index, object? item)
     {

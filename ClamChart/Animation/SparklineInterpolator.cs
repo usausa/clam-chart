@@ -48,7 +48,9 @@ internal sealed class SparklineInterpolator : IDisposable
 
         from = Scale;
         to = scale;
-        next.BuildMorph(current, map, identity, target, collapse ? SeriesCollapse.Base : SeriesCollapse.None);
+        var margin = collapse ? 0.5 : 0;
+        var view = new MorphView(Progress, -margin, from.Last + margin, -margin, to.Last + margin, from.Maximum - from.Minimum, collapse);
+        next.BuildMorph(current, map, identity, target, collapse ? SeriesCollapse.Base : SeriesCollapse.None, view);
         (current, next) = (next, current);
         IsMorphing = current.IsMoving || !from.Equals(to);
         if (!IsMorphing)

@@ -173,14 +173,15 @@ internal static class CartesianHitMap
                 continue;
             }
 
+            var geometry = layout.Geometries[s];
             var index = FindNearestIndex(layout, s, along);
-            if (index < 0)
+            if ((index < 0) || (geometry.IsLinked && geometry.HasPoint(index) && IsApart(layout, geometry, index, along)))
             {
                 continue;
             }
 
-            var value = layout.Geometries[s].End[index];
-            if (!Double.IsFinite(value))
+            var value = geometry.End[index];
+            if (!Double.IsFinite(value) && !TryFindConnection(geometry, layout.XAxis.ToValue(along), out index, out value))
             {
                 continue;
             }
@@ -266,6 +267,13 @@ internal static class CartesianHitMap
                 }
             }
 
+            previous = geometry.SkipNulls(previous, -1);
+            next = geometry.SkipNulls(next, 1);
+            if ((previous < 0) || (next >= x.Length) || geometry.IsCut(previous, next))
+            {
+                continue;
+            }
+
             var ratio = x[next] > x[previous] ? (value - x[previous]) / (x[next] - x[previous]) : 0;
             var start = Lerp(geometry.Start[previous], geometry.Start[next], ratio);
             var end = Lerp(geometry.End[previous], geometry.End[next], ratio);
@@ -284,6 +292,44 @@ internal static class CartesianHitMap
         }
 
         return ChartHit.None;
+    }
+
+    private static bool IsApart(CartesianLayout layout, SeriesGeometry geometry, int index, double along)
+    {
+        var position = layout.XAxis.ToPixel(geometry.X[index]);
+        if (Math.Abs(along - position) <= PointRadius)
+        {
+            return false;
+        }
+
+        var step = layout.XAxis.ToValue(along) < geometry.X[index] ? -1 : 1;
+        var next = geometry.SkipNulls(index + step, step);
+        return (next >= 0) && (next < geometry.Count) && geometry.HasPoint(next) && geometry.IsCut(index, next);
+    }
+
+    private static bool TryFindConnection(SeriesGeometry geometry, double position, out int index, out double value)
+    {
+        index = -1;
+        value = Double.NaN;
+        if (!geometry.ConnectsNulls || !geometry.IsSorted)
+        {
+            return false;
+        }
+
+        var x = geometry.X;
+        var next = x.BinarySearch(position);
+        next = next < 0 ? ~next : next;
+        var previous = geometry.SkipNulls(next - 1, -1);
+        next = geometry.SkipNulls(next, 1);
+        if ((previous < 0) || (next >= x.Length) || geometry.IsCut(previous, next))
+        {
+            return false;
+        }
+
+        var ratio = x[next] > x[previous] ? (position - x[previous]) / (x[next] - x[previous]) : 0;
+        index = ratio < 0.5 ? previous : next;
+        value = Lerp(geometry.End[previous], geometry.End[next], ratio);
+        return true;
     }
 
     private static int FindColumn(CartesianLayout layout, SeriesGeometry geometry, double value)

@@ -14,7 +14,7 @@ internal sealed class RadarInteraction : SelectionInteraction
 
     public List<int> TrackedIndices { get; } = [];
 
-    public List<string?> TrackedTexts { get; } = [];
+    public List<ChartTooltipText> TrackedTexts { get; } = [];
 
     public void ClearTracking()
     {

@@ -14,7 +14,7 @@ internal sealed class StateTimelineInteraction
 
     public string? TooltipHeader { get; set; }
 
-    public List<string?> TrackedTexts { get; } = [];
+    public List<ChartTooltipText> TrackedTexts { get; } = [];
 
     public List<SKColor> TrackedColors { get; } = [];
 

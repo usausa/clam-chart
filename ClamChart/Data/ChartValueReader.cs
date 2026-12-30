@@ -2,6 +2,7 @@ namespace ClamChart.Data;
 
 internal sealed class ChartValueReader
 {
+    private readonly ChartClock clock;
     private readonly ChartAccessor? x;
     private readonly ChartAccessor? y;
     private readonly ChartAccessor? label;
@@ -31,6 +32,7 @@ internal sealed class ChartValueReader
 
     public ChartValueReader(ChartValueOptions options)
     {
+        clock = options.Clock;
         x = Resolve(options.Accessors, options.XKey, "X", static kind => kind != ChartValueKind.Color);
         y = Resolve(options.Accessors, options.YKey, "Y", static kind => kind == ChartValueKind.Number);
         label = Resolve(options.Accessors, options.LabelKey, "the label", static kind => kind == ChartValueKind.Text);
@@ -112,13 +114,13 @@ internal sealed class ChartValueReader
 
         if (x is not null)
         {
-            return kind == ChartXKind.Number ? x.GetNumber(item) : x.GetTime(item);
+            return kind == ChartXKind.Number ? x.GetNumber(item) : x.GetTime(item, clock);
         }
 
         return (kind, item) switch
         {
             (ChartXKind.Number, ChartPoint point) => point.X,
-            (ChartXKind.Time, ChartTimePoint point) => ChartDateTime.ToLocalTicks(point.X),
+            (ChartXKind.Time, ChartTimePoint point) => clock.ToUtcTicks(point.X),
             _ => throw CreateXMismatchException(item)
         };
     }

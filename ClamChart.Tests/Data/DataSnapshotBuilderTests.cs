@@ -98,25 +98,27 @@ public sealed class DataSnapshotBuilderTests
     }
 
     [Fact]
-    public void TimesAreAlignedToTheLocalClock()
+    public void TimesAreReadAsUtc()
     {
         // Arrange
         var utc = new DateTime(2026, 10, 19, 0, 0, 0, DateTimeKind.Utc);
         var offset = new DateTimeOffset(2026, 10, 19, 9, 0, 0, TimeSpan.FromHours(3));
         var unspecified = new DateTime(2026, 10, 19, 12, 0, 0);
         var item = new TestSalesItem { Date = utc, Time = offset };
-        var options = new ChartValueOptions { Accessors = TestSalesItem.Accessors, YKey = "sales" };
+        var clock = new ChartClock(TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(2), "Test", "Test"));
+        var options = new ChartValueOptions { Clock = clock, Accessors = TestSalesItem.Accessors, YKey = "sales" };
 
         // Act
         using var dates = Build(new[] { item }, options with { XKey = "date" });
         using var times = Build(new[] { item }, options with { XKey = "time" });
-        using var points = Build(new[] { new ChartTimePoint(unspecified, 1) });
+        using var points = Build(new[] { new ChartTimePoint(unspecified, 1) }, new ChartValueOptions { Clock = clock });
 
         // Assert
         Assert.Equal(ChartXKind.Time, dates.XKind);
-        Assert.Equal(utc.ToLocalTime().Ticks, dates.X[0]);
-        Assert.Equal(offset.LocalDateTime.Ticks, times.X[0]);
-        Assert.Equal(unspecified.Ticks, points.X[0]);
+        Assert.Equal(utc.Ticks, dates.X[0]);
+        Assert.Equal(offset.UtcTicks, times.X[0]);
+        Assert.Equal(unspecified.AddHours(-2).Ticks, points.X[0]);
+        Assert.Equal(unspecified, points.GetXValue(0, clock));
     }
 
     [Fact]
@@ -207,21 +209,17 @@ public sealed class DataSnapshotBuilderTests
     }
 
     [Fact]
-    public void MissingLowValuesFollowTheEmptyPointMode()
+    public void MissingLowValuesStayMissing()
     {
         // Arrange
         var points = new[] { new ChartPoint(0, 10), new ChartPoint(1, 20), new ChartPoint(2, 30) };
         var options = new ChartValueOptions { LowSelector = static x => ((ChartPoint)x).X.Equals(1d) ? null : ((ChartPoint)x).Y - 10 };
 
         // Act
-        using var gap = Build(points, options);
-        using var zero = Build(points, options, ChartEmptyPointMode.Zero);
-        using var interpolated = Build(points, options, ChartEmptyPointMode.Interpolate);
+        using var snapshot = Build(points, options);
 
         // Assert
-        Assert.True(Double.IsNaN(gap.Low[1]));
-        Assert.Equal([0d, 0, 20], zero.Low.ToArray());
-        Assert.Equal([0d, 10, 20], interpolated.Low.ToArray());
+        Assert.Equal([0d, Double.NaN, 20], snapshot.Low.ToArray());
     }
 
     [Fact]
@@ -234,7 +232,7 @@ public sealed class DataSnapshotBuilderTests
 
         // Act
         using var keys = Build(items, options);
-        using var selectors = Build(points, new ChartValueOptions { SizeSelector = static x => ((ChartPoint)x).X.Equals(1d) ? null : 5 }, ChartEmptyPointMode.Zero);
+        using var selectors = Build(points, new ChartValueOptions { SizeSelector = static x => ((ChartPoint)x).X.Equals(1d) ? null : 5 });
 
         // Assert
         Assert.Equal([10d, 20], keys.Size.ToArray());
@@ -268,35 +266,16 @@ public sealed class DataSnapshotBuilderTests
     }
 
     [Fact]
-    public void MissingValuesFollowTheEmptyPointMode()
+    public void MissingValuesStayMissing()
     {
         // Arrange
         var values = new List<double?> { null, 1, null, null, 4, null };
 
         // Act
-        using var gap = Build(values);
-        using var zero = Build(values, mode: ChartEmptyPointMode.Zero);
-        using var interpolated = Build(values, mode: ChartEmptyPointMode.Interpolate);
+        using var snapshot = Build(values);
 
         // Assert
-        Assert.True(Double.IsNaN(gap.Y[2]));
-        Assert.Equal([0d, 1, 0, 0, 4, 0], zero.Y.ToArray());
-        Assert.True(Double.IsNaN(interpolated.Y[0]));
-        Assert.Equal([1d, 2, 3, 4], interpolated.Y[1..5].ToArray());
-        Assert.True(Double.IsNaN(interpolated.Y[5]));
-    }
-
-    [Fact]
-    public void InterpolationFollowsTheDistanceOfX()
-    {
-        // Arrange
-        var points = new[] { new ChartPoint(0, 0), new ChartPoint(1, Double.NaN), new ChartPoint(4, 8) };
-
-        // Act
-        using var snapshot = Build(points, mode: ChartEmptyPointMode.Interpolate);
-
-        // Assert
-        Assert.Equal(2d, snapshot.Y[1]);
+        Assert.Equal([Double.NaN, 1, Double.NaN, Double.NaN, 4, Double.NaN], snapshot.Y.ToArray());
     }
 
     [Fact]
@@ -314,6 +293,6 @@ public sealed class DataSnapshotBuilderTests
         Assert.True(snapshot.Y.IsEmpty);
     }
 
-    private static DataSnapshot Build(IEnumerable? source, ChartValueOptions? options = null, ChartEmptyPointMode mode = ChartEmptyPointMode.Gap) =>
-        DataSnapshotBuilder.Build(source, new ChartValueReader(options ?? new ChartValueOptions()), mode);
+    private static DataSnapshot Build(IEnumerable? source, ChartValueOptions? options = null) =>
+        DataSnapshotBuilder.Build(source, new ChartValueReader(options ?? new ChartValueOptions()));
 }

@@ -11,6 +11,8 @@ public class LineSeries : ChartSeries
     public static readonly BindableProperty MarkerSizeProperty = BindableProperty.Create(nameof(MarkerSize), typeof(double), typeof(LineSeries), 8d, validateValue: static (_, value) => ValidateSize(value, nameof(MarkerSize)), propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty MarkerShapeProperty = BindableProperty.Create(nameof(MarkerShape), typeof(ChartMarkerShape), typeof(LineSeries), ChartMarkerShape.Circle, propertyChanged: OnRenderChanged);
     public static readonly BindableProperty GlowRadiusProperty = BindableProperty.Create(nameof(GlowRadius), typeof(double), typeof(LineSeries), 0d, validateValue: static (_, value) => ValidateSize(value, nameof(GlowRadius)), propertyChanged: OnRenderChanged);
+    public static readonly BindableProperty ConnectNullsProperty = BindableProperty.Create(nameof(ConnectNulls), typeof(bool), typeof(LineSeries), false, propertyChanged: OnLayoutChanged);
+    public static readonly BindableProperty MaxGapProperty = BindableProperty.Create(nameof(MaxGap), typeof(TimeSpan?), typeof(LineSeries), propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty LiveIndicatorVisibleProperty = BindableProperty.Create(nameof(LiveIndicatorVisible), typeof(bool), typeof(LineSeries), false, propertyChanged: OnLayoutChanged);
 
     public double Thickness
@@ -57,6 +59,18 @@ public class LineSeries : ChartSeries
         set => SetValue(GlowRadiusProperty, value);
     }
 
+    public bool ConnectNulls
+    {
+        get => (bool)GetValue(ConnectNullsProperty);
+        set => SetValue(ConnectNullsProperty, value);
+    }
+
+    public TimeSpan? MaxGap
+    {
+        get => (TimeSpan?)GetValue(MaxGapProperty);
+        set => SetValue(MaxGapProperty, value);
+    }
+
     public bool LiveIndicatorVisible
     {
         get => (bool)GetValue(LiveIndicatorVisibleProperty);
@@ -68,6 +82,8 @@ public class LineSeries : ChartSeries
     internal override CartesianSeries CreateLayoutSeries() =>
         base.CreateLayoutSeries() with
         {
-            Interpolation = Interpolation
+            Interpolation = Interpolation,
+            ConnectNulls = ConnectNulls,
+            MaxGap = MaxGap
         };
 }

@@ -20,6 +20,8 @@ internal sealed record SparklineLayoutOptions
 
     public IList<ChartThreshold>? Thresholds { get; init; }
 
+    public ChartColorBy ColorBy { get; init; }
+
     public bool EdgeToEdge { get; init; }
 
     public bool LiveIndicator { get; init; }

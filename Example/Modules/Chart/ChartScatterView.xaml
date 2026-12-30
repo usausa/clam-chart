@@ -38,10 +38,12 @@
                 </clam:ClamChartView.Annotations>
                 <clam:ScatterSeries ItemsSource="{Binding Web}"
                                     Title="web"
-                                    MarkerShape="{Binding MarkerShape}" />
+                                    MarkerShape="{Binding MarkerShape}"
+                                    Thresholds="{Binding SeriesThresholds}" />
                 <clam:ScatterSeries ItemsSource="{Binding Api}"
                                     Title="api"
-                                    MarkerShape="{Binding MarkerShape}" />
+                                    MarkerShape="{Binding MarkerShape}"
+                                    Thresholds="{Binding SeriesThresholds}" />
             </clam:ClamChartView>
         </Grid>
 

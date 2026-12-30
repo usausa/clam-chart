@@ -120,6 +120,7 @@ public sealed class ClamChartViewTests
         gregorian.DateTimeFormat.Calendar = new GregorianCalendar();
         var start = new DateTime(2076, 6, 1);
         using var view = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 24).Select(month => new ChartTimePoint(start.AddMonths(month), month)).ToList() });
+        view.TimeZone = TimeZoneInfo.Utc;
         view.Culture = culture;
 
         // Act
@@ -129,7 +130,7 @@ public sealed class ClamChartViewTests
         var axis = view.ChartLayout.XAxis;
         Assert.Equal(TimeLabelPrecision.Month, axis.TimeInterval.LabelPrecision);
         Assert.NotEmpty(axis.Labels);
-        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value, ChartCulture.IsDayFirst(gregorian)), gregorian), x.Text));
+        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value, ChartClock.Utc, ChartCulture.IsDayFirst(gregorian)), gregorian), x.Text));
         Assert.Contains("2078", SemanticProperties.GetDescription(view), StringComparison.Ordinal);
     }
 
@@ -170,6 +171,8 @@ public sealed class ClamChartViewTests
         var next = new DateTime(2026, 1, 5, 22, 0, 0);
         using var years = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 5).Select(hour => new ChartTimePoint(start.AddHours(hour), hour)).ToList() });
         using var days = Chart(new LineSeries { ItemsSource = Enumerable.Range(0, 5).Select(hour => new ChartTimePoint(next.AddHours(hour), hour)).ToList() });
+        years.TimeZone = TimeZoneInfo.Utc;
+        days.TimeZone = TimeZoneInfo.Utc;
         years.Culture = CultureInfo.GetCultureInfo(name);
         days.Culture = CultureInfo.GetCultureInfo(name);
         using var first = years.Paint(360, 240);

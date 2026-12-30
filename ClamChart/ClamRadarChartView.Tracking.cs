@@ -4,6 +4,7 @@ using System.Windows.Input;
 
 using ClamChart.Layout;
 using ClamChart.Platform;
+using ClamChart.Rendering;
 
 public partial class ClamRadarChartView
 {
@@ -14,7 +15,7 @@ public partial class ClamRadarChartView
     public static readonly BindableProperty TrackingChangedCommandProperty = BindableProperty.Create(nameof(TrackingChangedCommand), typeof(ICommand), typeof(ClamRadarChartView));
     public static readonly BindableProperty TooltipFormatterProperty = BindableProperty.Create(nameof(TooltipFormatter), typeof(Func<ChartTrackingInfo, string>), typeof(ClamRadarChartView), propertyChanged: OnTooltipFormatterChanged);
 
-    private readonly Dictionary<long, string> trackingTexts = [];
+    private readonly Dictionary<long, ChartTooltipText> trackingTexts = [];
 
     public event EventHandler<ChartTrackingEventArgs>? TrackingStarted;
 
@@ -101,6 +102,7 @@ public partial class ClamRadarChartView
     private static void OnTooltipVisibleChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamRadarChartView)bindable;
+        view.EnsureTrackingLayout();
         view.UpdateTrackingTexts();
         view.InvalidateRender();
     }
@@ -108,9 +110,18 @@ public partial class ClamRadarChartView
     private static void OnTooltipFormatterChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamRadarChartView)bindable;
+        view.EnsureTrackingLayout();
         view.trackingTexts.Clear();
         view.UpdateTrackingTexts();
         view.InvalidateRender();
+    }
+
+    private void EnsureTrackingLayout()
+    {
+        if (interaction.IsTracking)
+        {
+            EnsureLayout();
+        }
     }
 
     private void RefreshTracking()
@@ -191,13 +202,13 @@ public partial class ClamRadarChartView
         var indices = interaction.TrackedIndices;
         for (var s = 0; s < indices.Count; s++)
         {
-            texts.Add(indices[s] >= 0 ? GetTrackingText(s, indices[s]) : null);
+            texts.Add(indices[s] >= 0 ? GetTrackingText(s, indices[s]) : default);
         }
 
         interaction.TooltipHeader = ChartLayout.GetAxisText(interaction.TrackedAxis);
     }
 
-    internal string GetTrackingText(int seriesIndex, int index)
+    internal ChartTooltipText GetTrackingText(int seriesIndex, int index)
     {
         var key = ((long)seriesIndex << 32) | (uint)index;
         if (!trackingTexts.TryGetValue(key, out var text))
@@ -209,23 +220,23 @@ public partial class ClamRadarChartView
         return text;
     }
 
-    private string FormatTrackingText(int seriesIndex, int index)
+    private ChartTooltipText FormatTrackingText(int seriesIndex, int index)
     {
         if (TooltipFormatter is { } formatter)
         {
-            return formatter(CreateTrackingInfo(seriesIndex, index));
+            return new ChartTooltipText(formatter(CreateTrackingInfo(seriesIndex, index)));
         }
 
         var item = layoutSeries[seriesIndex];
         var value = RadarLayout.FormatValue(item.Data.Y[index], item, ChartLayout.ValueFormatting);
-        return String.IsNullOrEmpty(item.Title) ? value : item.Title + " " + value;
+        return ChartTooltipText.Create(item.Title, value);
     }
 
     private ChartTrackingInfo CreateTrackingInfo(int seriesIndex, int index)
     {
         var series = attached[seriesIndex];
         var data = series.Snapshot;
-        return new ChartTrackingInfo(series, seriesIndex, index, data.GetItem(index), data.X[index], data.XKind, data.GetCategory(index), data.Y[index]);
+        return new ChartTrackingInfo(series, seriesIndex, index, data.GetItem(index), data.GetZoneX(index, Clock), data.XKind, data.GetCategory(index), data.Y[index]);
     }
 
     private void UpdateTrackedItem()
@@ -278,6 +289,6 @@ public partial class ClamRadarChartView
 
         var data = attached[lead].Snapshot;
         var leadIndex = indices[lead];
-        return new ChartTrackingEventArgs(leadIndex, data.GetItem(leadIndex), data.GetXValue(leadIndex), points);
+        return new ChartTrackingEventArgs(leadIndex, data.GetItem(leadIndex), data.GetXValue(leadIndex, Clock), points);
     }
 }

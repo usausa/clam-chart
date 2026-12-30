@@ -38,14 +38,14 @@ internal sealed partial class CartesianRenderer
 
     private static bool HasMode(CartesianRenderState state, ChartThresholdsMode mode) => (state.ThresholdsMode & mode) != 0;
 
-    private static bool IsColoring(CartesianLayout layout, CartesianRenderState state, ChartAxisTarget target) =>
-        HasMode(state, ChartThresholdsMode.ColorSeries) && (layout.GetThresholds(target).Count > 0);
+    private static SKColor GetPointColor(CartesianLayout layout, ChartStyle style, int seriesIndex, double value, SKColor color)
+    {
+        var tones = layout.GetTones(seriesIndex);
+        return tones.IsSplit ? ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(tones.Steps, value), style)?.ToSKColor() ?? color : color;
+    }
 
-    private static SKColor GetThresholdColor(CartesianLayout layout, ChartStyle style, ChartAxisTarget target, double value, SKColor color) =>
-        ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(layout.GetThresholds(target), value), style)?.ToSKColor() ?? color;
-
-    private static SKColor GetPointColor(CartesianLayout layout, CartesianRenderState state, ChartStyle style, ChartAxisTarget target, double value, SKColor color) =>
-        IsColoring(layout, state, target) ? GetThresholdColor(layout, style, target, value, color) : color;
+    private static SKColor GetBarColor(CartesianLayout layout, ChartStyle style, ChartSeries item, int seriesIndex, double value, SKColor color) =>
+        layout.GetTones(seriesIndex).IsActive ? GetPointColor(layout, style, seriesIndex, value, color) : (value < 0) && (item is BarSeries { NegativeColor: { } negative }) ? negative.ToSKColor() : color;
 
     private static double GetColorValue(ChartSeries series, SeriesGeometry geometry, int index) =>
         (series is LineSeries) && geometry.IsStacked ? geometry.End[index] : geometry.Value[index];
@@ -261,11 +261,8 @@ internal sealed partial class CartesianRenderer
         DrawText(canvas, label, bounds, size, bounds.Width, color, style);
     }
 
-    private static void DrawThresholdRegions(SKCanvas canvas, CartesianLayout layout, ChartAxisTarget target, SKPath path, SKPaint paint, SKColor color, double alpha, ChartStyle style, float inflate)
+    private static void DrawThresholdRegions(SKCanvas canvas, IReadOnlyList<ChartThreshold> thresholds, AxisLayout axis, ChartRect plot, SKPath path, SKPaint paint, SKColor color, double alpha, ChartStyle style, float inflate)
     {
-        var thresholds = layout.GetThresholds(target);
-        var axis = layout.GetValueAxis(target);
-        var plot = layout.PlotBounds;
         var first = Double.IsNegativeInfinity(thresholds[0].Value) ? 1 : 0;
         var regionColor = first == 1 ? ThresholdResolver.GetColor(thresholds[0], style)?.ToSKColor() ?? color : color;
         var start = Double.NegativeInfinity;
@@ -290,7 +287,7 @@ internal sealed partial class CartesianRenderer
         }
     }
 
-    private void DrawScatter(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ScatterSeries scatter, int seriesIndex, SKColor color, ChartStyle style, SelectionBlend selection, double opacity, ChartEntranceAnimation entrance, CartesianRenderState state)
+    private void DrawScatter(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ScatterSeries scatter, int seriesIndex, SKColor color, ChartStyle style, SelectionBlend selection, double opacity, ChartEntranceAnimation entrance)
     {
         var geometry = display.GetGeometry(layout, seriesIndex);
         var target = layout.Geometries[seriesIndex];
@@ -299,7 +296,6 @@ internal sealed partial class CartesianRenderer
         var scale = entrance == ChartEntranceAnimation.Fade ? FadeStartScale + ((1 - FadeStartScale) * (float)display.Ease(display.Progress)) : 1;
         var radius = (float)scatter.MarkerSize * scale / 2;
         var fill = scatter.FillOpacity ?? ScatterFillOpacity;
-        var coloring = IsColoring(layout, state, scatter.YAxis);
         var values = geometry.Value;
         var sizes = geometry.Size;
         var bubbles = scatter is BubbleSeries;
@@ -323,7 +319,7 @@ internal sealed partial class CartesianRenderer
                 continue;
             }
 
-            var pointColor = coloring ? GetThresholdColor(layout, style, scatter.YAxis, values[i], color) : color;
+            var pointColor = GetPointColor(layout, style, seriesIndex, values[i], color);
             var pointRadius = bubbles ? (float)sizes[i] * scale / 2 : radius;
             DrawScatterPoint(canvas, LinePathBuilder.ToPoint(along[i], across[i], horizontal), pointRadius, scatter.MarkerShape, ChartColor.Fade(pointColor, alpha * fill), ChartColor.Fade(pointColor, alpha));
         }
@@ -353,7 +349,7 @@ internal sealed partial class CartesianRenderer
         DrawMarkerShape(canvas, point, radius, shape, paints.Stroke(stroke, ScatterStrokeWidth, SKStrokeCap.Butt, SKStrokeJoin.Miter));
     }
 
-    private void DrawCrosshair(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction, CartesianRenderState state, float scale, float width, float height)
+    private void DrawCrosshair(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction, float scale, float width, float height)
     {
         var plot = layout.PlotBounds;
         var paint = paints.Stroke(style.TrackballLineColor.ToSKColor(), 0, SKStrokeCap.Butt);
@@ -388,11 +384,11 @@ internal sealed partial class CartesianRenderer
         var size = scatter?.MarkerSize ?? DefaultMarkerSize;
         var shape = scatter?.MarkerShape ?? ChartMarkerShape.Circle;
         var point = LinePathBuilder.ToPoint((float)layout.XAxis.ToDisplayPixel(geometry.X[index]), (float)axis.ToDisplayPixel(geometry.End[index]), layout.Orientation == ChartOrientation.Horizontal);
-        var color = GetPointColor(layout, state, style, item.YAxis, GetColorValue(item, geometry, index), colors[lead]);
+        var color = GetPointColor(layout, style, lead, GetColorValue(item, geometry, index), colors[lead]);
         DrawMarkerInPlot(canvas, plot, point, (float)size / 2, (float)style.MarkerKnockout, shape, color, width, height);
     }
 
-    private List<SKColor> GetTooltipColors(CartesianLayout layout, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction, CartesianRenderState state)
+    private List<SKColor> GetTooltipColors(CartesianLayout layout, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction)
     {
         tooltipColors.Clear();
         var indices = interaction.TrackedIndices;
@@ -401,7 +397,7 @@ internal sealed partial class CartesianRenderer
             var color = colors[s];
             if ((s < indices.Count) && (indices[s] >= 0) && (s < series.Count) && (s < layout.Geometries.Count) && (indices[s] < layout.Geometries[s].Count))
             {
-                color = GetPointColor(layout, state, style, series[s].YAxis, GetColorValue(series[s], layout.Geometries[s], indices[s]), color);
+                color = GetPointColor(layout, style, s, GetColorValue(series[s], layout.Geometries[s], indices[s]), color);
             }
 
             tooltipColors.Add(color);

@@ -102,9 +102,9 @@ public partial class ClamChartView
         {
             Orientation = Orientation,
             StackMode = StackMode,
-            XAxis = effectiveXAxis.CreateOptions(new AxisContext(visible, full, false, false, xLabels, culture)),
-            YAxis = (YAxis ?? defaultYAxis).CreateOptions(new AxisContext(visible, full, HasFilledSeries(ChartAxisTarget.Primary, secondary), true, yLabels, culture)),
-            SecondaryYAxis = effectiveSecondaryAxis?.CreateOptions(new AxisContext(visible, full, HasFilledSeries(ChartAxisTarget.Secondary, secondary), false, yLabels, culture)),
+            XAxis = effectiveXAxis.CreateOptions(new AxisContext(visible, full, false, false, xLabels, culture, Clock)),
+            YAxis = (YAxis ?? defaultYAxis).CreateOptions(new AxisContext(visible, full, HasFilledSeries(ChartAxisTarget.Primary, secondary), true, yLabels, culture, Clock)),
+            SecondaryYAxis = effectiveSecondaryAxis?.CreateOptions(new AxisContext(visible, full, HasFilledSeries(ChartAxisTarget.Secondary, secondary), false, yLabels, culture, Clock)),
             LegendVisible = LegendVisible ?? ((attached.Count >= 2) && full),
             LegendPosition = LegendPosition,
             LegendMaxRows = full ? LegendLayout.MaxRows : 1,

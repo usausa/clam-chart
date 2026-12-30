@@ -124,13 +124,13 @@ public partial class ClamRadarChartView
         AddLogicalChild(series);
         if (Handler is not null)
         {
-            series.Source.Activate();
+            series.Activate();
         }
     }
 
     private void Detach(RadarSeries series)
     {
-        series.Source.Deactivate();
+        series.Deactivate();
         series.Owner = null;
         series.OtherColorReported = false;
         RemoveLogicalChild(series);

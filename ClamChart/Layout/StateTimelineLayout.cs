@@ -535,6 +535,7 @@ internal sealed class StateTimelineLayout
         Axis.Configure(new AxisLayoutOptions
         {
             Kind = ChartAxisKind.DateTime,
+            Clock = options.Clock,
             LabelsVisible = options.LabelsVisible,
             Range = new AxisRangeOptions { Minimum = options.Minimum, Maximum = options.Maximum },
             FirstDayOfWeek = options.FirstDayOfWeek
@@ -604,7 +605,7 @@ internal sealed class StateTimelineLayout
             }
         }
 
-        return TimeInterval.GetValuePrecision(CollectionsMarshal.AsSpan(times), TimeLabelPrecision.Month);
+        return TimeInterval.GetValuePrecision(CollectionsMarshal.AsSpan(times), TimeLabelPrecision.Month, Axis.Options.Clock);
     }
 
     private readonly record struct StateKey(bool Step, string? Text, double Number);

@@ -32,6 +32,7 @@ public partial class ClamSparklineView : ChartViewBase
     public static readonly BindableProperty NormalRangeMaximumProperty = BindableProperty.Create(nameof(NormalRangeMaximum), typeof(double?), typeof(ClamSparklineView), validateValue: static (_, value) => ValidateFinite(value, nameof(NormalRangeMaximum)), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty EmphasisModeProperty = BindableProperty.Create(nameof(EmphasisMode), typeof(ChartSparklineEmphasis), typeof(ClamSparklineView), ChartSparklineEmphasis.None, propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty ThresholdsProperty = BindableProperty.Create(nameof(Thresholds), typeof(IList<ChartThreshold>), typeof(ClamSparklineView), defaultValueCreator: static _ => new ObservableCollection<ChartThreshold>(), validateValue: static (_, value) => ValidateThresholds(value, nameof(Thresholds)), propertyChanged: OnThresholdsChanged);
+    public static readonly BindableProperty ColorByProperty = BindableProperty.Create(nameof(ColorBy), typeof(ChartColorBy), typeof(ClamSparklineView), ChartColorBy.Value, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty ThresholdsModeProperty = BindableProperty.Create(nameof(ThresholdsMode), typeof(ChartThresholdsMode), typeof(ClamSparklineView), ChartThresholdsMode.None, propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty EdgeToEdgeProperty = BindableProperty.Create(nameof(EdgeToEdge), typeof(bool), typeof(ClamSparklineView), false, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty LiveIndicatorVisibleProperty = BindableProperty.Create(nameof(LiveIndicatorVisible), typeof(bool), typeof(ClamSparklineView), false, propertyChanged: OnLayoutInputChanged);
@@ -153,6 +154,12 @@ public partial class ClamSparklineView : ChartViewBase
     }
 #pragma warning restore CA2227
 
+    public ChartColorBy ColorBy
+    {
+        get => (ChartColorBy)GetValue(ColorByProperty);
+        set => SetValue(ColorByProperty, value);
+    }
+
     public ChartThresholdsMode ThresholdsMode
     {
         get => (ChartThresholdsMode)GetValue(ThresholdsModeProperty);
@@ -264,6 +271,7 @@ public partial class ClamSparklineView : ChartViewBase
             NormalRangeMinimum = NormalRangeMinimum,
             NormalRangeMaximum = NormalRangeMaximum,
             Thresholds = Thresholds,
+            ColorBy = ColorBy,
             EdgeToEdge = EdgeToEdge,
             LiveIndicator = LiveIndicatorVisible
         };
@@ -293,9 +301,11 @@ public partial class ClamSparklineView : ChartViewBase
         var palette = EffectiveStyle.Palette;
         var color = Color ?? (palette.Count > 0 ? palette[0] : EffectiveStyle.OtherColor);
         Interpolator.Easing = AnimationEasing;
-        var line = color.ToSKColor();
+        var tones = ChartLayout.Tones;
+        var single = tones.IsActive && !tones.IsSplit;
+        var line = (single ? ThresholdResolver.GetColor(tones.Last, EffectiveStyle) ?? color : color).ToSKColor();
         var weak = EmphasisMode == ChartSparklineEmphasis.Last ? EffectiveStyle.EmphasisDimmedOpacity : 1;
-        var paint = new SparklinePaint(line, (NegativeColor ?? EffectiveStyle.CriticalColor).ToSKColor(), ChartColor.Fade(line, AreaOpacity), weak);
+        var paint = new SparklinePaint(line, single ? line : (NegativeColor ?? EffectiveStyle.CriticalColor).ToSKColor(), ChartColor.Fade(line, AreaOpacity), weak);
         painter.Render(canvas, ChartLayout, Interpolator, core.Values, paint, EffectiveStyle, Smooth, ThresholdsMode, LiveIndicatorVisible, EffectPhase);
     }
 
@@ -355,5 +365,5 @@ public partial class ClamSparklineView : ChartViewBase
         InvalidateData();
     }
 
-    private ChartValueReader CreateReader() => new(new ChartValueOptions { Accessors = ValueAccessors, YKey = ValueKey, ValueSelector = ValueSelector });
+    private ChartValueReader CreateReader() => new(new ChartValueOptions { Clock = Clock, Accessors = ValueAccessors, YKey = ValueKey, ValueSelector = ValueSelector });
 }

@@ -49,6 +49,9 @@ internal sealed class HeatmapLayout
     private int scaleCount;
     private DayOfWeek firstDayOfWeek;
     private ChartXKind columnKind;
+    private TimeLabelPrecision columnPrecision = TimeLabelPrecision.Day;
+    private double columnInterval;
+    private ChartClock clock = ChartClock.Utc;
 
     public ChartRect Bounds { get; private set; }
 
@@ -131,7 +134,7 @@ internal sealed class HeatmapLayout
         return columnKind switch
         {
             ChartXKind.Category => columnNames[column],
-            ChartXKind.Time => ChartDateTime.FromTicks(columnValues[column]),
+            ChartXKind.Time => clock.ToZoneTime(columnValues[column]),
             _ => columnValues[column]
         };
     }
@@ -194,6 +197,7 @@ internal sealed class HeatmapLayout
         Version++;
         Bounds = new ChartRect(padding.Left, padding.Top, Math.Max(0, width - padding.HorizontalThickness), Math.Max(0, height - padding.VerticalThickness));
         Mode = options.LayoutMode;
+        clock = options.Clock;
         Gap = options.CellGap;
         LabelHeight = measurer.GetLineHeight(style.AxisLabelFontSize);
         ValueFormatting = new ChartValueFormatting(options.ValueFormatter, options.ValueConverter, options.ValueFormat, culture);
@@ -264,6 +268,7 @@ internal sealed class HeatmapLayout
         RowCount = 0;
         ColumnCount = 0;
         HasDates = false;
+        columnPrecision = TimeLabelPrecision.Day;
     }
 
     private void BuildMatrix(DataSnapshot data, CultureInfo culture, bool hasRows)
@@ -291,10 +296,7 @@ internal sealed class HeatmapLayout
 
             columnValues.Sort();
             RemoveDuplicates(columnValues);
-            foreach (var value in columnValues)
-            {
-                columnNames.Add(FormatColumn(value, culture));
-            }
+            NameColumns(culture);
         }
 
         if (hasRows)
@@ -335,12 +337,46 @@ internal sealed class HeatmapLayout
         }
     }
 
-    private string? FormatColumn(double value, CultureInfo culture) => columnKind switch
+    private void NameColumns(CultureInfo culture)
     {
-        ChartXKind.Number => CompactNumberFormat.Format(value, culture),
-        ChartXKind.Time => ChartDateTime.FromTicks(value).ToString("d", culture),
-        _ => null
-    };
+        if (columnKind != ChartXKind.Time)
+        {
+            foreach (var value in columnValues)
+            {
+                columnNames.Add(columnKind == ChartXKind.Number ? CompactNumberFormat.Format(value, culture) : null);
+            }
+
+            return;
+        }
+
+        var format = "d";
+        columnInterval = GetColumnInterval();
+        if (columnInterval < TimeSpan.TicksPerDay)
+        {
+            columnPrecision = TimeInterval.GetValuePrecision(CollectionsMarshal.AsSpan(columnValues), TimeLabelPrecision.Minute, clock);
+            var first = clock.ToZoneTime(columnValues[0]);
+            var last = clock.ToZoneTime(columnValues[^1]);
+            var dayFirst = ChartCulture.IsDayFirst(culture);
+            format = first.Year != last.Year ? TimeInterval.GetYearTrackingFormat(columnPrecision, dayFirst) : TimeInterval.GetTrackingFormat(columnPrecision, first.Date != last.Date, dayFirst);
+        }
+
+        foreach (var value in columnValues)
+        {
+            columnNames.Add(clock.ToZoneTime(value).ToString(format, culture));
+        }
+    }
+
+    private double GetColumnInterval()
+    {
+        var interval = Double.PositiveInfinity;
+        for (var i = 1; i < columnValues.Count; i++)
+        {
+            var gap = clock.ToDayTicks(columnValues[i]) - clock.ToDayTicks(columnValues[i - 1]);
+            interval = Math.Min(interval, gap > 0 ? gap : columnValues[i] - columnValues[i - 1]);
+        }
+
+        return interval;
+    }
 
     private int GetRowIndex(string? name) => GetIndex(name, rowIndexes, rowNames, ref nullRow);
 
@@ -382,7 +418,7 @@ internal sealed class HeatmapLayout
         {
             if (Double.IsFinite(x[i]))
             {
-                var date = ChartDateTime.FromTicks(x[i]).Date;
+                var date = clock.ToZoneTime(x[i]).Date;
                 first = date < first ? date : first;
                 last = date > last ? date : last;
             }
@@ -414,7 +450,7 @@ internal sealed class HeatmapLayout
                 continue;
             }
 
-            var day = (ChartDateTime.FromTicks(x[i]).Date - CalendarStart).Days;
+            var day = (clock.ToZoneTime(x[i]).Date - CalendarStart).Days;
             if (day < firstDay)
             {
                 continue;
@@ -519,11 +555,11 @@ internal sealed class HeatmapLayout
         }
         else
         {
-            PlaceMatrix(options, style, measurer);
+            PlaceMatrix(options, style, culture, measurer);
         }
     }
 
-    private void PlaceMatrix(HeatmapLayoutOptions options, ChartStyle style, IChartTextMeasurer measurer)
+    private void PlaceMatrix(HeatmapLayoutOptions options, ChartStyle style, CultureInfo culture, IChartTextMeasurer measurer)
     {
         rowLabels.Clear();
         columnLabels.Clear();
@@ -576,26 +612,70 @@ internal sealed class HeatmapLayout
             SelectLabels(rowLabels);
         }
 
-        if (named)
+        if (named && (columnPrecision < TimeLabelPrecision.Day))
+        {
+            PlaceTimeLabels(size, culture, measurer);
+        }
+        else if (named)
         {
             candidates.Clear();
             extents.Clear();
             for (var c = 0; c < ColumnCount; c++)
             {
-                if (columnNames[c] is not { } name)
+                if (columnNames[c] is { } name)
                 {
-                    continue;
+                    AddColumnLabel(name, c, size, measurer);
                 }
-
-                var width = measurer.Measure(name, size, Double.PositiveInfinity);
-                var center = GridBounds.X + (c * CellWidth) + ((CellWidth - Gap) / 2);
-                var x = Math.Clamp(center - (width / 2), Bounds.X, Math.Max(Bounds.X, Bounds.Right - width));
-                candidates.Add(new HeatmapLabel(name, new ChartRect(x, GridBounds.Bottom + LabelGap, width, LabelHeight), Double.PositiveInfinity));
-                extents.Add(new LabelExtent(x, x + width));
             }
 
             SelectLabels(columnLabels);
         }
+    }
+
+    private void PlaceTimeLabels(double size, CultureInfo culture, IChartTextMeasurer measurer)
+    {
+        var dayFirst = ChartCulture.IsDayFirst(culture);
+        var format = TimeInterval.GetDefaultFormat(columnPrecision, dayFirst);
+        var count = Int32.MaxValue;
+        while (true)
+        {
+            candidates.Clear();
+            extents.Clear();
+            for (var c = 0; c < ColumnCount; c++)
+            {
+                AddColumnLabel(clock.ToZoneTime(columnValues[c]).ToString(format, culture), c, size, measurer);
+            }
+
+            LabelThinning.Select(CollectionsMarshal.AsSpan(extents), LabelSpacing, count, selected);
+            candidates.Clear();
+            extents.Clear();
+            var fits = true;
+            for (var i = 0; i < selected.Count; i++)
+            {
+                var value = columnValues[selected[i]];
+                var ticks = clock.ToDayTicks(value);
+                var previous = i > 0 ? clock.ToDayTicks(columnValues[selected[i - 1]]) : ticks - (long)columnInterval;
+                AddColumnLabel(clock.ToZoneTime(value).ToString(TimeInterval.GetTickFormat(ticks, previous, clock.StartsDay(value), columnPrecision, dayFirst), culture), selected[i], size, measurer);
+                fits &= (i == 0) || (extents[i].Start - extents[i - 1].End >= LabelSpacing);
+            }
+
+            if (fits)
+            {
+                columnLabels.AddRange(candidates);
+                return;
+            }
+
+            count = selected.Count - 1;
+        }
+    }
+
+    private void AddColumnLabel(string name, int column, double size, IChartTextMeasurer measurer)
+    {
+        var width = measurer.Measure(name, size, Double.PositiveInfinity);
+        var center = GridBounds.X + (column * CellWidth) + ((CellWidth - Gap) / 2);
+        var x = Math.Clamp(center - (width / 2), Bounds.X, Math.Max(Bounds.X, Bounds.Right - width));
+        candidates.Add(new HeatmapLabel(name, new ChartRect(x, GridBounds.Bottom + LabelGap, width, LabelHeight), Double.PositiveInfinity));
+        extents.Add(new LabelExtent(x, x + width));
     }
 
     private void AddRowLabel(string name, int row, double width, double maxWidth)

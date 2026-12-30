@@ -18,7 +18,7 @@ internal sealed partial class SparklineRenderer
     private readonly SKPathEffect thresholdDash = SKPathEffect.CreateDash([ThresholdDash, ThresholdDash], 0);
 
     private static SKColor GetThresholdColor(SparklineLayout layout, ChartStyle style, double value, SKColor color) =>
-        ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(layout.Thresholds, value), style)?.ToSKColor() ?? color;
+        ThresholdResolver.GetColor(ThresholdResolver.ResolveSorted(layout.Tones.Steps, value), style)?.ToSKColor() ?? color;
 
     private static SKRect GetSpanRect(SparklineLayout layout, SparklineScale scale, double from, double to, float inflate)
     {
@@ -30,7 +30,7 @@ internal sealed partial class SparklineRenderer
 
     private static void DrawRegions(SKCanvas canvas, SparklineLayout layout, SparklineScale scale, SKPath path, SKPaint paint, SKColor color, double alpha, ChartStyle style, float inflate)
     {
-        var thresholds = layout.Thresholds;
+        var thresholds = layout.Tones.Steps;
         var first = Double.IsNegativeInfinity(thresholds[0].Value) ? 1 : 0;
         var regionColor = first == 1 ? ThresholdResolver.GetColor(thresholds[0], style)?.ToSKColor() ?? color : color;
         var start = Double.NegativeInfinity;
@@ -72,7 +72,7 @@ internal sealed partial class SparklineRenderer
             canvas.DrawRect(GetSpanRect(layout, scale, Math.Min(low, high), Math.Max(low, high), 0), paints.Fill(ChartColor.Fade(style.MutedTextColor.ToSKColor(), BandOpacity * overlay)));
         }
 
-        var thresholds = layout.Thresholds;
+        var thresholds = layout.Tones.Steps;
         if ((mode & ChartThresholdsMode.Bands) != 0)
         {
             for (var i = 0; i < thresholds.Count; i++)

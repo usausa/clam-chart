@@ -9,6 +9,8 @@ internal sealed class GaugeInterpolator<TRow>
 
     private const double Tolerance = 1e-9;
 
+    private const double HiddenAlpha = 1d / 256;
+
     private List<Entry> current = [];
     private List<Entry> next = [];
     private ChartEntranceAnimation entrance;
@@ -134,6 +136,11 @@ internal sealed class GaugeInterpolator<TRow>
                 var ratio = morphing ? ChartProgress.Lerp(old.FromRatio, old.ToRatio, eased) : old.ToRatio;
                 var slot = morphing ? ChartProgress.Lerp(old.FromSlot, old.ToSlot, eased) : old.ToSlot;
                 var alpha = morphing ? ChartProgress.Lerp(old.FromAlpha, old.ToAlpha, eased) : old.ToAlpha;
+                if ((old.Key == DepartingKey) && (alpha < HiddenAlpha))
+                {
+                    continue;
+                }
+
                 next.Add(new Entry(old.Row, DepartingKey, ratio, 0, slot, slot, alpha, 0));
             }
         }

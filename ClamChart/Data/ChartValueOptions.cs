@@ -2,6 +2,8 @@ namespace ClamChart.Data;
 
 internal sealed record ChartValueOptions
 {
+    public ChartClock Clock { get; init; } = ChartClock.Utc;
+
     public IChartAccessorProvider? Accessors { get; init; }
 
     public string? XKey { get; init; }

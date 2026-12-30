@@ -135,7 +135,7 @@ public sealed class ClamStateTimelineViewTests
         var axis = view.ChartLayout.Axis;
         Assert.Equal(TimeLabelPrecision.Month, axis.TimeInterval.LabelPrecision);
         Assert.NotEmpty(axis.Labels);
-        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value, ChartCulture.IsDayFirst(gregorian)), gregorian), x.Text));
+        Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value, ChartClock.Utc, ChartCulture.IsDayFirst(gregorian)), gregorian), x.Text));
     }
 
     private static List<TestStateItem> Items() =>
@@ -149,6 +149,7 @@ public sealed class ClamStateTimelineViewTests
     private static TestClamStateTimelineView Servers() =>
         new()
         {
+            TimeZone = TimeZoneInfo.Utc,
             ValueAccessors = TestStateItem.Accessors,
             RowKey = "server",
             StartKey = "start",

@@ -299,18 +299,21 @@ public sealed class ClamSparklineViewRenderingTests
         Assert.Equal(255, GetPixel(darkBitmap, lastX, lastY).Alpha);
     }
 
-    [Fact]
-    public void ColorSeriesPaintsTheLineByRegionAndTheBarsByValue()
+    [Theory]
+    [InlineData(ChartColorBy.Value)]
+    [InlineData(ChartColorBy.Last)]
+    public void ThresholdsPaintTheLineByRegionAndTheBarsByValueOrAllByTheLastValue(ChartColorBy colorBy)
     {
         // Arrange
+        var low = colorBy == ChartColorBy.Last ? Red : Lime;
         using var line = Spark([0, 10]);
         line.Markers = ChartSparklineMarkers.None;
         line.Thresholds = Steps(5);
-        line.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        line.ColorBy = colorBy;
         using var bars = Spark([2, 8]);
         bars.Kind = ChartSparklineKind.Bar;
         bars.Thresholds = Steps(5);
-        bars.ThresholdsMode = ChartThresholdsMode.ColorSeries;
+        bars.ColorBy = colorBy;
 
         // Act
         using var lineBitmap = line.Paint(100, 40);
@@ -320,10 +323,10 @@ public sealed class ClamSparklineViewRenderingTests
         var layout = line.ChartLayout;
         var (lowX, lowY) = Point(layout, 0.25, 2.5);
         var (highX, highY) = Point(layout, 0.75, 7.5);
-        Assert.Equal(Lime, GetPixel(lineBitmap, lowX, lowY));
+        Assert.Equal(low, GetPixel(lineBitmap, lowX, lowY));
         Assert.Equal(Red, GetPixel(lineBitmap, highX, highY));
         var barLayout = bars.ChartLayout;
-        Assert.Equal(Lime, GetPixel(barBitmap, barLayout.ToX(0, barLayout.Scale), 35));
+        Assert.Equal(low, GetPixel(barBitmap, barLayout.ToX(0, barLayout.Scale), 35));
         Assert.Equal(Red, GetPixel(barBitmap, barLayout.ToX(1, barLayout.Scale), 35));
     }
 
@@ -368,7 +371,7 @@ public sealed class ClamSparklineViewRenderingTests
         using var view = Spark([3, -1, 4, 1, -5, 9, 2, 6]);
         view.Kind = kind;
         view.Thresholds = Steps(3);
-        view.ThresholdsMode = ChartThresholdsMode.Lines | ChartThresholdsMode.Bands | ChartThresholdsMode.ColorSeries;
+        view.ThresholdsMode = ChartThresholdsMode.Lines | ChartThresholdsMode.Bands;
         view.NormalRangeMinimum = 1;
         view.NormalRangeMaximum = 4;
         view.EmphasisMode = ChartSparklineEmphasis.Last;
@@ -392,7 +395,7 @@ public sealed class ClamSparklineViewRenderingTests
         view.Kind = kind;
         view.Smooth = true;
         view.Thresholds = Steps(3);
-        view.ThresholdsMode = ChartThresholdsMode.Lines | ChartThresholdsMode.Bands | ChartThresholdsMode.ColorSeries;
+        view.ThresholdsMode = ChartThresholdsMode.Lines | ChartThresholdsMode.Bands;
         view.NormalRangeMinimum = 1;
         view.NormalRangeMaximum = 4;
         view.EmphasisMode = ChartSparklineEmphasis.Last;

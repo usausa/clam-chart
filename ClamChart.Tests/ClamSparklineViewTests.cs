@@ -115,7 +115,7 @@ public sealed class ClamSparklineViewTests
         using var third = view.Paint(100, 30);
 
         // Assert
-        Assert.Single(view.ChartLayout.Thresholds);
+        Assert.Single(view.ChartLayout.Tones.Steps);
     }
 
     [Fact]

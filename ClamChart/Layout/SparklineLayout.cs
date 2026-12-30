@@ -14,8 +14,6 @@ internal sealed class SparklineLayout
 
     public const float KnockoutRatio = 0.5f;
 
-    private readonly List<ChartThreshold> thresholds = [];
-
     public ChartRect Bounds { get; private set; }
 
     public ChartRect Plot { get; private set; }
@@ -50,7 +48,7 @@ internal sealed class SparklineLayout
 
     public bool HasNormalRange => !Double.IsNaN(NormalLow) || !Double.IsNaN(NormalHigh);
 
-    public IReadOnlyList<ChartThreshold> Thresholds => thresholds;
+    public SeriesTones Tones { get; } = new();
 
     public bool HasInvertedBounds { get; private set; }
 
@@ -75,8 +73,9 @@ internal sealed class SparklineLayout
         var winLoss = Kind == ChartSparklineKind.WinLoss;
         NormalLow = !winLoss && (options.NormalRangeMinimum is { } normalLow) && Double.IsFinite(normalLow) ? normalLow : Double.NaN;
         NormalHigh = !winLoss && (options.NormalRangeMaximum is { } normalHigh) && Double.IsFinite(normalHigh) ? normalHigh : Double.NaN;
-        PrepareThresholds(options.Thresholds);
+        Tones.Update(options.Thresholds, options.ColorBy);
         var (low, high) = Scan(values);
+        Tones.SetLast(LastIndex >= 0 ? values[LastIndex] : Double.NaN);
         var (minimum, maximum) = ResolveRange(options, low, high);
         Scale = new SparklineScale(minimum, maximum, Math.Max(0, Count - 1));
         var inset = IsBar || options.EdgeToEdge ? 0 : (Markers != ChartSparklineMarkers.None) || options.LiveIndicator ? MarkerRadius + MarkerKnockout : Thickness / 2;
@@ -97,28 +96,6 @@ internal sealed class SparklineLayout
     }
 
     public double ToY(double value, SparklineScale scale) => Plot.Bottom - (((value / 2) - (scale.Minimum / 2)) / ((scale.Maximum / 2) - (scale.Minimum / 2)) * Plot.Height);
-
-    private void PrepareThresholds(IList<ChartThreshold>? source)
-    {
-        thresholds.Clear();
-        if (source is null)
-        {
-            return;
-        }
-
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var i = 0; i < source.Count; i++)
-        {
-            var item = source[i];
-            var index = thresholds.Count;
-            while ((index > 0) && (thresholds[index - 1].Value > item.Value))
-            {
-                index--;
-            }
-
-            thresholds.Insert(index, item);
-        }
-    }
 
     private (double Low, double High) Scan(SparklineValues values)
     {

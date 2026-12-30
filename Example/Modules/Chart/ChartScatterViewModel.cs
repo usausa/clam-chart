@@ -19,6 +19,8 @@ public sealed partial class ChartScatterViewModel : ChartViewModelBase
         new() { Value = 500, Level = ChartThresholdLevel.Critical }
     ];
 
+    public ObservableCollection<ChartThreshold> SeriesThresholds { get; } = [];
+
     [ObservableProperty]
     public partial ChartMarkerShape MarkerShape { get; set; }
 
@@ -78,11 +80,15 @@ public sealed partial class ChartScatterViewModel : ChartViewModelBase
     private void SelectThreshold(int index)
     {
         ThresholdIndex = index;
-        ThresholdsMode = index switch
+        SeriesThresholds.Clear();
+        if (index is not 0)
         {
-            1 => ChartThresholdsMode.ColorSeries,
-            2 => ChartThresholdsMode.ColorSeries | ChartThresholdsMode.Bands,
-            _ => ChartThresholdsMode.None
-        };
+            foreach (var threshold in LatencyThresholds)
+            {
+                SeriesThresholds.Add(threshold);
+            }
+        }
+
+        ThresholdsMode = index is 2 ? ChartThresholdsMode.Bands : ChartThresholdsMode.None;
     }
 }

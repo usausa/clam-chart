@@ -2,7 +2,7 @@
 
 ## 📖 ChartViewBase
 
-`ClamChartView`, `ClamPieChartView`, `ClamSparklineView`, `ClamStatView`, `ClamBarGaugeView` and `ClamRadialBarView` derive from `ChartViewBase`, which derives from `SKCanvasView`.  
+`ClamChartView`, `ClamPieChartView`, `ClamRadarChartView`, `ClamHeatmapView`, `ClamStateTimelineView`, `ClamSparklineView`, `ClamStatView`, `ClamBarGaugeView` and `ClamRadialBarView` derive from `ChartViewBase`, which derives from `SKCanvasView`.  
 Each view draws everything on its own canvas, has no child views and paints no background unless `BackgroundColor` is set.  
 Sizes, thicknesses and font sizes are DIP, and angles are degrees clockwise from 12 o'clock.  
 Invalid values throw when assigned: `ArgumentNullException` for a missing required value and `ArgumentOutOfRangeException` for a value out of range (sizes must be finite and zero or more, values and angles must be finite).  
@@ -73,7 +73,7 @@ The arguments are created only when the event has a handler or the command is se
 | `HitOnly` | Takes the touches that start on a data element or a legend item in use, and passes the others to the views below |
 | `PassThrough` | Takes no touches |
 
-`Auto` is `Interactive` when a trackball, `ChartTapped` or `ChartTappedCommand` is set, `HitOnly` when selection, `ItemTapped`, `ItemTappedCommand`, `LegendToggleEnabled`, `LegendItemTapped` or `LegendItemTappedCommand` is set, and `PassThrough` otherwise.  
+`Auto` is `Interactive` when a trackball, `ChartTapped` or `ChartTappedCommand` is set, `HitOnly` when selection, `ItemTapped`, `ItemTappedCommand`, `LegendToggleEnabled`, `LegendSortEnabled`, `LegendItemTapped` or `LegendItemTappedCommand` is set, and `PassThrough` otherwise.  
 A chart with no touch settings therefore never takes touches from a card, a scroll view or a map below it.  
 In `Minimal` density only whole-chart taps are taken: `Interactive` when `ChartTapped` or `ChartTappedCommand` is set, otherwise `PassThrough`, and the chart is covered with `PressedOverlayColor` while it is pressed.  
 A touch that moves 6 DIP or more is not a tap and a second finger cancels the touch.  
@@ -134,6 +134,7 @@ Draws line, area, bar and scatter series on X and Y axes, mixed in one chart, st
 | `Series` | `IList<ChartSeries>` | empty `ObservableCollection<ChartSeries>` | ✓ | Series drawn in order; add items as XAML elements or replace the list, and an `INotifyCollectionChanged` list updates the chart on change |
 | `ValueAccessors` | `IChartAccessorProvider?` | `null` | ✓ | Accessors shared by all series (see [Data](#-data)) |
 | `XKey` | `string?` | `null` | ✓ | X key shared by all series |
+| `TimeZone` | `TimeZoneInfo?` | `null` | ✓ | Zone of the times of the chart; `null` is the zone of the device (see [Times](#times)) |
 
 #### Axes
 
@@ -244,11 +245,11 @@ The trackball snaps to the X of the nearest point of all visible series, and eac
 It draws a hairline in `TrackballLineColor`, markers on line and area points and, when `TooltipVisible` is `true`, a tooltip 48 DIP above the finger (below it when there is no room) kept inside the view.  
 The first line of the tooltip is the X label.  
 On a `DateTimeAxis` with the default format it uses the finer of the tick precision and the precision of the point times, with the date added when the range spans days (`10/9 14:00`) and the year when it spans years (`2026/10/9 14:00`); when the short date of the culture puts the day first, they are `9/10 14:00` and `9/10/2026 14:00`.  
-The following rows show the title and the value of each series, formatted by the series or the value axis; 100% stacks show the original values.  
+The following rows show the title and the value of each series, formatted by the series or the value axis; 100% stacks show the original values. A title that does not fit in the view is cut with an ellipsis before its value, and a text of `TooltipFormatter` at its end.  
 When every visible series is a `ScatterSeries`, the trackball snaps to the nearest point in both directions instead, draws a crosshair through it and shows only that point in the tooltip.  
 With `TrackballSnapEnabled` set to `false` the lines stay at the finger, kept inside the plot, and a scatter crosshair does too.  
 A data or layout change during tracking snaps again at the finger.  
-The other charts of a `TrackingGroup` snap to their own point at the same X (the same category name on a category axis) and draw the line and the markers without `TrackedItem` or events; nothing is shown when that X is outside their range, and charts of only scatter series do not follow.  
+The other charts of a `TrackingGroup` snap to their own point at the same X (the same category name on a category axis, and the same moment in charts of different zones) and draw the line and the markers without `TrackedItem` or events; nothing is shown when that X is outside their range, and charts of only scatter series do not follow.  
 A chart with `TrackingGroupMode` set to `Tooltip` also shows its tooltip, placed at the height of the finger on the tracked chart in proportion to its plot.  
 An unsnapped chart shares the X of the finger, and a following chart with `TrackballSnapEnabled` set to `false` draws its line there, without the horizontal line.  
 Tracking ends when the finger is released, a second finger touches, the finger leaves the view or `CancelInteraction()` is called, and is canceled when the view is resized, unloaded, disabled, hidden or loses focus, the handler changes, or `TouchMode` or `TrackballMode` changes.  
@@ -258,14 +259,13 @@ Tracking ends when the finger is released, a second finger touches, the finger l
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `Thresholds` | `IList<ChartThreshold>` | empty `ObservableCollection<ChartThreshold>` | ✓ | Thresholds compared with the values on the value axis of their `YAxis`, not included in the automatic range; `null` throws `ArgumentNullException` |
-| `ThresholdsMode` | `ChartThresholdsMode` | `None` | ✓ | How the thresholds are shown, as flags |
+| `ThresholdsMode` | `ChartThresholdsMode` | `None` | ✓ | How the thresholds are drawn, as flags; `Thresholds` of a series color it |
 | `Annotations` | `IList<ChartAnnotation>` | empty `ObservableCollection<ChartAnnotation>` | ✓ | Reference lines and bands (see [Annotations](#-annotations)); an annotation belongs to one chart, and adding it to another throws `InvalidOperationException`; `null` throws `ArgumentNullException` |
 
 | `ThresholdsMode` flag | Drawing |
 |---|---|
 | `Lines` | A dashed line (`10,10`) of 2 DIP in the threshold color at 70% at each threshold but the base, with its `Label` above the right end |
 | `Bands` | Each step up to the next threshold of the same axis filled with its color at 15%, under the series |
-| `ColorSeries` | Lines and areas are colored by the region of their values among the thresholds of their own value axis with hard edges; bars, markers, scatter points, tooltip dots and live rings take the color of the threshold at their value, and those of stacked lines and areas at their stacked height; a series whose axis has no thresholds and the legend keep the series colors |
 
 Each threshold is drawn on the scale of the value axis of its `YAxis`, and `Secondary` without a second axis uses the primary one, as annotations do.  
 
@@ -320,16 +320,34 @@ A series is an `Element`, so it inherits the `BindingContext` of the chart.
 | `ValueSelector` | `Func<object, double?>?` | `null` | ✓ | Y of an item from code, used before the keys |
 | `YAxis` | `ChartAxisTarget` | `Primary` | ✓ | `Secondary` draws the series on the second value axis |
 | `Color` | `Color?` | `null` | ✓ | `null` takes the palette color at the position of the series |
+| `Thresholds` | `IList<ChartThreshold>` | empty `ObservableCollection<ChartThreshold>` | ✓ | Thresholds that color the series; several series can share a list, and `YAxis` of a threshold is not used; `null` throws `ArgumentNullException` |
+| `ColorBy` | `ChartColorBy` | `Value` | ✓ | `Value` colors each part by its value and `Last` the whole series by its last value |
 | `IsVisible` | `bool` | `true` | ✓ | Shown or hidden, TwoWay so that legend toggles reach the view model; hiding a series keeps the colors of the others |
 | `LegendVisible` | `bool` | `true` | ✓ | Lists the series in the legend |
 | `ValueFormat` | `string?` | `null` | ✓ | Format of data labels and tooltip values: composite when it contains `{` (`{0:N0} kWh`), otherwise a format string (`N1`) |
 | `ValueConverter` | `IValueConverter?` | `null` | ✓ | Converts the value (`double`) to its text; used instead of `ValueFormat` |
 | `ValueFormatter` | `Func<double, string>?` | `null` | ✓ | Text from code; used before `ValueConverter` and `ValueFormat` |
-| `EmptyPointMode` | `ChartEmptyPointMode` | `Gap` | ✓ | How missing values (`null` and `NaN`) are drawn |
 | `TrackItemChanges` | `bool` | `true` | ✓ | Reads an item again when it raises `PropertyChanged` |
 
 When the three value formats are unset, data labels and tooltips use the format of the value axis, and when that is the default too, 100% stacks show percentages (`35%`) and the other values use the compact number format. On an axis of only 100% stacks, the format of the axis is used only for the percentages.  
 A series beyond the palette is drawn with `OtherColor` and reported once through `Trace.TraceWarning`.  
+
+| `ColorBy` | Colors |
+|---|---|
+| `Value` | Lines and areas change color at the height of each threshold with hard edges; each bar, marker, point, live dot and tooltip dot takes the color at its value, those of a stacked line or area at the height reached in the stack, and a range bar at its high value. The legend keeps the series color |
+| `Last` | The whole series and its legend item take the color at the last value in the visible X range, or the series color without a value there |
+
+A value takes the last threshold at or below it, and below the first one, or where a threshold has neither `Color` nor `Level`, the series color stays.  
+In a 100% stack, `Value` compares the percentages.  
+
+```xml
+<clam:LineSeries ItemsSource="{Binding Cpu}" Title="CPU" ColorBy="Last">
+    <clam:LineSeries.Thresholds>
+        <clam:ChartThreshold Value="70" Level="Warning" />
+        <clam:ChartThreshold Value="90" Level="Critical" />
+    </clam:LineSeries.Thresholds>
+</clam:LineSeries>
+```
 
 ### LineSeries
 
@@ -341,8 +359,16 @@ A series beyond the palette is drawn with `OtherColor` and reported once through
 | `ShowMarkers` | `ChartVisibilityMode` | `Auto` | ✓ | Points that get a marker |
 | `MarkerSize` | `double` | `8` | ✓ | Marker diameter |
 | `MarkerShape` | `ChartMarkerShape` | `Circle` | ✓ | Shape of the markers, the selected point, the trackball point and the live dot |
+| `ConnectNulls` | `bool` | `false` | ✓ | Joins the points on both sides of missing values, on any X axis |
+| `MaxGap` | `TimeSpan?` | `null` | ✓ | On a date and time axis, breaks the line between points further apart than this, and limits `ConnectNulls` to it; `null` and 0 or less set no limit |
 | `GlowRadius` | `double` | `0` | ✓ | Spread of a soft glow under the line, 0 or more; `0` draws none |
 | `LiveIndicatorVisible` | `bool` | `false` | ✓ | Draws a dot on the last point and two rings that grow from it every 1.8 seconds |
+
+Only the line and the fill are joined: no value is made up for the markers, the labels, the trackball or the legend table, and a tap on a joined part selects the nearer of its two points.  
+
+```xml
+<clam:LineSeries ItemsSource="{Binding Samples}" ConnectNulls="True" MaxGap="1:00:00" />
+```
 
 `ShowMarkers` `Auto` marks every point while the visible points are on average at least 2 × (3 + 2 × `Thickness`) DIP apart, as `auto` of Grafana, and otherwise only a point that has a gap or the end of the data on both sides; gaps in the plot count toward the spacing. `Always` marks every point and `Never` none, in every density. The selected point gets a marker whatever `ShowMarkers` is, and data labels keep clear of a marker or the live dot only where one is drawn.  
 A marker is cut out of the line by `MarkerKnockout`, which is really transparent, and points clipped by the plot get no marker. Markers of one series that overlap do not cut each other, and the cut-out goes around them together.  
@@ -374,7 +400,7 @@ Derives from `LineSeries`.
 A value axis with bars includes 0 unless `IncludeZero` is `false`, and bars on a numeric or date and time X axis widen the range by half of the smallest gap so that the end bars are not cut.  
 A single bar at 0 on a numeric X axis gets the range -1 to 1.  
 The track uses `TrackColor`, takes the width and position of the bar with square corners, and is drawn once for a stack.  
-A gradient is measured from the value farthest from the baseline in the series, separately for positive and negative values, so short bars are faint; it is solid while thresholds color the series.  
+A gradient is measured from the value farthest from the baseline in the series, separately for positive and negative values, so short bars are faint; it is solid in a series with `Thresholds`.  
 
 ### ScatterSeries
 
@@ -399,7 +425,7 @@ The legend shows a dot, and the `Auto` entrance fades the points in while they g
 | `BarWidthRatio` | `double` | `0.6` | ✓ | Share of the category width taken by the bar or the group, greater than 0 and up to 1 |
 | `TrackVisible` | `bool` | `false` | ✓ | Draws a faint track behind each bar across the whole value range |
 
-A range bar spans from the low to the high value in a bar slot, next to other bars and never stacked; swapped values are drawn from the smaller one, and a point without both values is skipped.  
+A range bar spans from the low to the high value in a bar slot, next to other bars and never stacked; swapped values are drawn from the smaller one, a range shorter than 1 DIP is a line of 1 DIP, and a point without both values is skipped.  
 The value axis does not include 0, data labels sit at both ends, the tooltip shows `12 – 25`, and a tap reports the high value in `Y`.  
 The entrance grows each bar from the middle of its range, and added, removed or hidden bars shrink to the middle.  
 
@@ -486,7 +512,7 @@ With two value axes, the title of each axis carries the colored markers of its s
 Ticks follow the calendar: weeks start on `FirstDayOfWeek` of the culture and months on January.  
 The default format follows the step: `HH:mm:ss` under a minute, `HH:mm` under a day, `M/d` under two months and `yyyy/M` above, with the separators of the culture; `M/d` becomes `d/M` when the short date of the culture puts the day first.  
 With times of day, the tick where the date changes shows the date instead, in the same order: `M/d` at midnight, or `M/d HH:mm` when no tick falls on midnight.  
-Times are local: a `DateTimeOffset` uses `LocalDateTime`, a UTC `DateTime` is converted and other `DateTime` values are used as they are; the same applies to `Minimum` and `Maximum`.  
+The ticks and the labels are on the clock of `TimeZone` of the chart, and `Minimum` and `Maximum` are read as in [Times](#times).  
 With `WindowSize`, short data is drawn at the right with the left side empty, older points are clipped at the edge of the plot, and the automatic value range and the legend table use only the points in the window.  
 
 ### CategoryAxis
@@ -651,11 +677,12 @@ It is drawn without allocations of its own: bars and win-loss allocate nothing, 
 | `Smooth` | `bool` | `false` | ✓ | Monotone cubic interpolation |
 | `Markers` | `ChartSparklineMarkers` | `Last` | ✓ | Points that get a marker on lines and areas: `First`, `Last`, `High` and `Low` combined |
 | `Minimum`, `Maximum` | `double?` | `null` | ✓ | Fixed range; pass the same values to every row to compare rows on one scale |
-| `ReferenceValue` | `double?` | `null` | ✓ | Dashed hairline in `AxisLineColor` for a target or an average, included in the automatic range; not drawn for win-loss |
+| `ReferenceValue` | `double?` | `null` | ✓ | Dashed hairline in `BaselineColor` for a target or an average, included in the automatic range; not drawn for win-loss |
 | `NormalRangeMinimum`, `NormalRangeMaximum` | `double?` | `null` | ✓ | Normal range drawn as a band in `MutedTextColor` at 15% and included in the automatic range; one end alone reaches the edge; finite values; not drawn for win-loss |
 | `EmphasisMode` | `ChartSparklineEmphasis` | `None` | ✓ | `Last` draws the last segment (the last bar) in the series color and the rest, the fill included, at `EmphasisDimmedOpacity` |
-| `Thresholds` | `IList<ChartThreshold>` | empty | ✓ | Thresholds, not included in the automatic range; `null` throws `ArgumentNullException` |
-| `ThresholdsMode` | `ChartThresholdsMode` | `None` | ✓ | As in `ClamChartView`, with 1 DIP dashed lines (`4,4`); `ColorSeries` colors lines and areas by region and bars, win-loss and markers by value |
+| `Thresholds` | `IList<ChartThreshold>` | empty | ✓ | Thresholds that color the sparkline, not included in the automatic range; `null` throws `ArgumentNullException` |
+| `ColorBy` | `ChartColorBy` | `Value` | ✓ | `Value` colors lines and areas by region and bars, win-loss and markers by value; `Last` colors everything by the last value |
+| `ThresholdsMode` | `ChartThresholdsMode` | `None` | ✓ | Adds the lines and the bands of the thresholds, as in `ClamChartView`, with 1 DIP dashed lines (`4,4`) |
 | `EdgeToEdge` | `bool` | `false` | ✓ | Draws lines and areas to the edges of the content without the inset for the line caps and the markers, for card backgrounds; markers are kept inside |
 | `LiveIndicatorVisible` | `bool` | `false` | ✓ | Dot and growing rings on the last point of lines and areas, as `LineSeries.LiveIndicatorVisible`; the line is inset by the marker on the left, top and bottom and by the ring radius on the right, except with `EdgeToEdge` |
 
@@ -864,7 +891,7 @@ The first item is the outermost ring.
 | Size | The rings take the largest radius whose arc fits outside the legend. The automatic thickness divides the area between `InnerRadius` and the edge among the rings, up to 1/6 of the radius. Round ends of `Basic` on a partial sweep leave room for the ends, and a glow leaves 2% of the shorter side around the rings, as in Grafana |
 | Ratio | (value − `Minimum`) / (maximum − `Minimum`), where the maximum is the item's, otherwise `Maximum`. `Clamp` keeps it from 0 to 1. `Wrap` draws the part over the maximum on top of the first lap in the ring color with 15 less lightness, showing only what is left of the last lap. An item without a value or with an empty range draws only the track |
 | Colors | The item color (`ColorKey`, `ChartEntry.Color`), then the palette in ring order, and the threshold color at the value when thresholds are set; rings beyond the palette use `OtherColor` with a warning |
-| Track | From the end of the value to the end of the sweep, with the same ends, in `TrackColor` or a neutral gray (black at 7% in light, white at 7% in dark) |
+| Track | From the end of the value to the end of the sweep, with the same ends, in `TrackColor` |
 | `FillMode` `Gradient` | As in the Grafana gauge. With thresholds, each threshold color sits at its position around the ring and the ring shows it up to the value. Without thresholds, a darker and a lighter shade of the ring color are turned so that the strongest contrast falls at the value. Round ends get the colors at both ends |
 | `Segmented` | Each cell takes the threshold color at its start and is lit when its start is before the value. Unlit cells use `UnlitColor`. Cells are separated by `SegmentGap`, at least 3 DIP long, with flat ends; `Wrap` is not used |
 | Glow | As the bar glow of Grafana: a copy of the value arc with the same width and colors, blurred with a standard deviation of 0.75 + 0.08 × the thickness, drawn under all the rings. `Basic` follows `CapStyle`, the gradient keeps its colors and blurs round ends too, and `Segmented` glows every cell, unlit ones included unless `TrackVisible` is `false`. The track of `Basic` and the wrapped lap do not glow. `Minimal` density draws no glow |
@@ -878,7 +905,7 @@ The first item is the outermost ring.
 ## 🕸 ClamRadarChartView
 
 Compares several series on axes that spread from the center, one axis per item, such as scores of products.  
-Grafana has no radar, so the look follows its line and area tone: a hairline grid, 2 DIP lines over faint fills, and markers only where a vertex is selected or tracked.  
+Grafana has no radar, so the look follows its line and area tone: a hairline grid, 2 DIP lines over faint fills, and markers only where a vertex is selected, tracked or alone between missing values.  
 `Series` is the content property, so `RadarSeries` are written as child elements in XAML.  
 
 ### 🧩 Properties
@@ -928,13 +955,14 @@ Grafana has no radar, so the look follows its line and area tone: a hairline gri
 
 ### RadarSeries
 
-Derives from `ChartSeries`, so `Title`, `ItemsSource`, `ValueAccessors`, `Color`, `IsVisible`, `LegendVisible`, the formats, `EmptyPointMode` and `TrackItemChanges` work as described there.  
-`XKey` is the item name and `YKey` (or `ValueSelector`) the value; `ChartEntry` items need no keys. `YAxis` is not used, and adding a radar series to `ClamChartView` throws `InvalidOperationException`.  
+Derives from `ChartSeries`, so `Title`, `ItemsSource`, `ValueAccessors`, `Color`, `IsVisible`, `LegendVisible`, the formats and `TrackItemChanges` work as described there.  
+`XKey` is the item name and `YKey` (or `ValueSelector`) the value; `ChartEntry` items need no keys. `YAxis`, `Thresholds` and `ColorBy` are not used, and adding a radar series to `ClamChartView` throws `InvalidOperationException`.  
 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
-| `Thickness` | `double?` | `null` | ✓ | Line thickness, 0 or more; `null` uses 2 |
+| `Thickness` | `double` | `2` | ✓ | Line thickness, 0 or more |
 | `FillOpacity` | `double` | `0.15` | ✓ | Opacity of the fill, from 0 to 1 |
+| `ConnectNulls` | `bool` | `false` | ✓ | Joins the neighbors of an item without a value |
 
 ### 📣 Events
 
@@ -951,14 +979,14 @@ Derives from `ChartSeries`, so `Title`, `ItemsSource`, `ValueAccessors`, `Color`
 | Item | Rule |
 |---|---|
 | Axes | Each item name becomes one axis in the order it first appears across all the series, hidden ones included, so showing and hiding a series keeps the axes. The axes start at 12 o'clock and go clockwise at equal angles. Series without names (numeric X or plain values) place their values by position on unnamed axes, numbered in the tooltip. A name repeated in one series keeps its first value |
-| Missing values | An item without a value in a series is skipped, and its neighbors are joined |
+| Missing values | An item without a value in a series, or that the series does not have, breaks its shape: each run of values keeps its line and a fill from the center, and a value between two missing ones gets a marker. `ConnectNulls` joins the neighbors instead |
 | Levels | Chosen from the visible series with 0 included and nice steps; the center is the minimum and the outer ring the maximum, and values outside the range stop at the center or the outer ring |
 | Size | The radar takes the largest radius at which it fits outside the legend with its item names, and the whole is centered in the direction left over, so wider names on one side move the center. Names are cut at 1/4 of the width, and names and level values are left out when they would make the radius smaller than 40% of the radius without them. The outer ring keeps room for the selection markers |
-| Grid | A polygon (or a circle) for each level and a line from the center to each axis, as hairlines in `GridLineColor` |
+| Grid | A polygon (or a circle) for each level and a line from the center to each axis, as hairlines in `WebColor` |
 | Item names | 8 DIP outside the outer ring in `SecondaryTextColor`: centered at the top and the bottom, left-aligned on the right and right-aligned on the left, and shifted up or down with the direction. The item selected by `Category` uses `PrimaryTextColor` |
 | Level values | Small text in `MutedTextColor` centered on the 12 o'clock axis at each level, except the center; crowded values are thinned. The grid behind them is cut out, and they are drawn over the series |
 | Series | Fills at `FillOpacity` first, then 2 DIP lines with round joins |
-| Markers | Only at the selected vertex (`Item`), at the selected item of every series (`Category`) and at the tracked axis of every series, with the same size and knockout as in `ClamChartView`; a selected marker grows from 60% over 150 ms |
+| Markers | Only at a value between two missing ones, at the selected vertex (`Item`), at the selected item of every series (`Category`) and at the tracked axis of every series, with the same size and knockout as in `ClamChartView`; a selected marker grows from 60% over 150 ms |
 | Selection | For `Item`, the other series fade to `DimmedOpacity` over 150 ms. Tapping a selected vertex (the same item for `Category`) again removes it, and a tap outside the vertices in `Interactive` mode removes all unless `ChartTapped` is handled |
 | Trackball | Snaps to the axis nearest to the direction of the finger from the center, draws that axis in `TrackballLineColor` with the markers of every series, and shows a tooltip with the item name and a row for each series, placed as in `ClamChartView` |
 | Taps | The nearest vertex within 22 DIP, the upper series first when they overlap, raises `ItemTapped` with the item name in `X` and the value in `Y`. In `Category` selection, a tap inside the radar selects the item in the nearest direction |
@@ -982,6 +1010,7 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 | `DateKey` | `string?` | `null` | ✓ | Key of the date of a calendar (`DateTime` or `DateTimeOffset`) |
 | `RowSelector` | `Func<object, string?>?` | `null` | ✓ | Row name of an item from code, used before the key |
 | `ValueSelector` | `Func<object, double?>?` | `null` | ✓ | Value of an item from code, used before the key |
+| `TimeZone` | `TimeZoneInfo?` | `null` | ✓ | Zone of the dates and the times; `null` is the zone of the device (see [Times](#times)) |
 | `TrackItemChanges` | `bool` | `true` | ✓ | Reads an item again when it raises `PropertyChanged` |
 
 #### Shape and colors
@@ -1027,7 +1056,7 @@ The colors follow the Grafana heatmap: the Oranges scheme in 64 steps, reversed 
 | Calendar | One column per week and one row per day of the week, starting on the `FirstDayOfWeek` of the culture. The weeks run from the first to the last date of the data, up to the latest 1,000 weeks; days outside that range are not drawn, and days in it without a value are neutral gray. The cells are the largest squares that fit, and the whole calendar with its names and legend is centered. When a day gets two or more values, the first one is used |
 | Colors | The range from `Minimum` to `Maximum` is split into 64 steps, and a value takes step `floor(64 × (value − minimum) / range)` (a range of 0 counts as 1), as in Grafana. The colors are spread over the 64 steps with the B-spline of d3 (`interpolateRgbBasis`), opacity included, which gives exactly the colors of Grafana for the Oranges scheme. Values of zero and below are drawn too |
 | Gaps | Each cell leaves `CellGap` on its right and bottom, and the edges are rounded to whole pixels |
-| Names | A matrix writes the row names on the left (up to a third of the width) and the column names under the cells, centered and thinned when they collide. A calendar writes the month above the week where it starts, when it fits before the next month, and Mon, Wed and Fri on the left. All use `AxisLabelFontSize` and `MutedTextColor` |
+| Names | A matrix writes the row names on the left (up to a third of the width) and the column names under the cells, centered and thinned when they collide. Dates closer than a day show the time, with the date where it changes. A calendar writes the month above the week where it starts, when it fits before the next month, and Mon, Wed and Fri on the left. All use `LabelFontSize` and `MutedTextColor` |
 | Legend | A 9 DIP bar of the colors, as long as the cells, with values under it (or beside it on the left or the right): the minimum and the maximum at the ends and evenly spaced values between them as far as they fit, rounded to integers when both ends are integers. The steps are drawn side by side without overlapping, so translucent colors keep their opacity |
 | Selection and trackball | The cell gets a 2 DIP frame in `PrimaryTextColor` and the other cells keep their colors; the frames fade in and out over 150 ms. The tooltip shows the row and the column (or the date and its day of the week) and then the value with a dot in the cell color; an empty cell shows only the first line |
 | Taps | A cell, gap included, raises `ItemTapped` when it has a value, with `null` in `Series`, `-1` in `SeriesIndex`, the column or the date in `X` and the value in `Y`; empty cells and the rest raise `ChartTapped` and clear the selection |
@@ -1052,6 +1081,7 @@ Each item is the start of a state, which lasts until the next start in its row.
 | `RowKey` | `string?` | `null` | ✓ | Key of the row name (text); without it everything is one row |
 | `StartKey`, `EndKey` | `string?` | `null` | ✓ | Keys of the start and the optional end of a state (dates) |
 | `StateKey` | `string?` | `null` | ✓ | Key of the state (text or a number) |
+| `TimeZone` | `TimeZoneInfo?` | `null` | ✓ | Zone of the times of the chart; `null` is the zone of the device (see [Times](#times)) |
 | `TrackItemChanges` | `bool` | `true` | ✓ | Reads an item again when it raises `PropertyChanged` |
 
 Without `StartKey` and `StateKey` nothing is drawn and a warning is written once.  
@@ -1363,8 +1393,19 @@ Settings for every chart in the application, read when an animation starts.
 A value is read from the first that applies: the selector delegate (`ValueSelector`, `LabelSelector`), the accessor of the key, the model types, and a number.  
 An item that matches none of them throws `InvalidOperationException` when the data is processed, never while drawing.  
 The data is processed with the other changes of the same UI loop, so the order in which XAML or bindings set the properties does not matter, and a frame drawn before that keeps the previous data.  
-Missing Y values (`null` and `NaN`) follow `EmptyPointMode`.  
+Missing Y values (`null` and `NaN`) break a line, an area or a radar unless `ConnectNulls` joins them, and draw nothing in the other series.  
 No reflection is used, so the library is trimmable and AOT compatible.  
+
+### Times
+
+A `DateTimeOffset` and a UTC or local `DateTime` are moments, and a `DateTime` without a kind is read on the clock of `TimeZone`.  
+Positions, orders and lengths follow the moments, so nothing overlaps when daylight saving time ends and no gap opens when it starts; the repeated hour gets its labels twice.  
+Where the clock skips midnight, the first moment of the day takes its place: the tick of the day is there, written as the date.  
+The ticks, the texts, the dates and every `DateTime` given to the application, such as `X` of an event, are on the clock of `TimeZone`.  
+
+```csharp
+chart.TimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+```
 
 ### ChartAccessorCollection&lt;T&gt;
 
@@ -1476,7 +1517,7 @@ The labels of a numeric axis, the levels of a radar chart and the labels of the 
 | Name | Type | Description |
 |---|---|---|
 | `Series` | `ChartSeries?` | Series of the legend item in `ClamChartView` and `ClamRadarChartView` |
-| `Item` | `object?` | Item of the legend entry in `ClamPieChartView` |
+| `Item` | `object?` | Item of the legend entry in `ClamPieChartView` and `ClamRadialBarView` |
 | `Index` | `int` | Position of the series or the item |
 | `Handled` | `bool` | Skips the toggle or the selection and the command |
 
@@ -1570,9 +1611,6 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | | `StepBefore` | Moves to the next value first and keeps it until the next point |
 | `ChartFillMode` | `Solid` | One color |
 | | `Gradient` | A gradient; areas and sparkline areas fade to nothing at the baseline and bars keep 40% there, bar gauges, rings and KPI tiles use the shades of their own color |
-| `ChartEmptyPointMode` | `Gap` | Breaks the line and skips the point |
-| | `Zero` | Treats the point as 0 |
-| | `Interpolate` | Interpolates between the neighbors along X |
 | `ChartSortMode` | `None` | Data order |
 | | `Descending` | Largest first |
 | | `Ascending` | Smallest first |
@@ -1591,7 +1629,8 @@ A struct with the point of one series under the trackball, also passed to `Toolt
 | `ChartThresholdsMode` | `None` | Thresholds are not drawn |
 | | `Lines` | Dashed lines at the thresholds |
 | | `Bands` | Tinted steps between the thresholds |
-| | `ColorSeries` | Series colored by the thresholds |
+| `ChartColorBy` | `Value` | Each part by its value |
+| | `Last` | The whole series by its last value |
 | `ChartAnnotationAxis` | `Y` | On a value axis |
 | | `X` | On the X axis |
 | `ChartMarkerShape` | `Circle`, `Square`, `Diamond` | Shape of line markers and scatter points |

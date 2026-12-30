@@ -1,5 +1,7 @@
 namespace ClamChart.Tests.Layout;
 
+using ClamChart.Tests.Data;
+
 public sealed class CartesianLayoutTests
 {
     private static readonly TestTextMeasurer Measurer = new();
@@ -589,6 +591,32 @@ public sealed class CartesianLayoutTests
         Assert.Equal(10, layout.YAxis.Scale.Minimum);
         Assert.Equal(32.5, layout.YAxis.Scale.Maximum);
         Assert.Equal("30", layout.Legend.Cells[^1].Text);
+    }
+
+    [Theory]
+    [InlineData(ChartOrientation.Vertical)]
+    [InlineData(ChartOrientation.Horizontal)]
+    public void TimeWindowMovesByTheSizeOfTheBubbles(ChartOrientation orientation)
+    {
+        // Arrange
+        var start = new DateTime(2026, 10, 1, 9, 0, 0);
+        var window = TimeSpan.FromMinutes(10);
+        var points = Enumerable.Range(0, 120).Select(x => new TestSalesItem { Date = start.AddMinutes(x), Sales = x < 110 ? 9000 : 10 + (x % 7), Count = 20 }).ToList();
+        using var data = DataSnapshotBuilder.Build(points, new ChartValueReader(new ChartValueOptions { Accessors = TestSalesItem.Accessors, XKey = "date", YKey = "sales", SizeKey = "count" }));
+        CartesianSeries[] series = [new() { Data = data, Kind = ChartSeriesKind.Scatter, IsBubble = true, IsVisible = true, MinBubbleSize = 8, MaxBubbleSize = 40, SizeIncludesZero = true }];
+        var options = new CartesianLayoutOptions { Orientation = orientation, XAxis = new AxisLayoutOptions { Kind = ChartAxisKind.DateTime, Range = new AxisRangeOptions { Window = window.Ticks } } };
+        using var layout = new CartesianLayout();
+
+        // Act
+        layout.Update(400, 400, new Thickness(0), new ChartStyle(), CultureInfo.InvariantCulture, options, series, Measurer);
+
+        // Assert
+        var axis = layout.XAxis;
+        var plot = layout.PlotBounds;
+        var last = axis.ToPixel(start.AddMinutes(119).Ticks);
+        Assert.Equal(layout.BubbleExtent, orientation == ChartOrientation.Vertical ? plot.Right - last : plot.Bottom - last, 1);
+        Assert.Equal(window.Ticks, axis.Scale.Maximum - axis.Scale.Minimum, 0);
+        Assert.InRange(layout.YAxis.Scale.Maximum, 16, 30);
     }
 
     [Fact]

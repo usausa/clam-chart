@@ -24,16 +24,20 @@ internal readonly record struct TimeInterval(ChartDateTimeIntervalType Unit, int
         _ => TimeSpan.TicksPerSecond
     };
 
-    public string GetTickFormat(double value, bool dayFirst)
+    public string GetTickFormat(double value, ChartClock clock, bool dayFirst)
     {
-        var precision = LabelPrecision;
-        var ticks = (long)value;
-        if ((precision > TimeLabelPrecision.Minute) || ((ticks / TimeSpan.TicksPerDay) == ((ticks - MinimumTicks) / TimeSpan.TicksPerDay)))
+        var ticks = clock.ToDayTicks(value);
+        return GetTickFormat(ticks, ticks - MinimumTicks, clock.StartsDay(value), LabelPrecision, dayFirst);
+    }
+
+    public static string GetTickFormat(long ticks, long previous, bool startsDay, TimeLabelPrecision precision, bool dayFirst)
+    {
+        if ((precision > TimeLabelPrecision.Minute) || ((ticks / TimeSpan.TicksPerDay) == (previous / TimeSpan.TicksPerDay)))
         {
             return GetDefaultFormat(precision, dayFirst);
         }
 
-        return (ticks % TimeSpan.TicksPerDay) == 0 ? GetDefaultFormat(TimeLabelPrecision.Day, dayFirst) : GetTrackingFormat(precision, true, dayFirst);
+        return startsDay ? GetDefaultFormat(TimeLabelPrecision.Day, dayFirst) : GetTrackingFormat(precision, (ticks % TimeSpan.TicksPerDay) != 0, dayFirst);
     }
 
     public static TimeInterval FromUnits(ChartDateTimeIntervalType unit, double count)
@@ -75,7 +79,7 @@ internal readonly record struct TimeInterval(ChartDateTimeIntervalType Unit, int
         _ => GetDefaultFormat(precision, dayFirst)
     };
 
-    public static TimeLabelPrecision GetValuePrecision(ReadOnlySpan<double> values, TimeLabelPrecision precision)
+    public static TimeLabelPrecision GetValuePrecision(ReadOnlySpan<double> values, TimeLabelPrecision precision, ChartClock clock)
     {
         foreach (var value in values)
         {
@@ -86,7 +90,7 @@ internal readonly record struct TimeInterval(ChartDateTimeIntervalType Unit, int
 
             if (Double.IsFinite(value) && (value >= 0) && (value <= DateTime.MaxValue.Ticks))
             {
-                var current = GetValuePrecision(ChartDateTime.ClampTicks(value));
+                var current = GetValuePrecision(clock.ToDayTicks(value));
                 if (current < precision)
                 {
                     precision = current;

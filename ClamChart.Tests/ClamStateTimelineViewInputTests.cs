@@ -149,6 +149,7 @@ public sealed class ClamStateTimelineViewInputTests
     private static TestClamStateTimelineView Servers() =>
         new()
         {
+            TimeZone = TimeZoneInfo.Utc,
             ContentPadding = new Thickness(0),
             ValueAccessors = TestStateItem.Accessors,
             RowKey = "server",

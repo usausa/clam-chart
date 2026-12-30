@@ -325,6 +325,7 @@ public partial class ClamBarGaugeView : ChartViewBase
     {
         var reader = new ChartValueReader(new ChartValueOptions
         {
+            Clock = Clock,
             Accessors = ValueAccessors,
             YKey = ValueKey,
             LabelKey = LabelKey,
@@ -334,7 +335,7 @@ public partial class ClamBarGaugeView : ChartViewBase
             ValueSelector = ValueSelector,
             LabelSelector = LabelSelector
         });
-        var data = DataSnapshotBuilder.Build(source.Source, reader, ChartEmptyPointMode.Gap);
+        var data = DataSnapshotBuilder.Build(source.Source, reader);
         RecordChange(snapshot.Count, data.Count);
         ReplaceSnapshot(data);
         source.Changes.Clear();

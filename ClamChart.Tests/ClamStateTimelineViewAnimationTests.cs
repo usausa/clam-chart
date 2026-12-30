@@ -106,6 +106,7 @@ public sealed class ClamStateTimelineViewAnimationTests
     {
         var view = new TestClamStateTimelineView
         {
+            TimeZone = TimeZoneInfo.Utc,
             AnimationDriver = new TestAnimationDriver(),
             AnimationEasing = Easing.Linear,
             ContentPadding = new Thickness(0),

@@ -524,7 +524,7 @@ public sealed class ClamChartViewInputTests
         Assert.NotNull(args);
         Assert.Equal(1, args.Index);
         Assert.Equal(18, args.Y);
-        Assert.Equal("Temp 12 – 25", view.GetTrackingText(0, 0));
+        Assert.Equal("Temp 12 – 25", view.GetTrackingText(0, 0).Text);
     }
 
     [Fact]
@@ -540,7 +540,7 @@ public sealed class ClamChartViewInputTests
         using var bitmap = view.Paint(360, 240);
 
         // Act
-        var text = view.GetTrackingText(0, 0);
+        var text = view.GetTrackingText(0, 0).Text;
 
         // Assert
         Assert.Equal("A 30", text);
@@ -565,7 +565,7 @@ public sealed class ClamChartViewInputTests
         // Assert
         Assert.NotNull(args);
         Assert.Equal(2, args.Index);
-        Assert.Equal("Pop 15 (50)", view.GetTrackingText(0, 1));
+        Assert.Equal("Pop 15 (50)", view.GetTrackingText(0, 1).Text);
     }
 
     [Fact]

@@ -56,7 +56,7 @@ public partial class ClamHeatmapView
     private void TapItem(int index, Point position)
     {
         var generation = InputGeneration;
-        var args = HasItemTapHandlers ? new ChartItemEventArgs(null, -1, index, snapshot.GetItem(index), snapshot.GetXValue(index), snapshot.Y[index], position) : null;
+        var args = HasItemTapHandlers ? new ChartItemEventArgs(null, -1, index, snapshot.GetItem(index), snapshot.GetXValue(index, Clock), snapshot.Y[index], position) : null;
         if ((args is not null) && InvokeItemTapped(args))
         {
             return;

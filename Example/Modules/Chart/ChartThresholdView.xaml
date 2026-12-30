@@ -48,13 +48,19 @@
                                                          Label="平均" />
                             </clam:ClamChartView.Annotations>
                             <clam:LineSeries ItemsSource="{Binding Cpu}"
+                                             ColorBy="{Binding ColorBy}"
                                              IsVisible="{Binding IsLine}"
+                                             Thresholds="{Binding SeriesThresholds}"
                                              ValueFormat="{}{0:N1} %" />
                             <clam:AreaSeries ItemsSource="{Binding Cpu}"
+                                             ColorBy="{Binding ColorBy}"
                                              IsVisible="{Binding IsArea}"
+                                             Thresholds="{Binding SeriesThresholds}"
                                              ValueFormat="{}{0:N1} %" />
                             <clam:BarSeries ItemsSource="{Binding Cpu}"
+                                            ColorBy="{Binding ColorBy}"
                                             IsVisible="{Binding IsBar}"
+                                            Thresholds="{Binding SeriesThresholds}"
                                             ValueFormat="{}{0:N1} %" />
                         </clam:ClamChartView>
                     </Grid>
@@ -142,7 +148,7 @@
                             </Button>
                         </Grid>
                         <Grid Style="{StaticResource SheetGrid}"
-                              ColumnDefinitions="*,*">
+                              ColumnDefinitions="*,*,*">
                             <Button Grid.Column="0"
                                     Style="{StaticResource SheetButton}"
                                     Command="{Binding SelectThresholdCommand}"
@@ -166,6 +172,20 @@
                                     <DataTrigger TargetType="Button"
                                                  Binding="{Binding ThresholdIndex}"
                                                  Value="{x:Int32 4}">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SheetButton}"
+                                    Command="{Binding SelectThresholdCommand}"
+                                    CommandParameter="{x:Int32 5}"
+                                    Text="最後の値">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button"
+                                                 Binding="{Binding ThresholdIndex}"
+                                                 Value="{x:Int32 5}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

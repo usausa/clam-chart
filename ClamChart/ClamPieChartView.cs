@@ -276,6 +276,7 @@ public partial class ClamPieChartView : ChartViewBase
     {
         var reader = new ChartValueReader(new ChartValueOptions
         {
+            Clock = Clock,
             Accessors = ValueAccessors,
             YKey = ValueKey,
             LabelKey = LabelKey,
@@ -283,7 +284,7 @@ public partial class ClamPieChartView : ChartViewBase
             ValueSelector = ValueSelector,
             LabelSelector = LabelSelector
         });
-        var data = DataSnapshotBuilder.Build(source.Source, reader, ChartEmptyPointMode.Gap);
+        var data = DataSnapshotBuilder.Build(source.Source, reader);
         dataUpdated = true;
         RecordChange(snapshot.Count, data.Count);
         ReplaceSnapshot(data);

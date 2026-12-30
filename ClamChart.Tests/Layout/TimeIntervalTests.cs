@@ -72,11 +72,11 @@ public sealed class TimeIntervalTests
         double[] seconds = [Double.NaN, new DateTime(2026, 1, 1, 14, 0, 30).Ticks];
 
         // Act & Assert
-        Assert.Equal(TimeLabelPrecision.Month, TimeInterval.GetValuePrecision(months, TimeLabelPrecision.Month));
-        Assert.Equal(TimeLabelPrecision.Day, TimeInterval.GetValuePrecision(days, TimeLabelPrecision.Month));
-        Assert.Equal(TimeLabelPrecision.Minute, TimeInterval.GetValuePrecision(minutes, TimeLabelPrecision.Month));
-        Assert.Equal(TimeLabelPrecision.Second, TimeInterval.GetValuePrecision(seconds, TimeLabelPrecision.Month));
-        Assert.Equal(TimeLabelPrecision.Minute, TimeInterval.GetValuePrecision(months, TimeLabelPrecision.Minute));
+        Assert.Equal(TimeLabelPrecision.Month, TimeInterval.GetValuePrecision(months, TimeLabelPrecision.Month, ChartClock.Utc));
+        Assert.Equal(TimeLabelPrecision.Day, TimeInterval.GetValuePrecision(days, TimeLabelPrecision.Month, ChartClock.Utc));
+        Assert.Equal(TimeLabelPrecision.Minute, TimeInterval.GetValuePrecision(minutes, TimeLabelPrecision.Month, ChartClock.Utc));
+        Assert.Equal(TimeLabelPrecision.Second, TimeInterval.GetValuePrecision(seconds, TimeLabelPrecision.Month, ChartClock.Utc));
+        Assert.Equal(TimeLabelPrecision.Minute, TimeInterval.GetValuePrecision(months, TimeLabelPrecision.Minute, ChartClock.Utc));
     }
 
     [Theory]
@@ -95,7 +95,7 @@ public sealed class TimeIntervalTests
         var tick = new DateTime(2026, 10, 22).Add(TimeSpan.Parse(time, CultureInfo.InvariantCulture)).Ticks;
 
         // Act & Assert
-        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick, false));
+        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick, ChartClock.Utc, false));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class TimeIntervalTests
         var tick = new DateTime(2026, 10, 22).Add(TimeSpan.Parse(time, CultureInfo.InvariantCulture)).Ticks;
 
         // Act & Assert
-        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick, true));
+        Assert.Equal(format, new TimeInterval(unit, count).GetTickFormat(tick, ChartClock.Utc, true));
     }
 
     [Fact]

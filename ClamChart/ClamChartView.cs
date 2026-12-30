@@ -14,6 +14,7 @@ public partial class ClamChartView : ChartViewBase
     public static readonly BindableProperty OrientationProperty = BindableProperty.Create(nameof(Orientation), typeof(ChartOrientation), typeof(ClamChartView), ChartOrientation.Vertical, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty ValueAccessorsProperty = BindableProperty.Create(nameof(ValueAccessors), typeof(IChartAccessorProvider), typeof(ClamChartView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty XKeyProperty = BindableProperty.Create(nameof(XKey), typeof(string), typeof(ClamChartView), propertyChanged: OnDataPropertyChanged);
+    public static readonly BindableProperty TimeZoneProperty = BindableProperty.Create(nameof(TimeZone), typeof(TimeZoneInfo), typeof(ClamChartView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty StackModeProperty = BindableProperty.Create(nameof(StackMode), typeof(ChartStackMode), typeof(ClamChartView), ChartStackMode.Normal, propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty LegendVisibleProperty = BindableProperty.Create(nameof(LegendVisible), typeof(bool?), typeof(ClamChartView), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty LegendPositionProperty = BindableProperty.Create(nameof(LegendPosition), typeof(ChartLegendPosition), typeof(ClamChartView), ChartLegendPosition.Bottom, propertyChanged: OnLayoutInputChanged);
@@ -42,6 +43,12 @@ public partial class ClamChartView : ChartViewBase
     {
         get => (string?)GetValue(XKeyProperty);
         set => SetValue(XKeyProperty, value);
+    }
+
+    public TimeZoneInfo? TimeZone
+    {
+        get => (TimeZoneInfo?)GetValue(TimeZoneProperty);
+        set => SetValue(TimeZoneProperty, value);
     }
 
     public ChartStackMode StackMode
@@ -112,7 +119,8 @@ public partial class ClamChartView : ChartViewBase
         }
 
         released = true;
-        LeaveTrackingGroup(TrackingGroup);
+        LeaveTrackingGroup(TrackingGroup, Window);
+        RemoveTrackingGroup(TrackingGroup);
         thresholdsWatcher.Deactivate();
         ChartLayout.Dispose();
         Interpolator.Dispose();
@@ -124,7 +132,7 @@ public partial class ClamChartView : ChartViewBase
     {
         foreach (var series in attached)
         {
-            series.Source.Activate();
+            series.Activate();
         }
 
         thresholdsWatcher.Activate();
@@ -134,7 +142,7 @@ public partial class ClamChartView : ChartViewBase
     {
         foreach (var series in attached)
         {
-            series.Source.Deactivate();
+            series.Deactivate();
         }
 
         thresholdsWatcher.Deactivate();
@@ -146,15 +154,18 @@ public partial class ClamChartView : ChartViewBase
     {
         renderer?.Dispose();
         renderer = null;
+        ChartLayout.ClearTexts();
     }
+
+    internal override TimeZoneInfo? SourceTimeZone => TimeZone;
 
     internal override void UpdateData()
     {
         for (var s = 0; s < attached.Count; s++)
         {
             var series = attached[s];
-            var reader = new ChartValueReader(series.CreateValueOptions(ValueAccessors, XKey));
-            var snapshot = DataSnapshotBuilder.Build(series.ItemsSource, reader, series.EmptyPointMode);
+            var reader = new ChartValueReader(series.CreateValueOptions(ValueAccessors, XKey, Clock));
+            var snapshot = DataSnapshotBuilder.Build(series.ItemsSource, reader);
             RecordChange(s, series, series.Snapshot.Count, snapshot.Count);
             series.ReplaceSnapshot(snapshot);
             series.Source.Changes.Clear();
@@ -310,7 +321,12 @@ public partial class ClamChartView : ChartViewBase
         for (var i = 0; i < attached.Count; i++)
         {
             var series = attached[i];
-            if (series.Color is { } color)
+            var tones = ChartLayout.GetTones(i);
+            if (ThresholdResolver.GetColor(tones.Last, EffectiveStyle) is { } last)
+            {
+                colors.Add(last.ToSKColor());
+            }
+            else if (series.Color is { } color)
             {
                 colors.Add(color.ToSKColor());
             }

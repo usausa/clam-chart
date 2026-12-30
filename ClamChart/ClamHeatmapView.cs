@@ -19,6 +19,7 @@ public partial class ClamHeatmapView : ChartViewBase
     public static readonly BindableProperty DateKeyProperty = BindableProperty.Create(nameof(DateKey), typeof(string), typeof(ClamHeatmapView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty ValueKeyProperty = BindableProperty.Create(nameof(ValueKey), typeof(string), typeof(ClamHeatmapView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty TrackItemChangesProperty = BindableProperty.Create(nameof(TrackItemChanges), typeof(bool), typeof(ClamHeatmapView), true, propertyChanged: OnTrackItemChangesChanged);
+    public static readonly BindableProperty TimeZoneProperty = BindableProperty.Create(nameof(TimeZone), typeof(TimeZoneInfo), typeof(ClamHeatmapView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty LayoutModeProperty = BindableProperty.Create(nameof(LayoutMode), typeof(ChartHeatmapLayoutMode), typeof(ClamHeatmapView), ChartHeatmapLayoutMode.Matrix, propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty MinimumProperty = BindableProperty.Create(nameof(Minimum), typeof(double?), typeof(ClamHeatmapView), validateValue: static (_, value) => ChartAxis.ValidateFinite(value, nameof(Minimum)), propertyChanged: OnBoundsChanged);
     public static readonly BindableProperty MaximumProperty = BindableProperty.Create(nameof(Maximum), typeof(double?), typeof(ClamHeatmapView), validateValue: static (_, value) => ChartAxis.ValidateFinite(value, nameof(Maximum)), propertyChanged: OnBoundsChanged);
@@ -81,6 +82,12 @@ public partial class ClamHeatmapView : ChartViewBase
     {
         get => (bool)GetValue(TrackItemChangesProperty);
         set => SetValue(TrackItemChangesProperty, value);
+    }
+
+    public TimeZoneInfo? TimeZone
+    {
+        get => (TimeZoneInfo?)GetValue(TimeZoneProperty);
+        set => SetValue(TimeZoneProperty, value);
     }
 
     public ChartHeatmapLayoutMode LayoutMode
@@ -208,11 +215,14 @@ public partial class ClamHeatmapView : ChartViewBase
         renderer = null;
     }
 
+    internal override TimeZoneInfo? SourceTimeZone => TimeZone;
+
     internal override void UpdateData()
     {
         var calendar = LayoutMode == ChartHeatmapLayoutMode.Calendar;
         var reader = new ChartValueReader(new ChartValueOptions
         {
+            Clock = Clock,
             Accessors = ValueAccessors,
             XKey = calendar ? DateKey : ColumnKey,
             YKey = ValueKey,
@@ -220,7 +230,7 @@ public partial class ClamHeatmapView : ChartViewBase
             ValueSelector = ValueSelector,
             LabelSelector = calendar ? null : RowSelector
         });
-        var data = DataSnapshotBuilder.Build(source.Source, reader, ChartEmptyPointMode.Gap);
+        var data = DataSnapshotBuilder.Build(source.Source, reader);
         RecordChange(snapshot.Count, data.Count);
         ReplaceSnapshot(data);
         source.Changes.Clear();
@@ -335,6 +345,7 @@ public partial class ClamHeatmapView : ChartViewBase
         return new HeatmapLayoutOptions
         {
             LayoutMode = LayoutMode,
+            Clock = Clock,
             HasRows = (RowKey is not null) || (RowSelector is not null),
             Minimum = Minimum,
             Maximum = Maximum,

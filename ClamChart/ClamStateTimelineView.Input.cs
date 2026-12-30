@@ -52,7 +52,7 @@ public partial class ClamStateTimelineView
         }
 
         var value = ChartLayout.Segments[segment];
-        var args = new ChartItemEventArgs(null, -1, value.DataIndex, GetItem(value.DataIndex), new DateTime(value.Start), value.Value, position);
+        var args = new ChartItemEventArgs(null, -1, value.DataIndex, GetItem(value.DataIndex), Clock.ToZoneTime(value.Start), value.Value, position);
         if (!InvokeItemTapped(args))
         {
             ExecuteCommand(ItemTappedCommand, args);

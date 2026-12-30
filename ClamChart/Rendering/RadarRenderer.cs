@@ -18,6 +18,8 @@ internal sealed class RadarRenderer : IDisposable
     private readonly PaintCache paints = new();
     private readonly ChartTextPainter text;
     private readonly List<SKPath?> paths = [];
+    private readonly List<SKPath?> areas = [];
+    private readonly List<(int Series, int Axis)> isolated = [];
     private readonly List<int> selectedAxes = [];
     private readonly List<int> previousAxes = [];
     private SKPath? gridPath;
@@ -43,7 +45,7 @@ internal sealed class RadarRenderer : IDisposable
 
     public void Render(SKCanvas canvas, RadarLayout layout, RadarInterpolator display, IReadOnlyList<RadarSeries> series, IReadOnlyList<SKColor> colors, RadarInteraction interaction, ChartStyle style, float width, float height)
     {
-        EnsurePaths(layout, display, series.Count);
+        EnsurePaths(layout, display, series);
         var progress = interaction.SelectionProgress < 1 ? display.Ease(interaction.SelectionProgress) : 1;
         var current = GetSelectedSeries(series, interaction.Selected);
         var previous = progress < 1 ? GetSelectedSeries(series, interaction.Previous) : null;
@@ -56,7 +58,7 @@ internal sealed class RadarRenderer : IDisposable
         DrawGrid(canvas, style);
         ClearLevels(canvas, layout, display);
         DrawAxisLabels(canvas, layout, interaction.Selected.IsCategory, style);
-        DrawSeries(canvas, display, series, colors, new RadarSelection(previous, current, progress, style.DimmedOpacity));
+        DrawSeries(canvas, layout, display, series, colors, new RadarSelection(previous, current, progress, style.DimmedOpacity), style);
         DrawLevels(canvas, layout, display, style);
         DrawTrackedAxis(canvas, layout, interaction, style);
         DrawMarkers(canvas, layout, display, series, colors, interaction, (float)progress, style);
@@ -112,8 +114,9 @@ internal sealed class RadarRenderer : IDisposable
         return (ratio > Tolerance) && (ratio < 1 - Tolerance) ? ratio : 0;
     }
 
-    private void EnsurePaths(RadarLayout layout, RadarInterpolator display, int count)
+    private void EnsurePaths(RadarLayout layout, RadarInterpolator display, IReadOnlyList<RadarSeries> series)
     {
+        var count = series.Count;
         if ((layout.Version == layoutVersion) && (display.Version == displayVersion) && (paths.Count == count))
         {
             return;
@@ -127,6 +130,7 @@ internal sealed class RadarRenderer : IDisposable
             for (var s = 0; s < count; s++)
             {
                 paths.Add(null);
+                areas.Add(null);
             }
 
             return;
@@ -135,7 +139,13 @@ internal sealed class RadarRenderer : IDisposable
         gridPath = BuildGrid(layout, display);
         for (var s = 0; s < count; s++)
         {
-            paths.Add(BuildSeries(layout, display, s));
+            var cut = !series[s].ConnectNulls && HasGap(layout, display, s);
+            paths.Add(cut ? BuildRuns(layout, display, s, false) : BuildSeries(layout, display, s));
+            areas.Add(cut ? BuildRuns(layout, display, s, true) : null);
+            if (cut)
+            {
+                FindIsolated(layout, display, s);
+            }
         }
 
         if (display.RevealAngle < 360)
@@ -143,6 +153,24 @@ internal sealed class RadarRenderer : IDisposable
             revealPath = BuildReveal(layout, display.RevealAngle);
         }
     }
+
+    private static bool HasGap(RadarLayout layout, RadarInterpolator display, int seriesIndex)
+    {
+        for (var k = 0; k < layout.AxisCount; k++)
+        {
+            if (!HasVertex(display, seriesIndex, k))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasVertex(RadarInterpolator display, int seriesIndex, int axis) => Double.IsFinite(display.GetValue(seriesIndex, axis));
+
+    private static (double X, double Y) GetVertex(RadarLayout layout, RadarInterpolator display, int seriesIndex, int axis) =>
+        layout.GetPoint(axis, RadarLayout.GetRatio(display.GetValue(seriesIndex, axis), display.Scale) * display.Growth);
 
     private SKPath BuildGrid(RadarLayout layout, RadarInterpolator display)
     {
@@ -199,17 +227,15 @@ internal sealed class RadarRenderer : IDisposable
     private SKPath? BuildSeries(RadarLayout layout, RadarInterpolator display, int seriesIndex)
     {
         var builder = paints.Path;
-        var growth = display.Growth;
         var points = 0;
         for (var k = 0; k < layout.AxisCount; k++)
         {
-            var value = display.GetValue(seriesIndex, k);
-            if (!Double.IsFinite(value))
+            if (!HasVertex(display, seriesIndex, k))
             {
                 continue;
             }
 
-            var (x, y) = layout.GetPoint(k, RadarLayout.GetRatio(value, display.Scale) * growth);
+            var (x, y) = GetVertex(layout, display, seriesIndex, k);
             if (points == 0)
             {
                 builder.MoveTo((float)x, (float)y);
@@ -231,6 +257,58 @@ internal sealed class RadarRenderer : IDisposable
         return builder.Detach();
     }
 
+    private SKPath? BuildRuns(RadarLayout layout, RadarInterpolator display, int seriesIndex, bool area)
+    {
+        var builder = paints.Path;
+        var count = layout.AxisCount;
+        var empty = true;
+        for (var start = 0; start < count; start++)
+        {
+            if (!HasVertex(display, seriesIndex, start) || HasVertex(display, seriesIndex, (start + count - 1) % count) || !HasVertex(display, seriesIndex, (start + 1) % count))
+            {
+                continue;
+            }
+
+            empty = false;
+            if (area)
+            {
+                builder.MoveTo((float)layout.CenterX, (float)layout.CenterY);
+            }
+
+            for (var k = start; HasVertex(display, seriesIndex, k); k = (k + 1) % count)
+            {
+                var (x, y) = GetVertex(layout, display, seriesIndex, k);
+                if (area || (k != start))
+                {
+                    builder.LineTo((float)x, (float)y);
+                }
+                else
+                {
+                    builder.MoveTo((float)x, (float)y);
+                }
+            }
+
+            if (area)
+            {
+                builder.Close();
+            }
+        }
+
+        return empty ? null : builder.Detach();
+    }
+
+    private void FindIsolated(RadarLayout layout, RadarInterpolator display, int seriesIndex)
+    {
+        var count = layout.AxisCount;
+        for (var k = 0; k < count; k++)
+        {
+            if (HasVertex(display, seriesIndex, k) && !HasVertex(display, seriesIndex, (k + count - 1) % count) && !HasVertex(display, seriesIndex, (k + 1) % count))
+            {
+                isolated.Add((seriesIndex, k));
+            }
+        }
+    }
+
     private SKPath BuildReveal(RadarLayout layout, double angle)
     {
         var builder = paints.Path;
@@ -250,7 +328,14 @@ internal sealed class RadarRenderer : IDisposable
             path?.Dispose();
         }
 
+        foreach (var path in areas)
+        {
+            path?.Dispose();
+        }
+
         paths.Clear();
+        areas.Clear();
+        isolated.Clear();
         gridPath?.Dispose();
         gridPath = null;
         revealPath?.Dispose();
@@ -313,7 +398,7 @@ internal sealed class RadarRenderer : IDisposable
         }
     }
 
-    private void DrawSeries(SKCanvas canvas, RadarInterpolator display, IReadOnlyList<RadarSeries> series, IReadOnlyList<SKColor> colors, RadarSelection selection)
+    private void DrawSeries(SKCanvas canvas, RadarLayout layout, RadarInterpolator display, IReadOnlyList<RadarSeries> series, IReadOnlyList<SKColor> colors, RadarSelection selection, ChartStyle style)
     {
         var entrance = display.EntranceAlpha;
         var clip = revealPath;
@@ -328,7 +413,7 @@ internal sealed class RadarRenderer : IDisposable
             var alpha = display.GetOpacity(s) * entrance * selection.Alpha(s);
             if ((paths[s] is { } path) && (alpha > 0) && (series[s].FillOpacity > 0))
             {
-                canvas.DrawPath(path, paints.Fill(ChartColor.Fade(colors[s], alpha * series[s].FillOpacity)));
+                canvas.DrawPath(areas[s] ?? path, paints.Fill(ChartColor.Fade(colors[s], alpha * series[s].FillOpacity)));
             }
         }
 
@@ -340,6 +425,11 @@ internal sealed class RadarRenderer : IDisposable
             {
                 canvas.DrawPath(path, paints.Stroke(ChartColor.Fade(colors[s], alpha), thickness));
             }
+        }
+
+        foreach (var (s, axis) in isolated)
+        {
+            DrawMarker(canvas, layout, display, s, axis, VertexMarkerSize / 2, (float)style.MarkerKnockout, colors[s], display.OverlayAlpha * entrance * selection.Alpha(s));
         }
 
         if (clip is not null)

@@ -1,5 +1,7 @@
 namespace ClamChart.Layout;
 
+using ClamChart.Data;
+
 internal static class AxisRangeResolver
 {
     private const double Limit = 1e300;
@@ -86,7 +88,7 @@ internal static class AxisRangeResolver
         return Double.IsNaN(end) || (end <= 0) ? null : (Math.Max(0, end - window), end);
     }
 
-    public static (double Minimum, double Maximum) ResolveTime(double dataMinimum, double dataMaximum, AxisRangeOptions options)
+    public static (double Minimum, double Maximum) ResolveTime(double dataMinimum, double dataMaximum, AxisRangeOptions options, ChartClock clock)
     {
         if (GetWindow(dataMaximum, options) is { } window)
         {
@@ -103,17 +105,17 @@ internal static class AxisRangeResolver
 
         if (minimum is not null)
         {
-            return (low, high > low ? high : low + GetTimePadding(low));
+            return (low, high > low ? high : low + GetTimePadding(low, clock));
         }
 
         if (maximum is not null)
         {
-            return low < high ? (low, high) : high > 0 ? (Math.Max(0, high - GetTimePadding(high)), high) : (0, GetTimePadding(0));
+            return low < high ? (low, high) : high > 0 ? (Math.Max(0, high - GetTimePadding(high, clock)), high) : (0, GetTimePadding(0, clock));
         }
 
         low = Double.IsNaN(low) ? high : low;
         high = Double.IsNaN(high) ? low : high;
-        return high > low ? (low, high) : (Math.Max(0, low - GetTimePadding(low)), high + GetTimePadding(low));
+        return high > low ? (low, high) : (Math.Max(0, low - GetTimePadding(low, clock)), high + GetTimePadding(low, clock));
     }
 
     public static AxisScale ResolveCategory(int count, ChartLabelPlacement placement) =>
@@ -209,14 +211,13 @@ internal static class AxisRangeResolver
 
     private static double ClampTime(double value) => Double.IsFinite(value) ? Math.Clamp(value, 0, DateTime.MaxValue.Ticks) : Double.NaN;
 
-    private static double GetTimePadding(double ticks)
+    private static double GetTimePadding(double ticks, ChartClock clock)
     {
-        var value = (long)ticks;
-        if ((value % TimeSpan.TicksPerDay) == 0)
+        if (clock.StartsDay(ticks))
         {
             return TimeSpan.TicksPerDay;
         }
 
-        return (value % TimeSpan.TicksPerHour) == 0 ? TimeSpan.TicksPerHour : TimeSpan.TicksPerMinute;
+        return (clock.ToZoneTicks(ticks) % TimeSpan.TicksPerHour) == 0 ? TimeSpan.TicksPerHour : TimeSpan.TicksPerMinute;
     }
 }

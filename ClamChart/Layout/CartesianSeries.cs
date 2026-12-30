@@ -42,4 +42,12 @@ internal sealed record CartesianSeries
     public IValueConverter? ValueConverter { get; init; }
 
     public Func<double, string>? ValueFormatter { get; init; }
+
+    public IList<ChartThreshold>? Thresholds { get; init; }
+
+    public ChartColorBy ColorBy { get; init; }
+
+    public bool ConnectNulls { get; init; }
+
+    public TimeSpan? MaxGap { get; init; }
 }

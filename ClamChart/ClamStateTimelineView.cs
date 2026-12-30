@@ -22,6 +22,7 @@ public partial class ClamStateTimelineView : ChartViewBase
     public static readonly BindableProperty EndKeyProperty = BindableProperty.Create(nameof(EndKey), typeof(string), typeof(ClamStateTimelineView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty StateKeyProperty = BindableProperty.Create(nameof(StateKey), typeof(string), typeof(ClamStateTimelineView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty TrackItemChangesProperty = BindableProperty.Create(nameof(TrackItemChanges), typeof(bool), typeof(ClamStateTimelineView), true, propertyChanged: OnTrackItemChangesChanged);
+    public static readonly BindableProperty TimeZoneProperty = BindableProperty.Create(nameof(TimeZone), typeof(TimeZoneInfo), typeof(ClamStateTimelineView), propertyChanged: OnDataPropertyChanged);
     public static readonly BindableProperty MinimumProperty = BindableProperty.Create(nameof(Minimum), typeof(DateTime?), typeof(ClamStateTimelineView), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty MaximumProperty = BindableProperty.Create(nameof(Maximum), typeof(DateTime?), typeof(ClamStateTimelineView), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty ValueMappingsProperty = BindableProperty.Create(nameof(ValueMappings), typeof(IList<ChartValueMapping>), typeof(ClamStateTimelineView), defaultValueCreator: static _ => new ObservableCollection<ChartValueMapping>(), validateValue: static (_, value) => ValidateList(value, nameof(ValueMappings)), propertyChanged: OnValueMappingsChanged);
@@ -88,6 +89,12 @@ public partial class ClamStateTimelineView : ChartViewBase
     {
         get => (bool)GetValue(TrackItemChangesProperty);
         set => SetValue(TrackItemChangesProperty, value);
+    }
+
+    public TimeZoneInfo? TimeZone
+    {
+        get => (TimeZoneInfo?)GetValue(TimeZoneProperty);
+        set => SetValue(TimeZoneProperty, value);
     }
 
     public DateTime? Minimum
@@ -205,6 +212,8 @@ public partial class ClamStateTimelineView : ChartViewBase
         thresholdsWatcher.Deactivate();
     }
 
+    internal override void InvalidateStateColor() => InvalidateLayout();
+
     internal override void OnAttached()
     {
         source.Activate();
@@ -225,6 +234,8 @@ public partial class ClamStateTimelineView : ChartViewBase
         renderer = null;
     }
 
+    internal override TimeZoneInfo? SourceTimeZone => TimeZone;
+
     internal override void UpdateData()
     {
         var oldCount = entries.Count;
@@ -243,7 +254,7 @@ public partial class ClamStateTimelineView : ChartViewBase
                 {
                     var text = state.Kind == ChartValueKind.Text ? state.GetText(item) : null;
                     var number = state.Kind == ChartValueKind.Number ? state.GetNumber(item) : Double.NaN;
-                    entries.Add(new StateTimelineEntry(items.Count, row?.GetText(item), start.GetTicks(item), end?.GetTicks(item), text, number));
+                    entries.Add(new StateTimelineEntry(items.Count, row?.GetText(item), start.GetTicks(item, Clock), end?.GetTicks(item, Clock), text, number));
                 }
 
                 items.Add(item);
@@ -352,8 +363,9 @@ public partial class ClamStateTimelineView : ChartViewBase
         var density = EffectiveDensity;
         return new StateTimelineLayoutOptions
         {
-            Minimum = Minimum is { } minimum ? ChartDateTime.ToLocalTicks(minimum) : null,
-            Maximum = Maximum is { } maximum ? ChartDateTime.ToLocalTicks(maximum) : null,
+            Clock = Clock,
+            Minimum = Minimum is { } minimum ? Clock.ToUtcTicks(minimum) : null,
+            Maximum = Maximum is { } maximum ? Clock.ToUtcTicks(maximum) : null,
             MergeValues = MergeValues,
             RowHeight = RowHeight,
             LabelsVisible = density != ChartDensity.Minimal,

@@ -17,6 +17,8 @@ internal sealed partial class CartesianRenderer : IDisposable
 
     private const double EdgeTolerance = 0.5;
 
+    private const float MinimumRangeLength = 1;
+
     private const float DataLabelOffset = 4;
 
     private const float DataLabelPadding = 1;
@@ -54,6 +56,8 @@ internal sealed partial class CartesianRenderer : IDisposable
     private float[] baseTangents = [];
     private float[] orderKeys = [];
     private int[] drawOrder = [];
+    private int[] sources = [];
+    private bool linked;
     private int frame;
 
     public IChartTextMeasurer Measurer => text;
@@ -101,6 +105,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         Return(ref baseTangents);
         Return(ref orderKeys);
         Return(ref drawOrder);
+        Return(ref sources);
     }
 
     public void Render(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction, CartesianRenderState state, float width, float height)
@@ -122,11 +127,11 @@ internal sealed partial class CartesianRenderer : IDisposable
         DrawMarkers(canvas, layout, display, series, colors, style, selection, state, width, height);
         if (interaction.IsCrosshair)
         {
-            DrawCrosshair(canvas, layout, display, series, colors, style, interaction, state, scale, width, height);
+            DrawCrosshair(canvas, layout, display, series, colors, style, interaction, scale, width, height);
         }
         else
         {
-            DrawTrackball(canvas, layout, display, series, colors, style, interaction, state, scale, width, height);
+            DrawTrackball(canvas, layout, display, series, colors, style, interaction, scale, width, height);
         }
 
         DrawDataLabels(canvas, layout, display, series, colors, style, selection);
@@ -141,7 +146,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         }
 
         DrawLegend(canvas, layout.Legend, series, colors, style, scale);
-        DrawTooltip(canvas, interaction.IsTracking ? GetTooltipColors(layout, series, colors, style, interaction, state) : colors, style, interaction, width, height);
+        DrawTooltip(canvas, interaction.IsTracking ? GetTooltipColors(layout, series, colors, style, interaction) : colors, style, interaction, width, height);
         RemoveStaleEntries();
     }
 
@@ -409,7 +414,7 @@ internal sealed partial class CartesianRenderer : IDisposable
 
             if (series[s].Kind is ChartSeriesKind.Bar or ChartSeriesKind.RangeBar)
             {
-                DrawBars(canvas, layout, display, series[s], s, colors[s], style, selection, opacity, entrance, state);
+                DrawBars(canvas, layout, display, series[s], s, colors[s], style, selection, opacity, entrance);
             }
             else if (series[s] is LineSeries line)
             {
@@ -417,7 +422,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             }
             else if (series[s] is ScatterSeries scatter)
             {
-                DrawScatter(canvas, layout, display, scatter, s, colors[s], style, selection, opacity, entrance, state);
+                DrawScatter(canvas, layout, display, scatter, s, colors[s], style, selection, opacity, entrance);
             }
 
             if (revealed)
@@ -433,6 +438,12 @@ internal sealed partial class CartesianRenderer : IDisposable
     {
         var geometry = display.GetGeometry(layout, seriesIndex);
         var count = Project(layout, display, geometry, layout.GetValueAxis(line.YAxis), entrance);
+        linked = geometry.IsLinked;
+        if (linked)
+        {
+            count = Link(geometry, count);
+        }
+
         if ((state.Downsampling == ChartDownsampling.Auto) && geometry.IsSorted)
         {
             count = LttbDownsampler.Reduce(along, across, baseAcross, count);
@@ -440,7 +451,7 @@ internal sealed partial class CartesianRenderer : IDisposable
 
         var horizontal = layout.Orientation == ChartOrientation.Horizontal;
         var descending = IsDescending(layout.XAxis);
-        var coloring = IsColoring(layout, state, line.YAxis) ? layout : null;
+        var coloring = layout.GetTones(seriesIndex).IsSplit ? layout.GetTones(seriesIndex).Steps : null;
         if (line is AreaSeries area)
         {
             var fill = entrance == ChartEntranceAnimation.Reveal ? alpha * display.Ease(ChartProgress.Delayed(display.Progress, ChartProgress.FillDelay)) : alpha;
@@ -449,17 +460,18 @@ internal sealed partial class CartesianRenderer : IDisposable
         }
 
         var glow = layout.GlowEnabled && (line.GlowRadius > 0) && (geometry.Count <= MaxGlowPoints) ? GetGlow(line) : null;
-        StrokeLine(canvas, line, count, horizontal, descending, color, alpha, (float)line.Thickness, glow, style, coloring, inflate);
+        StrokeLine(canvas, layout, line, count, horizontal, descending, color, alpha, (float)line.Thickness, glow, style, coloring, inflate);
     }
 
     private int Project(CartesianLayout layout, SnapshotInterpolator display, SeriesGeometry geometry, AxisLayout axis, ChartEntranceAnimation entrance)
     {
         var count = geometry.Count;
-        Ensure(ref along, count);
-        Ensure(ref across, count);
-        Ensure(ref baseAcross, count);
-        Ensure(ref tangents, count);
-        Ensure(ref baseTangents, count);
+        var capacity = Double.IsPositiveInfinity(geometry.LongestGap) ? count : count * 2;
+        Ensure(ref along, capacity);
+        Ensure(ref across, capacity);
+        Ensure(ref baseAcross, capacity);
+        Ensure(ref tangents, capacity);
+        Ensure(ref baseTangents, capacity);
         var plot = layout.PlotBounds;
         var vertical = layout.Orientation == ChartOrientation.Vertical;
         var low = vertical ? plot.Y : plot.X;
@@ -479,7 +491,57 @@ internal sealed partial class CartesianRenderer : IDisposable
         return count;
     }
 
-    private void StrokeLine(SKCanvas canvas, LineSeries line, int count, bool horizontal, bool descending, SKColor color, double alpha, float thickness, SKMaskFilter? glow, ChartStyle style, CartesianLayout? coloring, float inflate)
+    private int Link(SeriesGeometry geometry, int count)
+    {
+        Ensure(ref sources, along.Length);
+        var kept = 0;
+        var cuts = 0;
+        var last = -1;
+        for (var i = 0; i < count; i++)
+        {
+            if (geometry.HasPoint(i))
+            {
+                cuts += (last >= 0) && geometry.IsCut(last, i) ? 1 : 0;
+                last = i;
+            }
+            else if (geometry.ConnectsNulls)
+            {
+                continue;
+            }
+            else
+            {
+                last = -1;
+            }
+
+            Place(kept++, i, i);
+        }
+
+        var total = kept + cuts;
+        var target = total;
+        for (var i = kept - 1; (i >= 0) && (cuts > 0); i--)
+        {
+            var source = sources[i];
+            Place(--target, i, source);
+            if ((i > 0) && geometry.HasPoint(source) && geometry.HasPoint(sources[i - 1]) && geometry.IsCut(sources[i - 1], source))
+            {
+                along[--target] = Single.NaN;
+                sources[target] = -1;
+                cuts--;
+            }
+        }
+
+        return total;
+
+        void Place(int position, int from, int source)
+        {
+            along[position] = along[from];
+            across[position] = across[from];
+            baseAcross[position] = baseAcross[from];
+            sources[position] = source;
+        }
+    }
+
+    private void StrokeLine(SKCanvas canvas, CartesianLayout layout, LineSeries line, int count, bool horizontal, bool descending, SKColor color, double alpha, float thickness, SKMaskFilter? glow, ChartStyle style, IReadOnlyList<ChartThreshold>? coloring, float inflate)
     {
         if (thickness <= 0)
         {
@@ -540,7 +602,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             }
             else
             {
-                DrawThresholdRegions(canvas, coloring, line.YAxis, path, glowPaint, color, glowAlpha, style, inflate);
+                DrawThresholdRegions(canvas, coloring, layout.GetValueAxis(line.YAxis), layout.PlotBounds, path, glowPaint, color, glowAlpha, style, inflate);
             }
         }
 
@@ -553,13 +615,13 @@ internal sealed partial class CartesianRenderer : IDisposable
         }
         else
         {
-            DrawThresholdRegions(canvas, coloring, line.YAxis, path, paint, color, alpha, style, inflate);
+            DrawThresholdRegions(canvas, coloring, layout.GetValueAxis(line.YAxis), layout.PlotBounds, path, paint, color, alpha, style, inflate);
         }
 
         bool IsPoint(int index) => Single.IsFinite(along[index]) && Single.IsFinite(across[index]);
     }
 
-    private void FillArea(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries>? stack, AreaSeries area, int seriesIndex, int count, bool horizontal, bool descending, SKColor baseColor, double alpha, ChartStyle style, CartesianLayout? coloring, float inflate)
+    private void FillArea(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries>? stack, AreaSeries area, int seriesIndex, int count, bool horizontal, bool descending, SKColor baseColor, double alpha, ChartStyle style, IReadOnlyList<ChartThreshold>? coloring, float inflate)
     {
         var color = ChartColor.Fade(baseColor, alpha);
         var opacity = area.FillOpacity;
@@ -636,7 +698,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         var paint = paints.Fill(fill);
         if (coloring is not null)
         {
-            DrawThresholdRegions(canvas, coloring, area.YAxis, path, paint, baseColor, alpha * opacity, style, inflate);
+            DrawThresholdRegions(canvas, coloring, layout.GetValueAxis(area.YAxis), layout.PlotBounds, path, paint, baseColor, alpha * opacity, style, inflate);
             return;
         }
 
@@ -689,8 +751,8 @@ internal sealed partial class CartesianRenderer : IDisposable
         firstTangent = 0;
         secondTangent = 0;
         var target = layout.Geometries[seriesIndex];
-        var first = display.ToTargetIndex(seriesIndex, index);
-        var second = display.ToTargetIndex(seriesIndex, index + 1);
+        var first = display.ToTargetIndex(seriesIndex, linked ? sources[index] : index);
+        var second = display.ToTargetIndex(seriesIndex, linked ? sources[index + 1] : index + 1);
         if ((first < 0) || (second < 0) || (first >= target.Count) || (second >= target.Count))
         {
             return false;
@@ -705,7 +767,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         var geometry = display.GetGeometry(layout, below);
         var start = display.ToDisplayIndex(below, target.BelowIndex[first]);
         var end = display.ToDisplayIndex(below, target.BelowIndex[second]);
-        if ((start < 0) || (end != start + 1) || (end >= geometry.Count))
+        if ((start < 0) || (end < 0) || (start >= geometry.Count) || (geometry.FindLinked(start, 1) != end))
         {
             return false;
         }
@@ -722,8 +784,10 @@ internal sealed partial class CartesianRenderer : IDisposable
         shape = line.Interpolation;
         if (shape == ChartLineInterpolation.Smooth)
         {
-            var (beforeAlong, beforeAcross) = start > 0 ? ProjectEnd(layout, display, geometry, axis, entrance, start - 1) : (Single.NaN, Single.NaN);
-            var (afterAlong, afterAcross) = end < geometry.Count - 1 ? ProjectEnd(layout, display, geometry, axis, entrance, end + 1) : (Single.NaN, Single.NaN);
+            var before = geometry.FindLinked(start, -1);
+            var after = geometry.FindLinked(end, 1);
+            var (beforeAlong, beforeAcross) = before >= 0 ? ProjectEnd(layout, display, geometry, axis, entrance, before) : (Single.NaN, Single.NaN);
+            var (afterAlong, afterAcross) = after >= 0 ? ProjectEnd(layout, display, geometry, axis, entrance, after) : (Single.NaN, Single.NaN);
             firstTangent = LinePathBuilder.GetTangent(startAlong, startAcross, beforeAlong, beforeAcross, endAlong, endAcross, descending);
             secondTangent = LinePathBuilder.GetTangent(endAlong, endAcross, startAlong, startAcross, afterAlong, afterAcross, descending);
         }
@@ -731,7 +795,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         return true;
     }
 
-    private void DrawBars(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ChartSeries item, int seriesIndex, SKColor color, ChartStyle style, SelectionBlend selection, double opacity, ChartEntranceAnimation entrance, CartesianRenderState state)
+    private void DrawBars(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ChartSeries item, int seriesIndex, SKColor color, ChartStyle style, SelectionBlend selection, double opacity, ChartEntranceAnimation entrance)
     {
         var geometry = display.GetGeometry(layout, seriesIndex);
         if (geometry.BarSlot < 0)
@@ -742,20 +806,20 @@ internal sealed partial class CartesianRenderer : IDisposable
         var bar = item as BarSeries;
         var target = layout.Geometries[seriesIndex];
         var axis = layout.GetValueAxis(item.YAxis);
-        var negative = bar?.NegativeColor is { } negativeColor ? negativeColor.ToSKColor() : color;
+        var split = layout.GetTones(seriesIndex).IsSplit;
+        var negative = GetBarColor(layout, style, item, seriesIndex, -1, color);
         var radius = (float)GetCornerRadius(item);
         var gap = (float)style.SegmentGap;
         var values = geometry.Value;
-        var coloring = IsColoring(layout, state, item.YAxis);
-        var gradient = (bar is not null) && (style.FillMode == ChartFillMode.Gradient) && !coloring ? GetBarGradient(bar, layout, geometry, axis, color, negative) : null;
+        var gradient = (bar is not null) && (style.FillMode == ChartFillMode.Gradient) && !split ? GetBarGradient(bar, layout, geometry, axis, color, negative) : null;
         for (var i = 0; i < geometry.Count; i++)
         {
-            if (!TryGetBar(layout, geometry, axis, i, gap, GetGrowth(display, entrance, i, geometry.Count), out var shape))
+            var index = display.ToTargetIndex(seriesIndex, i);
+            if (!TryGetBar(layout, geometry, axis, i, gap, GetGrowth(display, entrance, i, geometry.Count), IsThin(target, axis, index), false, out var shape))
             {
                 continue;
             }
 
-            var index = display.ToTargetIndex(seriesIndex, i);
             var alpha = opacity * selection.PointAlpha(seriesIndex, index, index >= 0 ? target.X[index] : Double.NaN);
             if (gradient?.GetShader(values[i] < 0) is { } shader)
             {
@@ -765,7 +829,7 @@ internal sealed partial class CartesianRenderer : IDisposable
                 continue;
             }
 
-            var barColor = coloring ? GetThresholdColor(layout, style, item.YAxis, values[i], color) : values[i] < 0 ? negative : color;
+            var barColor = split ? GetPointColor(layout, style, seriesIndex, values[i], color) : values[i] < 0 ? negative : color;
             DrawBar(canvas, shape, radius, paints.Fill(ChartColor.Fade(barColor, alpha)));
         }
     }
@@ -810,7 +874,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         }
     }
 
-    private static bool TryGetBar(CartesianLayout layout, SeriesGeometry geometry, AxisLayout axis, int index, float gap, double growth, out BarShape shape)
+    private static bool TryGetBar(CartesianLayout layout, SeriesGeometry geometry, AxisLayout axis, int index, float gap, double growth, bool thin, bool empty, out BarShape shape)
     {
         shape = default;
         var x = geometry.X[index];
@@ -834,9 +898,27 @@ internal sealed partial class CartesianRenderer : IDisposable
         var dataPixel = (float)axis.ToDisplayPixel(Grow(end, origin, growth));
         var endPixel = Math.Clamp(dataPixel, low, high);
         var direction = MathF.Sign(endPixel - basePixel);
+        if (thin && (Math.Abs(dataPixel - basePoint) < growth * MinimumRangeLength))
+        {
+            var center = (basePoint + dataPixel) / 2;
+            if ((center < low) || (center > high))
+            {
+                return false;
+            }
+
+            direction = GetDirection(axis, end < start);
+            basePoint = basePixel = center - (float)(direction * growth * MinimumRangeLength / 2);
+            dataPixel = endPixel = center + (float)(direction * growth * MinimumRangeLength / 2);
+        }
+
         if (direction == 0)
         {
-            return false;
+            if (!empty || !basePixel.Equals(basePoint) || !((float)axis.ToDisplayPixel(start)).Equals((float)axis.ToDisplayPixel(end)))
+            {
+                return false;
+            }
+
+            direction = GetDirection(axis, (end < start) || (axis.DisplayScale.Maximum <= 0));
         }
 
         var outer = !geometry.IsStacked || geometry.Outer[index];
@@ -866,6 +948,15 @@ internal sealed partial class CartesianRenderer : IDisposable
         var edge = vertical ? (direction < 0 ? BarEdge.Top : BarEdge.Bottom) : (direction < 0 ? BarEdge.Left : BarEdge.Right);
         shape = new BarShape(rect, edge, outer && endPixel.Equals(dataPixel), geometry.IsRange && basePixel.Equals(basePoint));
         return true;
+    }
+
+    private static bool IsThin(SeriesGeometry target, AxisLayout axis, int index) =>
+        target.IsRange && (index >= 0) && (Math.Abs(axis.ToDisplayPixel(target.End[index]) - axis.ToDisplayPixel(target.Start[index])) < MinimumRangeLength);
+
+    private static int GetDirection(AxisLayout axis, bool negative)
+    {
+        var direction = Math.Sign(axis.ToDisplayPixel(axis.DisplayScale.Maximum) - axis.ToDisplayPixel(axis.DisplayScale.Minimum));
+        return negative ? -direction : direction;
     }
 
     private void DrawBar(SKCanvas canvas, in BarShape shape, float radius, SKPaint paint)
@@ -930,7 +1021,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             var live = line.LiveIndicatorVisible ? FindLivePoint(plot, geometry, horizontal) : -1;
             if (live >= 0)
             {
-                DrawLiveRings(canvas, layout, geometry, line, live, radius, knockout, colors[s], alpha, style, state, width, height);
+                DrawLiveRings(canvas, layout, geometry, line, s, live, radius, knockout, colors[s], alpha, style, state, width, height);
             }
 
             for (var i = count - 1; i >= 0; i--)
@@ -945,20 +1036,20 @@ internal sealed partial class CartesianRenderer : IDisposable
             {
                 if (HasMarker(plot, geometry, line.ShowMarkers, sparse, live, horizontal, i))
                 {
-                    var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, values[i], colors[s]), alpha);
+                    var color = ChartColor.Fade(GetPointColor(layout, style, s, values[i], colors[s]), alpha);
                     DrawMarkerFill(canvas, LinePathBuilder.ToPoint(along[i], across[i], horizontal), radius, knockout, line.MarkerShape, color, width, height);
                 }
             }
 
             if (selection.Current.Points is not { } points)
             {
-                DrawSelectedMarker(canvas, layout, display, plot, line, s, GetSelectedIndex(layout, s, selection.Current), count, values, colors[s], opacity, style, selection, state, width, height);
+                DrawSelectedMarker(canvas, layout, display, plot, line, s, GetSelectedIndex(layout, s, selection.Current), count, values, colors[s], opacity, style, selection, width, height);
             }
             else if (selection.Current.Category)
             {
                 foreach (var x in selectedValues)
                 {
-                    DrawSelectedMarker(canvas, layout, display, plot, line, s, FindIndexOf(layout, s, x), count, values, colors[s], opacity, style, selection, state, width, height);
+                    DrawSelectedMarker(canvas, layout, display, plot, line, s, FindIndexOf(layout, s, x), count, values, colors[s], opacity, style, selection, width, height);
                 }
             }
             else
@@ -967,14 +1058,14 @@ internal sealed partial class CartesianRenderer : IDisposable
                 {
                     if (points[i].Series == s)
                     {
-                        DrawSelectedMarker(canvas, layout, display, plot, line, s, points[i].Index, count, values, colors[s], opacity, style, selection, state, width, height);
+                        DrawSelectedMarker(canvas, layout, display, plot, line, s, points[i].Index, count, values, colors[s], opacity, style, selection, width, height);
                     }
                 }
             }
         }
     }
 
-    private void DrawSelectedMarker(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ChartRect plot, LineSeries line, int seriesIndex, int index, int count, ReadOnlySpan<double> values, SKColor seriesColor, double opacity, ChartStyle style, SelectionBlend selection, CartesianRenderState state, float width, float height)
+    private void DrawSelectedMarker(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, ChartRect plot, LineSeries line, int seriesIndex, int index, int count, ReadOnlySpan<double> values, SKColor seriesColor, double opacity, ChartStyle style, SelectionBlend selection, float width, float height)
     {
         var selected = display.ToDisplayIndex(seriesIndex, index);
         if ((index < 0) || (selected < 0) || (selected >= count) || !Single.IsFinite(along[selected]) || !Single.IsFinite(across[selected]))
@@ -983,7 +1074,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         }
 
         var scale = selection.Previous.Contains(seriesIndex, index, layout.Geometries[seriesIndex].X[index]) ? 1 : 0.6f + (0.4f * (float)selection.Progress);
-        var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, values[selected], seriesColor), opacity);
+        var color = ChartColor.Fade(GetPointColor(layout, style, seriesIndex, values[selected], seriesColor), opacity);
         var point = LinePathBuilder.ToPoint(along[selected], across[selected], layout.Orientation == ChartOrientation.Horizontal);
         DrawMarkerInPlot(canvas, plot, point, (float)line.MarkerSize / 2 * scale, (float)style.MarkerKnockout * scale, line.MarkerShape, color, width, height);
     }
@@ -1050,14 +1141,12 @@ internal sealed partial class CartesianRenderer : IDisposable
         ((index == live) || IsMarked(geometry, mode, sparse, index)) && IsInPlot(plot, LinePathBuilder.ToPoint(along[index], across[index], horizontal));
 
     private static bool IsIsolated(SeriesGeometry geometry, int index) =>
-        ((index == 0) || !HasPoint(geometry, index - 1)) && ((index == geometry.Count - 1) || !HasPoint(geometry, index + 1));
-
-    private static bool HasPoint(SeriesGeometry geometry, int index) => Double.IsFinite(geometry.X[index]) && Double.IsFinite(geometry.End[index]);
+        (geometry.FindLinked(index, -1) < 0) && (geometry.FindLinked(index, 1) < 0);
 
     private static int FindLastPoint(SeriesGeometry geometry)
     {
         var last = geometry.Count - 1;
-        while ((last >= 0) && !HasPoint(geometry, last))
+        while ((last >= 0) && !geometry.HasPoint(last))
         {
             last--;
         }
@@ -1107,10 +1196,10 @@ internal sealed partial class CartesianRenderer : IDisposable
         return (last >= 0) && IsInPlot(plot, LinePathBuilder.ToPoint(along[last], across[last], horizontal)) ? last : -1;
     }
 
-    private void DrawLiveRings(SKCanvas canvas, CartesianLayout layout, SeriesGeometry geometry, LineSeries line, int index, float radius, float knockout, SKColor seriesColor, double alpha, ChartStyle style, CartesianRenderState state, float width, float height)
+    private void DrawLiveRings(SKCanvas canvas, CartesianLayout layout, SeriesGeometry geometry, LineSeries line, int seriesIndex, int index, float radius, float knockout, SKColor seriesColor, double alpha, ChartStyle style, CartesianRenderState state, float width, float height)
     {
         var point = LinePathBuilder.ToPoint(along[index], across[index], layout.Orientation == ChartOrientation.Horizontal);
-        var color = ChartColor.Fade(GetPointColor(layout, state, style, line.YAxis, GetColorValue(line, geometry, index), seriesColor), alpha);
+        var color = ChartColor.Fade(GetPointColor(layout, style, seriesIndex, GetColorValue(line, geometry, index), seriesColor), alpha);
         LiveIndicator.DrawRings(canvas, paints, ClampMarker(point, GetMarkerExtent(line.MarkerShape, radius + knockout), width, height), radius, color, state.LivePhase);
     }
 
@@ -1151,7 +1240,7 @@ internal sealed partial class CartesianRenderer : IDisposable
         return Snap(layout.XAxis.IsVertical ? Math.Clamp(point.X, plot.X, plot.Right) : Math.Clamp(point.Y, plot.Y, plot.Bottom), scale);
     }
 
-    private void DrawTrackball(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction, CartesianRenderState state, float scale, float width, float height)
+    private void DrawTrackball(SKCanvas canvas, CartesianLayout layout, SnapshotInterpolator display, IReadOnlyList<ChartSeries> series, IReadOnlyList<SKColor> colors, ChartStyle style, CartesianInteraction interaction, float scale, float width, float height)
     {
         if (!interaction.IsTracking)
         {
@@ -1188,7 +1277,7 @@ internal sealed partial class CartesianRenderer : IDisposable
             if (radius > 0)
             {
                 var point = LinePathBuilder.ToPoint((float)layout.XAxis.ToDisplayPixel(geometry.X[index]), (float)layout.GetValueAxis(line.YAxis).ToDisplayPixel(geometry.End[index]), horizontal);
-                DrawMarkerInPlot(canvas, plot, point, radius, knockout, line.MarkerShape, GetPointColor(layout, state, style, line.YAxis, GetColorValue(line, geometry, index), colors[s]), width, height);
+                DrawMarkerInPlot(canvas, plot, point, radius, knockout, line.MarkerShape, GetPointColor(layout, style, s, GetColorValue(line, geometry, index), colors[s]), width, height);
             }
         }
     }
@@ -1257,13 +1346,12 @@ internal sealed partial class CartesianRenderer : IDisposable
             SKColor color;
             if (item.Kind is ChartSeriesKind.Bar or ChartSeriesKind.RangeBar)
             {
-                if (!TryGetBar(layout, geometry, axis, index, gap, growth, out var shape) || !TryPlaceBarLabel(layout.PlotBounds, geometry.IsStacked, shape, label.Low ? GetOpposite(shape.Edge) : shape.Edge, size, out bounds, out var inside))
+                if (!TryGetBar(layout, geometry, axis, index, gap, growth, IsThin(layout.Geometries[label.SeriesIndex], axis, label.Index), !geometry.IsStacked && !geometry.IsRange, out var shape) || !TryPlaceBarLabel(layout.PlotBounds, geometry.IsStacked, shape, label.Low ? GetOpposite(shape.Edge) : shape.Edge, size, out bounds, out var inside))
                 {
                     continue;
                 }
 
-                var fill = (geometry.Value[index] < 0) && (item is BarSeries { NegativeColor: { } negative }) ? negative.ToSKColor() : colors[label.SeriesIndex];
-                color = inside ? ChartColor.GetContrastColor(fill) : outside;
+                color = inside ? ChartColor.GetContrastColor(GetBarColor(layout, style, item, label.SeriesIndex, geometry.Value[index], colors[label.SeriesIndex])) : outside;
                 if (inside)
                 {
                     alpha *= selection.PointAlpha(label.SeriesIndex, label.Index, layout.Geometries[label.SeriesIndex].X[label.Index]);

@@ -171,15 +171,15 @@ public partial class ClamChartView
             {
                 case ChartReferenceLine line:
                 {
-                    var ticks = line.Time is { } time ? ChartDateTime.ToLocalTicks(time) : Double.NaN;
+                    var ticks = line.Time is { } time ? Clock.ToUtcTicks(time) : Double.NaN;
                     layoutAnnotations.Add(new CartesianAnnotation(i, false, line.Axis, line.YAxis, line.Value, line.Value, ticks, ticks));
                     break;
                 }
 
                 case ChartReferenceBand band:
                 {
-                    var start = band.StartTime is { } startTime ? ChartDateTime.ToLocalTicks(startTime) : Double.NaN;
-                    var end = band.EndTime is { } endTime ? ChartDateTime.ToLocalTicks(endTime) : Double.NaN;
+                    var start = band.StartTime is { } startTime ? Clock.ToUtcTicks(startTime) : Double.NaN;
+                    var end = band.EndTime is { } endTime ? Clock.ToUtcTicks(endTime) : Double.NaN;
                     layoutAnnotations.Add(new CartesianAnnotation(i, true, band.Axis, band.YAxis, band.Start, band.End, start, end));
                     break;
                 }

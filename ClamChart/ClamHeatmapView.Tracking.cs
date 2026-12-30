@@ -3,6 +3,7 @@ namespace ClamChart;
 using System.Windows.Input;
 
 using ClamChart.Platform;
+using ClamChart.Rendering;
 
 public partial class ClamHeatmapView
 {
@@ -87,6 +88,11 @@ public partial class ClamHeatmapView
     private static void OnTooltipVisibleChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamHeatmapView)bindable;
+        if (view.interaction.IsTracking)
+        {
+            view.EnsureLayout();
+        }
+
         view.UpdateTrackingTexts();
         view.InvalidateRender();
     }
@@ -138,7 +144,7 @@ public partial class ClamHeatmapView
         var value = layout.GetValue(cell);
         if (Double.IsFinite(value))
         {
-            texts.Add(layout.FormatValue(value));
+            texts.Add(new ChartTooltipText(layout.FormatValue(value)));
         }
     }
 

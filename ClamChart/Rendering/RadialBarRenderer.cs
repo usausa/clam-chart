@@ -348,6 +348,7 @@ internal sealed class RadialBarRenderer : IDisposable
         shaderPaint.StrokeWidth = (float)layout.Thickness;
         shaderPaint.StrokeCap = SKStrokeCap.Butt;
         DrawSweep(canvas, layout, radius, 0, drawn, shaderPaint);
+        shaderPaint.Shader = null;
         var round = layout.CapStyle == ChartCapStyle.Round;
         if (round)
         {

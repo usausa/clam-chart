@@ -9,10 +9,15 @@ internal sealed class SeriesInterpolation : IDisposable
     private const int Inserted = 1;
     private const int Departing = 2;
 
+    private const int HiddenEnds = 2;
+
     private int[] targets = [];
     private int[] unions = [];
     private int[] kinds = [];
     private bool[] matched = [];
+    private bool[] hidden = [];
+    private bool[] leaving = [];
+    private double[] ages = [];
     private double[] fromX = [];
     private double[] fromStart = [];
     private double[] fromEnd = [];
@@ -37,6 +42,9 @@ internal sealed class SeriesInterpolation : IDisposable
         Return(ref unions);
         Return(ref kinds);
         Return(ref matched);
+        Return(ref hidden);
+        Return(ref leaving);
+        Return(ref ages);
         Return(ref fromX);
         Return(ref fromStart);
         Return(ref fromEnd);
@@ -77,7 +85,7 @@ internal sealed class SeriesInterpolation : IDisposable
         Apply(1);
     }
 
-    public void BuildMorph(SeriesInterpolation previous, ReadOnlySpan<int> map, bool identity, SeriesGeometry target, SeriesCollapse collapse)
+    public void BuildMorph(SeriesInterpolation previous, ReadOnlySpan<int> map, bool identity, SeriesGeometry target, SeriesCollapse collapse, MorphView view = default)
     {
         var count = target.Count;
         var previousCount = previous.Display.Count;
@@ -93,12 +101,18 @@ internal sealed class SeriesInterpolation : IDisposable
             }
         }
 
+        MarkHidden(previous, collapse, view);
         Prepare(previousCount + (count - hits), count, target);
         var position = 0;
         var nextNew = 0;
         var display = previous.Display;
         for (var u = 0; u < previousCount; u++)
         {
+            if (hidden[u])
+            {
+                continue;
+            }
+
             var index = Map(previous.targets[u], map, identity, count);
             if ((index >= 0) && (index < nextNew))
             {
@@ -123,6 +137,7 @@ internal sealed class SeriesInterpolation : IDisposable
             {
                 targets[position] = -1;
                 kinds[position] = Departing;
+                ages[position] = previous.targets[u] < 0 ? previous.ages[u] + view.Elapsed : 0;
                 SetFrom(position, display.X[u], display.Start[u], display.End[u]);
                 Display.Value[position] = display.Value[u];
                 Display.Size[position] = display.Size[u];
@@ -141,7 +156,7 @@ internal sealed class SeriesInterpolation : IDisposable
 
         Resize(position, target);
         PlaceInserted(collapse);
-        PlaceDeparting(collapse);
+        PlaceDeparting(collapse, view);
         fromOpacity = previous.Opacity;
         toOpacity = 1;
         Finish();
@@ -156,6 +171,8 @@ internal sealed class SeriesInterpolation : IDisposable
         {
             targets[u] = -1;
             kinds[u] = Departing;
+            ages[u] = 0;
+            leaving[u] = false;
             SetFrom(u, display.X[u], display.Start[u], display.End[u]);
             toX[u] = display.X[u];
             (toStart[u], toEnd[u]) = Collapse(collapse, display.Start[u], display.End[u]);
@@ -217,6 +234,9 @@ internal sealed class SeriesInterpolation : IDisposable
         return index < map.Length ? map[index] : -1;
     }
 
+    private static bool IsJoined(SeriesGeometry display, int index, int last, in MorphView view) =>
+        (last >= 0) && (Math.Abs(display.X[index] - display.X[last]) < view.PositionTolerance) && (Math.Abs(display.End[index] - display.End[last]) < view.ValueTolerance);
+
     private static bool Differs(double from, double to) => !from.Equals(to);
 
     private static (double Start, double End) Collapse(SeriesCollapse collapse, double start, double end) => collapse switch
@@ -247,10 +267,96 @@ internal sealed class SeriesInterpolation : IDisposable
         Array.Clear(matched, 0, count);
     }
 
+    private void MarkHidden(SeriesInterpolation previous, SeriesCollapse collapse, in MorphView view)
+    {
+        var count = previous.Display.Count;
+        Ensure(ref hidden, count);
+        Array.Clear(hidden, 0, count);
+        if (!(view.FromMaximum > view.FromMinimum))
+        {
+            return;
+        }
+
+        if (view.IsSeparate)
+        {
+            MarkHiddenMarks(previous, collapse, view);
+        }
+        else
+        {
+            MarkHiddenEnds(previous, view);
+            MarkHiddenJoints(previous, collapse, view);
+        }
+    }
+
+    private void MarkHiddenMarks(SeriesInterpolation previous, SeriesCollapse collapse, in MorphView view)
+    {
+        var display = previous.Display;
+        for (var u = 0; u < display.Count; u++)
+        {
+            if (previous.targets[u] >= 0)
+            {
+                continue;
+            }
+
+            var x = display.X[u];
+            var expired = (previous.ages[u] + view.Elapsed >= 1) && (!previous.leaving[u] || (view.GetSide(x) != 0));
+            var shrunk = (collapse != SeriesCollapse.None) && !(Math.Abs(display.End[u] - display.Start[u]) >= view.ValueTolerance);
+            hidden[u] = expired || shrunk || view.IsFar(x);
+        }
+    }
+
+    private void MarkHiddenEnds(SeriesInterpolation previous, in MorphView view)
+    {
+        var display = previous.Display;
+        var side = display.Count > 0 ? view.GetSide(display.X[0]) : 0;
+        var end = 0;
+        while ((side != 0) && (end < display.Count) && (previous.targets[end] < 0) && (view.GetSide(display.X[end]) == side))
+        {
+            end++;
+        }
+
+        var kept = 0;
+        for (var u = end - 1; u >= 0; u--)
+        {
+            hidden[u] = kept == HiddenEnds;
+            if (Double.IsFinite(display.End[u]) && (kept < HiddenEnds))
+            {
+                kept++;
+            }
+        }
+    }
+
+    private void MarkHiddenJoints(SeriesInterpolation previous, SeriesCollapse collapse, in MorphView view)
+    {
+        var display = previous.Display;
+        var last = -1;
+        for (var u = 0; u < display.Count; u++)
+        {
+            if (hidden[u])
+            {
+                continue;
+            }
+
+            if (previous.targets[u] < 0)
+            {
+                var expired = (previous.ages[u] + view.Elapsed >= 1) && !previous.leaving[u];
+                if (expired || (Double.IsFinite(display.End[u]) ? (collapse == SeriesCollapse.None) && IsJoined(display, u, last, view) : (last < 0) || !Double.IsFinite(display.End[last])))
+                {
+                    hidden[u] = true;
+                    continue;
+                }
+            }
+
+            last = u;
+        }
+    }
+
     private void Prepare(int unionCount, int targetCount, SeriesGeometry shape)
     {
         Ensure(ref targets, unionCount);
         Ensure(ref kinds, unionCount);
+        Ensure(ref ages, unionCount);
+        Ensure(ref leaving, unionCount);
         Ensure(ref fromX, unionCount);
         Ensure(ref fromStart, unionCount);
         Ensure(ref fromEnd, unionCount);
@@ -311,7 +417,12 @@ internal sealed class SeriesInterpolation : IDisposable
             }
 
             var source = k > 0 ? k - 1 : FindNext(k);
-            if (source < 0)
+            while (Display.ConnectsNulls && (source >= 0) && (source < k) && !Double.IsFinite(fromEnd[source]))
+            {
+                source--;
+            }
+
+            if ((source < 0) || (Math.Abs(toX[k] - (kinds[source] == Departing ? fromX[source] : toX[source])) > Display.LongestGap))
             {
                 SetFrom(k, toX[k], toStart[k], toEnd[k]);
             }
@@ -322,7 +433,7 @@ internal sealed class SeriesInterpolation : IDisposable
         }
     }
 
-    private void PlaceDeparting(SeriesCollapse collapse)
+    private void PlaceDeparting(SeriesCollapse collapse, in MorphView view)
     {
         var count = Display.Count;
         var previousKept = -1;
@@ -345,12 +456,14 @@ internal sealed class SeriesInterpolation : IDisposable
             {
                 toX[k] = fromX[k] + shift;
                 (toStart[k], toEnd[k]) = previousKept < 0 ? (fromStart[k], fromEnd[k]) : Collapse(collapse, fromStart[k], fromEnd[k]);
+                leaving[k] = (view.GetTargetSide(toX[k]) != 0) || (view.IsSeparate && (previousKept >= 0));
             }
             else
             {
                 toX[k] = toX[previousKept];
                 toStart[k] = toStart[previousKept];
                 toEnd[k] = toEnd[previousKept];
+                leaving[k] = true;
             }
         }
     }

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 
 using ClamChart.Animation;
+using ClamChart.Data;
 using ClamChart.Layout;
 using ClamChart.Rendering;
 
@@ -20,7 +21,7 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
     public static readonly BindableProperty PaletteProperty = BindableProperty.Create(nameof(Palette), typeof(IReadOnlyList<Color>), typeof(ChartViewBase), ChartPalettes.DefaultLight, validateValue: static (_, value) => ValidatePalette(value, nameof(Palette)), propertyChanged: OnStyleRenderChanged);
     public static readonly BindableProperty ContentPaddingProperty = BindableProperty.Create(nameof(ContentPadding), typeof(Thickness?), typeof(ChartViewBase), validateValue: static (_, value) => ValidatePadding(value, nameof(ContentPadding)), propertyChanged: OnLayoutInputChanged);
     public static readonly BindableProperty CultureProperty = BindableProperty.Create(nameof(Culture), typeof(CultureInfo), typeof(ChartViewBase), propertyChanged: OnLayoutInputChanged);
-    public static readonly BindableProperty EmptyTextProperty = BindableProperty.Create(nameof(EmptyText), typeof(string), typeof(ChartViewBase), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty EmptyTextProperty = BindableProperty.Create(nameof(EmptyText), typeof(string), typeof(ChartViewBase), propertyChanged: static (bindable, _, _) => ((ChartViewBase)bindable).InvalidateEmptyText());
 
     private readonly Action processUpdate;
     private bool dataDirty = true;
@@ -29,6 +30,7 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
     private bool disposed;
     private Window? watchedWindow;
     private bool windowStopped;
+    private ChartClock? clock;
     private CultureInfo cultureSource = CultureInfo.InvariantCulture;
     private CultureInfo formatCulture = CultureInfo.InvariantCulture;
 
@@ -255,6 +257,10 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
 
     internal abstract void Render(SKCanvas canvas, float width, float height);
 
+    internal virtual TimeZoneInfo? SourceTimeZone => null;
+
+    internal ChartClock Clock => clock ??= new ChartClock(SourceTimeZone ?? TimeZoneInfo.Local);
+
     internal virtual void UpdateData()
     {
     }
@@ -264,6 +270,10 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
     }
 
     internal virtual void ResetRenderer()
+    {
+    }
+
+    internal virtual void OnWindowChanged(Window? previous)
     {
     }
 
@@ -282,8 +292,7 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
     internal static void OnLayoutInputChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ChartViewBase)bindable).InvalidateLayout();
 
-    internal static void OnRenderInputChanged(BindableObject bindable, object oldValue, object newValue) =>
-        ((ChartViewBase)bindable).InvalidateRender();
+    internal static BindableProperty.BindingPropertyChangedDelegate OnRenderInputChanged { get; } = static (bindable, _, _) => ((ChartViewBase)bindable).InvalidateRender();
 
     internal static void OnStyleChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ChartViewBase)bindable).InvalidateEffectiveStyle();
@@ -294,6 +303,26 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
         view.EffectiveStyle = null!;
         view.InvalidateRender();
     }
+
+    internal static void OnStateColorChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ChartViewBase)bindable;
+        view.EffectiveStyle = null!;
+        view.InvalidateStateColor();
+    }
+
+    internal static void OnMarkerKnockoutChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ChartViewBase)bindable;
+        view.EffectiveStyle = null!;
+        view.InvalidateMarkerKnockout();
+    }
+
+    internal virtual void InvalidateEmptyText() => InvalidateRender();
+
+    internal virtual void InvalidateStateColor() => InvalidateRender();
+
+    internal virtual void InvalidateMarkerKnockout() => InvalidateRender();
 
     internal void InvalidateData()
     {
@@ -422,7 +451,16 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
         {
             dataDirty = false;
             layoutDirty = true;
+            UpdateClock();
             UpdateData();
+        }
+    }
+
+    private void UpdateClock()
+    {
+        if (!(clock?.IsFor(SourceTimeZone ?? TimeZoneInfo.Local) ?? true))
+        {
+            clock = null;
         }
     }
 
@@ -454,8 +492,10 @@ public abstract partial class ChartViewBase : SKCanvasView, IDisposable
             watchedWindow.Resumed -= OnWindowResumed;
         }
 
+        var previous = watchedWindow;
         watchedWindow = value;
         windowStopped = false;
+        OnWindowChanged(previous);
         if (watchedWindow is not null)
         {
             watchedWindow.Stopped += OnWindowStopped;

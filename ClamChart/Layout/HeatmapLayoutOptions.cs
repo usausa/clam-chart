@@ -1,10 +1,13 @@
 namespace ClamChart.Layout;
 
+using ClamChart.Data;
 using ClamChart.Rendering;
 
 internal sealed record HeatmapLayoutOptions
 {
     public ChartHeatmapLayoutMode LayoutMode { get; init; }
+
+    public ChartClock Clock { get; init; } = ChartClock.Utc;
 
     public bool HasRows { get; init; }
 
