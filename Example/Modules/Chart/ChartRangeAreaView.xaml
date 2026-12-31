@@ -36,7 +36,7 @@
                                             TrackballMode="LongPress">
                             <clam:RangeAreaSeries ItemsSource="{Binding Year}"
                                                   LowKey="low" HighKey="high"
-                                                  Title="最低〜最高"
+                                                  Title="最低～最高"
                                                   ValueFormat="{}{0:0}°"
                                                   ConnectNulls="{Binding ConnectNulls}"
                                                   Interpolation="{Binding Interpolation}" />
@@ -64,7 +64,7 @@
                                             TrackballMode="LongPress">
                             <clam:RangeAreaSeries ItemsSource="{Binding Month}"
                                                   LowKey="low" HighKey="high"
-                                                  Title="最低〜最高"
+                                                  Title="最低～最高"
                                                   ValueFormat="{}{0:0}°"
                                                   ConnectNulls="{Binding ConnectNulls}"
                                                   Interpolation="{Binding Interpolation}" />

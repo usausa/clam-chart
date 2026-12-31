@@ -60,7 +60,7 @@
                                             TrackballMode="LongPress">
                             <clam:RangeBarSeries ItemsSource="{Binding Year}"
                                                  LowKey="low" HighKey="high"
-                                                 Title="最低〜最高"
+                                                 Title="最低～最高"
                                                  ValueFormat="{}{0:0}°"
                                                  TrackVisible="{Binding TrackVisible}" />
                             <clam:LineSeries ItemsSource="{Binding Year}"
