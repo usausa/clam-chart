@@ -433,12 +433,19 @@ Points are filled with the series color at `FillOpacity` and outlined with it at
 X is a number or a date and time; like a line, the value axis does not include 0 by default, and a fixed X range takes only the points inside it.  
 The legend shows a dot, and the `Auto` entrance fades the points in while they grow from 60% of their size.  
 
-### RangeBarSeries
+### RangeSeries
+
+Base of `RangeBarSeries` and `RangeAreaSeries`; it cannot be derived from outside the library.  
 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
 | `LowKey`, `HighKey` | `string?` | `null` | ✓ | Keys of the low and the high value; `YKey` and `ValueSelector` are not used |
 | `LowSelector`, `HighSelector` | `Func<object, double?>?` | `null` | ✓ | Low and high values from code, used before the keys |
+
+### RangeBarSeries
+
+| Name | Type | Default | Bindable | Description |
+|---|---|---|:-:|---|
 | `CornerRadius` | `double` | `0` | ✓ | Radius of both ends; ends cut by the plot stay square |
 | `MaxBarWidth` | `double` | `24` | ✓ | Widest bar, greater than 0 |
 | `BarWidthRatio` | `double` | `0.6` | ✓ | Share of the category width taken by the bar or the group, greater than 0 and up to 1 |
@@ -452,8 +459,6 @@ The entrance grows each bar from the middle of its range, and added, removed or 
 
 | Name | Type | Default | Bindable | Description |
 |---|---|---|:-:|---|
-| `LowKey`, `HighKey` | `string?` | `null` | ✓ | Keys of the low and the high value; `YKey` and `ValueSelector` are not used |
-| `LowSelector`, `HighSelector` | `Func<object, double?>?` | `null` | ✓ | Low and high values from code, used before the keys |
 | `FillOpacity` | `double` | `0.35` | ✓ | Opacity of the fill from 0 to 1 |
 | `Interpolation` | `ChartLineInterpolation` | `Linear` | ✓ | Shape of both edges |
 | `ConnectNulls`, `MaxGap` | `bool`, `TimeSpan?` | `false`, `null` | ✓ | Gaps, as in [LineSeries](#lineseries) |
