@@ -429,6 +429,38 @@ public sealed class ClamSparklineViewRenderingTests
     }
 
     [Fact]
+    public void AValueBeyondTheRangeIsDeepestAtTheTopOfTheRange()
+    {
+        // Arrange
+        using var view = new TestClamSparklineView();
+        using var expected = new TestClamSparklineView();
+        foreach (var item in new[] { view, expected })
+        {
+            item.Minimum = 0;
+            item.Maximum = 10;
+            item.Kind = ChartSparklineKind.Area;
+            item.FillMode = ChartFillMode.Gradient;
+            item.Color = Colors.Blue;
+        }
+
+        view.Values = [1000, 1000];
+        expected.Values = [10, 10];
+
+        // Act
+        using var bitmap = view.Paint(100, 40);
+        using var other = expected.Paint(100, 40);
+
+        // Assert
+        var plot = view.ChartLayout.Plot;
+        foreach (var ratio in new[] { 0.2, 0.5, 0.8 })
+        {
+            var y = plot.Y + (plot.Height * ratio);
+            Assert.True(GetPixel(other, 30, y).Alpha > 0);
+            Assert.InRange(GetPixel(bitmap, 30, y).Alpha - GetPixel(other, 30, y).Alpha, -1, 1);
+        }
+    }
+
+    [Fact]
     public void EdgeToEdgeReachesTheEdgesAndKeepsTheMarkerInside()
     {
         // Arrange

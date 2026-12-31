@@ -9,7 +9,7 @@ internal sealed class ChartDateTimeOffsetAccessor<TItem>(Func<TItem, DateTimeOff
 
     public override Type ValueType => typeof(DateTimeOffset);
 
-    public override double GetTime(object? item, ChartClock clock) => item is null ? Double.NaN : GetTicks(item, clock);
+    public override double GetTime(object? item, ChartClock clock) => item is null ? Double.NaN : GetTicks(item, clock) ?? Double.NaN;
 
-    public override long GetTicks(object item, ChartClock clock) => getter(Cast<TItem>(item)).UtcTicks;
+    public override long? GetTicks(object item, ChartClock clock) => getter(Cast<TItem>(item)).UtcTicks;
 }

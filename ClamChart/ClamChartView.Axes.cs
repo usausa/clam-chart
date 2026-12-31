@@ -84,6 +84,21 @@ public partial class ClamChartView
         }
     }
 
+    private void ReleaseAxes()
+    {
+        ReleaseAxis(XAxis);
+        ReleaseAxis(YAxis);
+        ReleaseAxis(SecondaryYAxis);
+    }
+
+    private void ReleaseAxis(ChartAxis? axis)
+    {
+        if (axis?.Owner == this)
+        {
+            ReplaceAxis(axis, null);
+        }
+    }
+
     private CartesianLayoutOptions CreateLayoutOptions(ChartDensity density, CultureInfo culture)
     {
         var full = density == ChartDensity.Full;

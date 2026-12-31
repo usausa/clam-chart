@@ -94,7 +94,7 @@
                                   ColumnDefinitions="*,Auto">
                                 <Label Grid.Column="0"
                                        Style="{StaticResource SheetSwitchLabel}"
-                                       Text="ゆとり" />
+                                       Text="範囲拡張" />
                                 <Switch Grid.Column="1"
                                         Style="{StaticResource SheetSwitch}"
                                         IsToggled="{Binding SoftRange}" />

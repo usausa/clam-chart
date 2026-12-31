@@ -17,7 +17,11 @@ public sealed class ChartAccessorCollection<TItem> : IChartAccessorProvider, IEn
 
     public void Add(string key, Func<TItem, DateTime> getter) => accessors.Add(key, new ChartDateTimeAccessor<TItem>(getter));
 
+    public void Add(string key, Func<TItem, DateTime?> getter) => accessors.Add(key, new ChartNullableDateTimeAccessor<TItem>(getter));
+
     public void Add(string key, Func<TItem, DateTimeOffset> getter) => accessors.Add(key, new ChartDateTimeOffsetAccessor<TItem>(getter));
+
+    public void Add(string key, Func<TItem, DateTimeOffset?> getter) => accessors.Add(key, new ChartNullableDateTimeOffsetAccessor<TItem>(getter));
 
     public void Add(string key, Func<TItem, string?> getter) => accessors.Add(key, new ChartTextAccessor<TItem>(getter));
 

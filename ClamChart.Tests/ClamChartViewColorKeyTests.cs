@@ -33,6 +33,45 @@ public sealed class ClamChartViewColorKeyTests
         Assert.Equal(Blue, GetBar(bitmap, view, 3));
     }
 
+    [Theory]
+    [InlineData(ChartFillMode.Solid, null)]
+    [InlineData(ChartFillMode.Gradient, null)]
+    [InlineData(ChartFillMode.Gradient, Double.PositiveInfinity)]
+    public void ABarWithoutTheOtherValueKeepsItsColorUnderASingleStep(ChartFillMode mode, double? missing)
+    {
+        // Arrange
+        var series = Bars(new Item("A", 50, -5), new Item("B", 50, missing));
+        series.Thresholds.RemoveAt(1);
+        series.ColorKey = "Rate";
+        series.FillMode = mode;
+        using var view = Chart(series);
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.Equal(Red, GetBar(bitmap, view, 0));
+        Assert.Equal(Blue, GetBar(bitmap, view, 1));
+    }
+
+    [Fact]
+    public void ASingleStepKeepsTheGradientWhenEveryBarHasTheOtherValue()
+    {
+        // Arrange
+        var series = Bars(new Item("A", 50, -5), new Item("B", Double.NaN, null));
+        series.Thresholds.RemoveAt(1);
+        series.ColorKey = "Rate";
+        series.FillMode = ChartFillMode.Gradient;
+        using var view = Chart(series);
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var color = GetBar(bitmap, view, 0);
+        Assert.True((color.Red > 250) && (color.Blue == 0) && (color.Alpha < 220));
+    }
+
     [Fact]
     public void WithoutTheKeyTheBarsAreColoredByTheirValue()
     {

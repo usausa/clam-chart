@@ -273,6 +273,47 @@ public sealed class ClamPieChartViewInputTests
     }
 
     [Fact]
+    public void AnImageWithoutTheLegendKeepsTheHiddenSlices()
+    {
+        // Arrange
+        using var view = Chart(10, 30, 60);
+        view.LegendVisible = null;
+        view.LegendToggleEnabled = true;
+        using var first = view.Paint(340, 340);
+        Tap(view, LegendItem(view, 1));
+        using var second = view.Paint(340, 340);
+
+        // Act
+        using var image = view.RenderToImage(new Size(200, 100), 1);
+        var legend = view.ChartLayout.Legend.IsVisible;
+        var slices = view.ChartLayout.Slices.Select(static x => x.DataIndex).ToArray();
+        using var third = view.Paint(340, 340);
+
+        // Assert
+        Assert.False(legend);
+        Assert.Equal([0, 2], slices);
+        Assert.Equal([0, 2], view.ChartLayout.Slices.Select(static x => x.DataIndex));
+    }
+
+    [Fact]
+    public void ASliceIsShownAgainWhenTheLegendIsGone()
+    {
+        // Arrange
+        using var view = Chart(10, 30, 60);
+        view.LegendToggleEnabled = true;
+        using var first = view.Paint(340, 340);
+        Tap(view, LegendItem(view, 1));
+        using var second = view.Paint(340, 340);
+
+        // Act
+        view.LegendVisible = false;
+        using var third = view.Paint(340, 340);
+
+        // Assert
+        Assert.Equal([0, 1, 2], view.ChartLayout.Slices.Select(static x => x.DataIndex));
+    }
+
+    [Fact]
     public void TheLastVisibleSliceCannotBeHidden()
     {
         // Arrange

@@ -279,6 +279,26 @@ public sealed class ClamChartViewTests
     }
 
     [Fact]
+    public void DisposeReleasesTheAxesThatAreStillItsOwn()
+    {
+        // Arrange
+        var axis = new NumericAxis();
+        var second = new NumericAxis();
+        var shared = new CategoryAxis();
+        var view = new TestClamChartView { XAxis = shared, YAxis = axis, SecondaryYAxis = second };
+        using var other = new TestClamChartView { XAxis = shared };
+
+        // Act
+        view.Dispose();
+
+        // Assert
+        Assert.Null(axis.Owner);
+        Assert.Null(axis.Parent);
+        Assert.Null(second.Owner);
+        Assert.Same(other, shared.Owner);
+    }
+
+    [Fact]
     public void AListWithItemsOfAnotherChartIsRejectedAndNotWatched()
     {
         // Arrange

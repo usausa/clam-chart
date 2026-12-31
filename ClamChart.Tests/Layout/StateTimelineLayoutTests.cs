@@ -294,6 +294,23 @@ public sealed class StateTimelineLayoutTests
         Assert.Equal(expected, StateTimelineLayout.FormatDuration((long)(milliseconds * TimeSpan.TicksPerMillisecond)));
     }
 
+    [Theory]
+    [InlineData("Running", true)]
+    [InlineData("Waiting for a reply", false)]
+    public void LegendOnTheSideIsHiddenWhenThePlotWouldBeTooNarrow(string state, bool visible)
+    {
+        // Arrange
+        StateTimelineEntry[] entries = [Text(0, "web", 0, state), Text(1, "web", 2, "Idle")];
+
+        // Act
+        var layout = Layout(entries, new StateTimelineLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Right });
+        var plain = Layout(entries, new StateTimelineLayoutOptions { LegendVisible = false });
+
+        // Assert
+        Assert.Equal(visible, layout.Legend.IsVisible);
+        Assert.Equal(!visible, layout.Plot == plain.Plot);
+    }
+
     private static long Ticks(double hours) => Origin.AddHours(hours).Ticks;
 
     private static double Hours(double ticks) => (ticks - Origin.Ticks) / TimeSpan.TicksPerHour;

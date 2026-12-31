@@ -179,7 +179,7 @@
                                     Style="{StaticResource SheetButton}"
                                     Command="{Binding SelectMarkersCommand}"
                                     CommandParameter="{x:Int32 3}"
-                                    Text="高安">
+                                    Text="最大・最小">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
                                                  Binding="{Binding MarkersIndex}"

@@ -496,10 +496,9 @@ internal sealed class StateTimelineLayout
             return new ChartRect(area.X, top ? area.Y + used : area.Y, area.Width, area.Height - used);
         }
 
-        var width = Legend.MeasureColumn(legendEntries, area.Height, measurer, style.LegendFontSize, style.LegendMarkerSize);
-        if (area.Width - width - LegendGap < width * 2)
+        var width = Legend.MeasureSide(legendEntries, area.Width, area.Height, LegendGap, measurer, style.LegendFontSize, style.LegendMarkerSize);
+        if (!Legend.IsVisible)
         {
-            Legend.Clear();
             return area;
         }
 

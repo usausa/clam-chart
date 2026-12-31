@@ -126,6 +126,7 @@ public partial class ClamChartView : ChartViewBase
         Interpolator.Dispose();
         ReleaseSeries();
         ReleaseAnnotations();
+        ReleaseAxes();
     }
 
     internal override void OnAttached()
@@ -229,9 +230,10 @@ public partial class ClamChartView : ChartViewBase
                 continue;
             }
 
-            var x = layout.Geometries[s].X;
-            var y = item.Data.Y;
-            var lows = layout.Geometries[s].IsRange ? layout.Geometries[s].Start : y;
+            var geometry = layout.Geometries[s];
+            var x = geometry.X;
+            var y = geometry.IsRange ? geometry.Value : item.Data.Y;
+            var lows = geometry.IsRange ? geometry.Start : y;
             var count = 0;
             var minimum = -1;
             var maximum = -1;

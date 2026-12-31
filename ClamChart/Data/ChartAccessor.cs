@@ -12,7 +12,7 @@ internal abstract class ChartAccessor
 
     public virtual double GetTime(object? item, ChartClock clock) => throw CreateKindException();
 
-    public virtual long GetTicks(object item, ChartClock clock) => throw CreateKindException();
+    public virtual long? GetTicks(object item, ChartClock clock) => throw CreateKindException();
 
     public virtual string? GetText(object? item) => throw CreateKindException();
 

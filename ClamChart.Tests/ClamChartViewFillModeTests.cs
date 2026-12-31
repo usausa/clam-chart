@@ -174,6 +174,127 @@ public sealed class ClamChartViewFillModeTests
     }
 
     [Theory]
+    [InlineData(false, ChartOrientation.Vertical, false)]
+    [InlineData(false, ChartOrientation.Vertical, true)]
+    [InlineData(false, ChartOrientation.Horizontal, false)]
+    [InlineData(true, ChartOrientation.Vertical, false)]
+    [InlineData(true, ChartOrientation.Vertical, true)]
+    [InlineData(true, ChartOrientation.Horizontal, true)]
+    public void AValueBeyondTheAxisIsDeepestAtTheEndOfTheAxis(bool bar, ChartOrientation orientation, bool inversed)
+    {
+        // Arrange
+        using var view = bar ? Bars(-10, 10, 1000, -1000) : Areas(-10, 10, 1000, 1000, -1000, -1000);
+        using var expected = bar ? Bars(-10, 10, 10, -10) : Areas(-10, 10, 10, 10, -10, -10);
+        foreach (var item in new[] { view, expected })
+        {
+            item.Orientation = orientation;
+            item.YAxis!.IsInversed = inversed;
+            item.FillMode = ChartFillMode.Gradient;
+        }
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+        using var other = expected.Paint(360, 240);
+
+        // Assert
+        foreach (var (x, sign) in new[] { (bar ? 0 : 0.5, 1), (bar ? 1 : 2.5, -1) })
+        {
+            foreach (var value in new[] { 1d, 5, 9 })
+            {
+                var alpha = GetAlphaAt(bitmap, view, x, value * sign);
+                Assert.InRange(alpha - GetAlphaAt(other, expected, x, value * sign), -1, 1);
+                Assert.True((value < 9) || (alpha > 220));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFillWhosePointsAreOutsideTheViewFades(bool bar)
+    {
+        // Arrange
+        ChartSeries series = bar ? new BarSeries() : new AreaSeries { FillOpacity = 1, Thickness = 0 };
+        series.ItemsSource = new List<ChartPoint> { new(0, 10), new(4, 10) };
+        series.Color = Colors.Blue;
+        using var view = Chart(series);
+        view.XAxis = new NumericAxis { Minimum = 0.05, Maximum = 3.95, NiceRange = false, GridLinesVisible = false };
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 10, GridLinesVisible = false };
+        view.FillMode = ChartFillMode.Gradient;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        foreach (var x in new[] { 0.07, 3.93 })
+        {
+            Assert.InRange(GetAlphaAt(bitmap, view, x, 9.5), 235, 255);
+            Assert.InRange(GetAlphaAt(bitmap, view, x, 0.5), 5, 130);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void APointWithoutAFillInTheViewDoesNotDecideTheDeepestColor(bool bar, bool gap)
+    {
+        // Arrange
+        var points = gap
+            ? new List<ChartPoint> { new(0, 100), new(1, Double.NaN), new(2, 10), new(3, 10), new(4, Double.NaN), new(5, 100) }
+            : [new(0, 100), new(1, 10), new(2, 10), new(3, 10), new(4, 10), new(5, 100)];
+        ChartSeries series = bar ? new BarSeries() : new AreaSeries { FillOpacity = 1, Thickness = 0 };
+        series.ItemsSource = points;
+        series.Color = Colors.Blue;
+        using var view = Chart(series);
+        view.XAxis = new NumericAxis { Minimum = gap ? 0.5 : 1.2, Maximum = gap ? 4.5 : 3.8, NiceRange = false, GridLinesVisible = false };
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 100, GridLinesVisible = false };
+        view.FillMode = ChartFillMode.Gradient;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.InRange(GetAlphaAt(bitmap, view, bar ? 3 : 2.5, 9), 220, 255);
+    }
+
+    [Theory]
+    [InlineData(10, 2, 1.1)]
+    [InlineData(2, 10, 2.9)]
+    [InlineData(-10, -2, 1.1)]
+    [InlineData(-2, -10, 2.9)]
+    public void AnEndOfALineOutsideTheViewDecidesTheDeepestColor(double first, double second, double x)
+    {
+        // Arrange
+        using var view = Chart(new AreaSeries { ItemsSource = new List<ChartPoint> { new(0, first), new(4, second) }, Color = Colors.Blue, FillOpacity = 1, Thickness = 0 });
+        view.XAxis = new NumericAxis { Minimum = 1, Maximum = 3, NiceRange = false, GridLinesVisible = false };
+        view.YAxis = new NumericAxis { Minimum = -10, Maximum = 10, GridLinesVisible = false };
+        view.FillMode = ChartFillMode.Gradient;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.InRange(GetAlphaAt(bitmap, view, x, first > 0 ? 5 : -5), 115, 140);
+    }
+
+    [Fact]
+    public void ALineBetweenConnectedPointsDecidesTheDeepestColor()
+    {
+        // Arrange
+        using var view = Chart(new AreaSeries { ItemsSource = new List<ChartPoint> { new(0, 10), new(2, Double.NaN), new(4, 10) }, ConnectNulls = true, Color = Colors.Blue, FillOpacity = 1, Thickness = 0 });
+        view.XAxis = new NumericAxis { Minimum = 1, Maximum = 3, NiceRange = false, GridLinesVisible = false };
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 10, GridLinesVisible = false };
+        view.FillMode = ChartFillMode.Gradient;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.InRange(GetAlphaAt(bitmap, view, 2, 0.5), 5, 30);
+    }
+
+    [Theory]
     [InlineData(20, 40, 30, 22, true)]
     [InlineData(-40, -20, -30, -22, false)]
     public void TheNearestEndOfTheAxisIsTheBaselineWhenZeroIsOutside(double minimum, double maximum, double value, double near, bool positive)
@@ -412,6 +533,13 @@ public sealed class ClamChartViewFillModeTests
     }
 
     private static double GetX(TestClamChartView view, double value) => view.ChartLayout.XAxis.ToPixel(value);
+
+    private static int GetAlphaAt(SKBitmap bitmap, TestClamChartView view, double x, double y)
+    {
+        var along = GetX(view, x);
+        var across = view.ChartLayout.YAxis.ToPixel(y);
+        return view.Orientation == ChartOrientation.Vertical ? GetAlpha(bitmap, along, across) : GetAlpha(bitmap, across, along);
+    }
 
     private static TestClamChartView Lines(double[] pattern)
     {

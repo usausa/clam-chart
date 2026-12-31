@@ -237,6 +237,52 @@ public sealed class ClamChartViewLegendValueTests
         Assert.True(view.Series[1].IsVisible);
     }
 
+    [Theory]
+    [InlineData(ChartLegendPosition.Left)]
+    [InlineData(ChartLegendPosition.Right)]
+    public void ASideListPutsTheValuesUnderTheNamesBeforeItIsHidden(ChartLegendPosition position)
+    {
+        // Arrange
+        using var view = Chart(ChartLegendMode.List, ChartLegendValues.Last | ChartLegendValues.Max, new LineSeries { Title = "Tokyo", ItemsSource = new List<double> { 12, 56 } }, new LineSeries { Title = "Osaka", ItemsSource = new List<double> { 12, 56 } });
+        view.LegendPosition = position;
+        view.Density = ChartDensity.Full;
+        var rows = new List<int>();
+        for (var width = 600; width >= 120; width -= 10)
+        {
+            // Act
+            using var bitmap = view.Paint(width, 240);
+
+            // Assert
+            var legend = view.ChartLayout.Legend;
+            var plot = view.ChartLayout.PlotBounds;
+            rows.Add(legend.IsVisible ? legend.Cells.Select(static x => x.Bounds.Y).Distinct().Count() : 0);
+            Assert.True(!legend.IsVisible || (plot.Width >= (legend.Bounds.Width * 2) - 0.001));
+            Assert.All(legend.Cells, x => Assert.True((x.Bounds.X >= legend.Bounds.X) && (x.Bounds.Right <= legend.Bounds.Right + 0.001)));
+        }
+
+        Assert.Equal([2, 4, 0], rows.Distinct());
+    }
+
+    [Fact]
+    public void ASideTableThatDoesNotFitIsHidden()
+    {
+        // Arrange
+        using var view = Chart(ChartLegendMode.Table, ChartLegendValues.Last, new LineSeries { Title = "A", ItemsSource = new List<double> { 12, 56 } });
+        view.LegendPosition = ChartLegendPosition.Right;
+        view.LegendWidth = 150;
+        view.Density = ChartDensity.Full;
+
+        // Act
+        using var wide = view.Paint(600, 240);
+        var shown = view.ChartLayout.Legend.Bounds.Width;
+        using var narrow = view.Paint(400, 240);
+
+        // Assert
+        Assert.Equal(150, shown);
+        Assert.False(view.ChartLayout.Legend.IsVisible);
+        Assert.Equal(392, view.ChartLayout.PlotBounds.Right, 6);
+    }
+
     private static bool Overlaps(ChartRect bounds, ChartRect other) =>
         (bounds.X < other.Right - 0.01) && (other.X < bounds.Right - 0.01) && (bounds.Y < other.Bottom - 0.01) && (other.Y < bounds.Bottom - 0.01);
 

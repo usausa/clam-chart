@@ -302,6 +302,115 @@ public sealed class LegendLayoutTests
         Assert.Equal(108, legend.Items[0].TextMaxWidth);
     }
 
+    [Fact]
+    public void AnItemWhoseValuesDoNotFitStartsANewRow()
+    {
+        // Arrange
+        var legend = new LegendLayout();
+
+        // Act
+        legend.MeasureRows([new LegendEntry(0, "AAAA", LegendMarkerKind.Dot), new LegendEntry(1, "AB", LegendMarkerKind.Dot, null, ["12345"])], 100, Measurer, FontSize, MarkerSize);
+
+        // Assert
+        Assert.Equal(new ChartRect(0, 18, 60, 14), legend.Items[1].Bounds);
+        Assert.Equal(new ChartRect(30, 18, 30, 14), Assert.Single(legend.Cells).Bounds);
+    }
+
+    [Theory]
+    [InlineData(8, 14, 28)]
+    [InlineData(20, 17, 34)]
+    public void TheCountFollowsTheWrappedValues(double markerSize, double y, double expected)
+    {
+        // Arrange
+        var legend = new LegendLayout();
+        var entries = new[] { new LegendEntry(0, "AB", LegendMarkerKind.Dot, null, ["1234567890", "123"]), new LegendEntry(1, "AB", LegendMarkerKind.Dot) };
+
+        // Act
+        var height = legend.MeasureRows(entries, 92 + markerSize, Measurer, FontSize, markerSize, 1);
+
+        // Assert
+        Assert.Equal(1, legend.OverflowCount);
+        Assert.Single(legend.Items);
+        Assert.Equal(new ChartRect(legend.Cells[1].Bounds.Right + 12, y, 12, 14), legend.OverflowBounds);
+        Assert.Equal(y, legend.Cells[1].Bounds.Y);
+        Assert.Equal(expected, height);
+        Assert.Equal(expected, legend.Items[0].Bounds.Bottom);
+    }
+
+    [Fact]
+    public void ASideColumnWithRoomKeepsTheValuesBesideTheNames()
+    {
+        // Arrange
+        var legend = new LegendLayout();
+
+        // Act
+        var width = legend.MeasureSide([new LegendEntry(0, "ABCD", LegendMarkerKind.Dot, "1234567890")], 314, 100, 8, Measurer, FontSize, MarkerSize);
+
+        // Assert
+        Assert.Equal(102, width);
+        Assert.Equal(new ChartRect(42, 0, 60, 14), legend.Items[0].Value);
+        Assert.Equal(new ChartRect(0, 0, 102, 14), legend.Items[0].Bounds);
+    }
+
+    [Theory]
+    [InlineData(313, true)]
+    [InlineData(224, true)]
+    [InlineData(223, false)]
+    public void ASideColumnWithoutRoomPutsTheValueUnderTheName(double available, bool visible)
+    {
+        // Arrange
+        var legend = new LegendLayout();
+
+        // Act
+        var width = legend.MeasureSide([new LegendEntry(0, "ABCD", LegendMarkerKind.Dot, "1234567890"), new LegendEntry(1, "AB", LegendMarkerKind.Dot, "12")], available, 100, 8, Measurer, FontSize, MarkerSize);
+
+        // Assert
+        Assert.Equal(visible, legend.IsVisible);
+        Assert.Equal(visible ? 72 : 0, width);
+        if (visible)
+        {
+            Assert.Equal(new ChartRect(0, 0, 72, 28), legend.Items[0].Bounds);
+            Assert.Equal(new ChartRect(12, 0, 24, 14), legend.Items[0].Text);
+            Assert.Equal(new ChartRect(12, 14, 60, 14), legend.Items[0].Value);
+            Assert.Equal(new ChartRect(0, 32, 72, 28), legend.Items[1].Bounds);
+            Assert.Equal(new ChartRect(12, 46, 12, 14), legend.Items[1].Value);
+        }
+    }
+
+    [Theory]
+    [InlineData("ABCD", true)]
+    [InlineData("ABCDEFGHIJKLMN", true)]
+    [InlineData("ABCDEFGHIJKLMNO", false)]
+    public void ASideColumnIsNarrowedDownToTheNames(string name, bool visible)
+    {
+        // Arrange
+        var legend = new LegendLayout();
+
+        // Act
+        var width = legend.MeasureSide([new LegendEntry(0, name, LegendMarkerKind.Dot, null, ["12345", "67890"])], 308, 100, 8, Measurer, FontSize, MarkerSize);
+
+        // Assert
+        Assert.Equal(visible, legend.IsVisible);
+        Assert.Equal(visible ? 100 : 0, width);
+        Assert.Equal(visible ? 2 : 0, legend.Cells.Count);
+        Assert.All(legend.Cells, static x => Assert.True(x.Bounds.Right <= 100));
+        Assert.All(legend.Cells.Skip(1), static x => Assert.Equal(14, x.Bounds.Y));
+    }
+
+    [Fact]
+    public void ASideColumnWithoutValuesIsHiddenWhenItDoesNotFit()
+    {
+        // Arrange
+        var legend = new LegendLayout();
+
+        // Act
+        legend.MeasureSide(Entries(LegendMarkerKind.Dot, "ABCD"), 115, 100, 8, Measurer, FontSize, MarkerSize);
+
+        // Assert
+        Assert.False(legend.IsVisible);
+        Assert.Empty(legend.Items);
+    }
+
     private static LegendEntry[] Entries(LegendMarkerKind marker, params string[] texts) =>
         texts.Select((x, i) => new LegendEntry(i, x, marker)).ToArray();
 }

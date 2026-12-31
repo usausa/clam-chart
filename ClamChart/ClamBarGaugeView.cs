@@ -285,7 +285,7 @@ public partial class ClamBarGaugeView : ChartViewBase
     protected override void OnPropertyChanged(string? propertyName = null)
     {
         base.OnPropertyChanged(propertyName);
-        if (propertyName is nameof(ChartStyle) or nameof(ContentPadding) or nameof(Density))
+        if (propertyName is nameof(ContentPadding) or nameof(Density) or nameof(LegendFontSize) or nameof(FontFamily) or nameof(CompactSize) or nameof(MinimalSize))
         {
             InvalidateHeight();
         }

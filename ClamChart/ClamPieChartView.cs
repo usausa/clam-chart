@@ -398,7 +398,7 @@ public partial class ClamPieChartView : ChartViewBase
         var selectable = IsSelectable;
         var center = (CenterValueFormatter is not null) || (CenterValueConverter is not null) || !centerValueFormat.IsDefault;
         var legendVisible = LegendVisible ?? (density == ChartDensity.Full);
-        if (!legendVisible && (hiddenLabels.Count > 0))
+        if (!legendVisible && !IsSnapshot && (hiddenLabels.Count > 0))
         {
             hiddenLabels.Clear();
             hiddenChanged = true;

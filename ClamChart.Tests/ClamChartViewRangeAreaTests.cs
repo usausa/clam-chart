@@ -90,6 +90,216 @@ public sealed class ClamChartViewRangeAreaTests
         Assert.Equal("10 – 20", view.GetTrackingText(0, 0).Text);
     }
 
+    [Fact]
+    public void SwappedEndsAreReportedByTheHighEnd()
+    {
+        // Arrange
+        using var view = Bands(0, 30, (20, 10), (25, 12), (20, 10));
+        view.Culture = CultureInfo.InvariantCulture;
+        view.TrackballMode = ChartTrackballMode.Touch;
+        List<double> taps = [];
+        List<double> tracked = [];
+        view.ItemTapped += (_, e) => taps.Add(e.Y);
+        view.TooltipFormatter = x =>
+        {
+            tracked.Add(x.Y);
+            return "row";
+        };
+        using var bitmap = view.Paint(360, 240);
+        var point = new Point(GetX(view, 1), GetY(view, 15));
+
+        // Act
+        view.HandleTouch(1, SKTouchAction.Pressed, point, 0);
+        view.HandleTouch(1, SKTouchAction.Released, point, 10);
+
+        // Assert
+        Assert.Equal([25d], taps);
+        Assert.Equal([25d], tracked);
+        Assert.Equal("3 points, max 25 (C1), min 10 (C0)", SemanticProperties.GetDescription(view));
+    }
+
+    [Theory]
+    [InlineData(ChartSelectionMode.Item, false, ChartOrientation.Vertical)]
+    [InlineData(ChartSelectionMode.Item, true, ChartOrientation.Vertical)]
+    [InlineData(ChartSelectionMode.Category, false, ChartOrientation.Vertical)]
+    [InlineData(ChartSelectionMode.Category, true, ChartOrientation.Horizontal)]
+    public void TheSelectedPointIsMarkedAtBothEnds(ChartSelectionMode mode, bool multiple, ChartOrientation orientation)
+    {
+        // Arrange
+        using var view = Bands(0, 30, (10, 20), (12, 25), (10, 20), (10, 20));
+        view.Orientation = orientation;
+        view.AnimationEnabled = false;
+        view.SelectionMode = mode;
+        view.MultiSelectEnabled = multiple;
+        using var before = view.Paint(360, 240);
+
+        // Act
+        foreach (var x in multiple ? new[] { 1, 2 } : [1])
+        {
+            var point = orientation == ChartOrientation.Vertical ? new Point(GetX(view, x), GetY(view, 15)) : new Point(GetY(view, 15), GetX(view, x));
+            view.HandleTouch(1, SKTouchAction.Pressed, point, 0);
+            view.HandleTouch(1, SKTouchAction.Released, point, 10);
+        }
+
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.Equal((false, false), GetMarks(before, view, 1, 12, 25));
+        Assert.Equal((true, true), GetMarks(bitmap, view, 1, 12, 25));
+        Assert.Equal((multiple, multiple), GetMarks(bitmap, view, 2, 10, 20));
+        Assert.Equal((false, false), GetMarks(bitmap, view, 3, 10, 20));
+    }
+
+    [Fact]
+    public void TheMarksOfTheSelectedPointGrow()
+    {
+        // Arrange
+        using var view = Bands(0, 30, (10, 20), (12, 25), (10, 20));
+        var driver = new TestAnimationDriver();
+        view.AnimationDriver = driver;
+        view.EntranceAnimation = ChartEntranceAnimation.None;
+        view.AnimationEasing = Easing.Linear;
+        view.SelectionMode = ChartSelectionMode.Item;
+        view.OnAttached();
+        using var first = view.Paint(360, 240);
+        var point = new Point(GetX(view, 1), GetY(view, 15));
+        view.HandleTouch(1, SKTouchAction.Pressed, point, 0);
+        view.HandleTouch(1, SKTouchAction.Released, point, 10);
+
+        // Act
+        driver.Frame("ClamChartViewSelection", 0.1);
+        using var early = view.Paint(360, 240);
+        driver.Frame("ClamChartViewSelection", 1);
+        using var late = view.Paint(360, 240);
+
+        // Assert
+        Assert.InRange(CountMark(early), 1, CountMark(late) - 20);
+
+        int CountMark(SKBitmap bitmap) => CountPixels(bitmap, GetX(view, 1) - 6, GetY(view, 25) - 6, 12, 12, static x => x == Blue);
+    }
+
+    [Fact]
+    public void APointWithoutANeighborIsMarkedAtBothEnds()
+    {
+        // Arrange
+        using var view = Bands(0, 30, (10, 20), (null, 20), (12, 25), (10, null), (10, 20), (10, 20));
+        using var single = Bands(0, 30, (12, 25));
+        using var hidden = Bands(0, 30, (12, 25));
+        hidden.Series[0].IsVisible = false;
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+        using var other = single.Paint(360, 240);
+        using var empty = hidden.Paint(360, 240);
+
+        // Assert
+        Assert.Equal((true, true), GetMarks(bitmap, view, 0, 10, 20));
+        Assert.Equal((false, false), GetMarks(bitmap, view, 1, 10, 20));
+        Assert.Equal((true, true), GetMarks(bitmap, view, 2, 12, 25));
+        Assert.Equal((false, false), GetMarks(bitmap, view, 4, 10, 20));
+        Assert.Equal((false, false), GetMarks(bitmap, view, 5, 10, 20));
+        Assert.Equal((true, true), GetMarks(other, single, 0, 12, 25));
+        Assert.Equal((false, false), GetMarks(empty, hidden, 0, 12, 25));
+    }
+
+    [Fact]
+    public void AHiddenPointWithoutANeighborLeavesTheOtherSeriesWhole()
+    {
+        // Arrange
+        var band = Band((12, 25));
+        band.IsVisible = false;
+        using var view = Chart(new AreaSeries { ItemsSource = new List<ChartEntry> { new("C0", 30), new("C1", 30) }, FillOpacity = 1, Color = Colors.Red, ShowMarkers = ChartVisibilityMode.Never }, band);
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 30, GridLinesVisible = false };
+
+        // Act
+        using var hidden = view.Paint(360, 240);
+        band.IsVisible = true;
+        using var shown = view.Paint(360, 240);
+
+        // Assert
+        Assert.Equal(255, GetAlpha(hidden, GetX(view, 0) + 5, GetY(view, 12)));
+        Assert.Equal(0, GetAlpha(shown, GetX(view, 0) + 5, GetY(view, 12)));
+    }
+
+    [Fact]
+    public void APointWithoutANeighborIsDimmedByTheSelectionOfAnotherSeries()
+    {
+        // Arrange
+        using var view = Chart(Band((12, 25)), new LineSeries { ItemsSource = new List<ChartEntry> { new("C0", 5), new("C1", 5) } });
+        view.YAxis = new NumericAxis { Minimum = 0, Maximum = 30, GridLinesVisible = false };
+        view.AnimationEnabled = false;
+        view.SelectionMode = ChartSelectionMode.Item;
+        using var before = view.Paint(360, 240);
+        var point = new Point(GetX(view, 1), GetY(view, 5));
+
+        // Act
+        view.HandleTouch(1, SKTouchAction.Pressed, point, 0);
+        view.HandleTouch(1, SKTouchAction.Released, point, 10);
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.Equal(255, GetAlpha(before, GetX(view, 0), GetY(view, 25)));
+        Assert.InRange(GetAlpha(bitmap, GetX(view, 0), GetY(view, 25)), 85, 95);
+    }
+
+    [Fact]
+    public void TheMarksOpenFromTheMiddleWithTheGrowEntrance()
+    {
+        // Arrange
+        using var view = Bands(0, 30, (10, 20), (null, null), (10, 20));
+        var driver = new TestAnimationDriver();
+        view.AnimationDriver = driver;
+        view.EntranceAnimation = ChartEntranceAnimation.Grow;
+        view.AnimationEasing = Easing.Linear;
+        view.OnAttached();
+        using var first = view.Paint(360, 240);
+
+        // Act
+        driver.Frame("ClamChartViewData", 0.8);
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        var offset = 5 * (0.8 - 0.3) / 0.7;
+        Assert.InRange(GetAlpha(bitmap, GetX(view, 2), GetY(view, 15 + offset)), 75, 95);
+        Assert.InRange(GetAlpha(bitmap, GetX(view, 2), GetY(view, 15 - offset)), 75, 95);
+        Assert.Equal(0, GetAlpha(bitmap, GetX(view, 2), GetY(view, 20)));
+    }
+
+    [Fact]
+    public void APointWithoutANeighborIsColoredByTheThresholdOfEachEnd()
+    {
+        // Arrange
+        using var view = Bands(0, 30, (10, 20));
+        view.Series[0].Thresholds.Add(new ChartThreshold { Value = 15, Color = Colors.Red });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(IsRed(GetPixel(bitmap, GetX(view, 0), GetY(view, 20))));
+        Assert.True(IsBlue(GetPixel(bitmap, GetX(view, 0), GetY(view, 10))));
+    }
+
+    [Fact]
+    public void ABandWithoutLowValuesShowsTheEmptyText()
+    {
+        // Arrange
+        using var view = Chart(Band((null, 20), (null, 10)));
+        using var empty = Chart();
+        using var filled = Chart(Band((null, 20), (5, 10)));
+        view.EmptyText = empty.EmptyText = filled.EmptyText = "No data";
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+        using var expected = empty.Paint(360, 240);
+        using var other = filled.Paint(360, 240);
+
+        // Assert
+        Assert.Equal(expected.Bytes, bitmap.Bytes);
+        Assert.NotEqual(expected.Bytes, other.Bytes);
+        Assert.Equal((true, true), GetMarks(other, filled, 1, 5, 10));
+    }
+
     [Theory]
     [InlineData(null, 20d)]
     [InlineData(10d, null)]
@@ -469,6 +679,14 @@ public sealed class ClamChartViewRangeAreaTests
         return view.Orientation == ChartOrientation.Vertical
             ? CountPixels(bitmap, along - 1.5, across, 3, 0.5, static c => c.Alpha > 0) > 0
             : CountPixels(bitmap, across, along - 1.5, 0.5, 3, static c => c.Alpha > 0) > 0;
+    }
+
+    private static (bool Low, bool High) GetMarks(SKBitmap bitmap, TestClamChartView view, double x, double low, double high)
+    {
+        return (IsMarked(low), IsMarked(high));
+
+        bool IsMarked(double value) =>
+            GetPixel(bitmap, view.Orientation == ChartOrientation.Vertical ? GetX(view, x) : GetY(view, value), view.Orientation == ChartOrientation.Vertical ? GetY(view, value) : GetX(view, x)) == Blue;
     }
 
     private static bool IsRed(SKColor color) => (color.Red > 200) && (color.Blue < 60);

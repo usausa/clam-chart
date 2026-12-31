@@ -44,6 +44,22 @@ public sealed class ClamRadialBarViewThresholdLabelTests
         Assert.All(layout.Labels, x => Assert.True(CountPixels(bitmap, x.Bounds.X, x.Bounds.Y, x.Bounds.Width, x.Bounds.Height, static c => c.Alpha > 0) > 20));
     }
 
+    [Fact]
+    public void TheLabelsUseTheSecondaryTextColor()
+    {
+        // Arrange
+        using var view = Ring(25, 75);
+        view.SecondaryTextColor = Colors.Red;
+        view.MutedTextColor = Colors.Blue;
+
+        // Act
+        using var bitmap = view.Paint(300, 300);
+
+        // Assert
+        Assert.All(view.ChartLayout.Labels, x => Assert.True(CountPixels(bitmap, x.Bounds.X, x.Bounds.Y, x.Bounds.Width, x.Bounds.Height, static c => (c.Red > 200) && (c.Blue < 50)) > 10));
+        Assert.All(view.ChartLayout.Labels, x => Assert.Equal(0, CountPixels(bitmap, x.Bounds.X, x.Bounds.Y, x.Bounds.Width, x.Bounds.Height, static c => c.Blue > 100)));
+    }
+
     [Theory]
     [InlineData(0, 360, false, ChartCapStyle.Flat)]
     [InlineData(0, 360, true, ChartCapStyle.Flat)]

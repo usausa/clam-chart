@@ -138,6 +138,29 @@ public sealed class ClamStateTimelineViewTests
         Assert.All(axis.Labels, x => Assert.Equal(ChartDateTime.FromTicks(x.Value).ToString(axis.TimeInterval.GetTickFormat(x.Value, ChartClock.Utc, ChartCulture.IsDayFirst(gregorian)), gregorian), x.Text));
     }
 
+    [Fact]
+    public void ANullEndLastsUntilTheNextStartAndANullStartIsLeftOut()
+    {
+        // Arrange
+        using var view = Servers();
+        view.ValueAccessors = new ChartAccessorCollection<Span>
+        {
+            { "server", static _ => "web" },
+            { "start", static x => x.Start },
+            { "end", static x => x.End },
+            { "state", static x => x.State }
+        };
+        view.ItemsSource = new List<Span> { new(Origin, Origin.AddHours(1), "Running"), new(null, null, "Lost"), new(Origin.AddHours(2), null, "Stopped"), new(Origin.AddHours(5), null, "Running") };
+
+        // Act
+        using var bitmap = view.Paint(360, 200);
+
+        // Assert
+        Assert.Equal(
+            [(0, Origin.Ticks, Origin.AddHours(1).Ticks), (2, Origin.AddHours(2).Ticks, Origin.AddHours(5).Ticks), (3, Origin.AddHours(5).Ticks, null)],
+            view.ChartLayout.Segments.Select(static x => (x.DataIndex, (long)x.Start, (long?)x.End)));
+    }
+
     private static List<TestStateItem> Items() =>
     [
         new("web", Origin, "Running"),
@@ -157,4 +180,6 @@ public sealed class ClamStateTimelineViewTests
             StateKey = "state",
             ItemsSource = Items()
         };
+
+    private sealed record Span(DateTime? Start, DateTime? End, string State);
 }

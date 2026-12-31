@@ -89,7 +89,7 @@
                             </Button>
                         </Grid>
                         <Label Style="{StaticResource SheetTitle}"
-                               Text="欠けた値" />
+                               Text="欠損値" />
                         <Grid Style="{StaticResource SheetGrid}"
                               ColumnDefinitions="*,*,*">
                             <Button Grid.Column="0"

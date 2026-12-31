@@ -25,6 +25,33 @@ public sealed class ChartAccessorCollectionTests
     }
 
     [Fact]
+    public void ANullDateIsAMissingValue()
+    {
+        // Arrange
+        var date = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var accessors = new ChartAccessorCollection<Stamp>
+        {
+            { "date", static x => x.Date },
+            { "time", static x => x.Time }
+        };
+        IChartAccessorProvider provider = accessors;
+
+        // Act & Assert
+        foreach (var (key, type) in new[] { ("date", typeof(DateTime?)), ("time", typeof(DateTimeOffset?)) })
+        {
+            var accessor = provider.FindAccessor(key)!;
+            Assert.Equal(ChartValueKind.Time, accessor.Kind);
+            Assert.Equal(typeof(Stamp), accessor.ItemType);
+            Assert.Equal(type, accessor.ValueType);
+            Assert.Equal(date.Ticks, accessor.GetTicks(new Stamp(date, new DateTimeOffset(date)), ChartClock.Utc));
+            Assert.Equal(date.Ticks, accessor.GetTime(new Stamp(date, new DateTimeOffset(date)), ChartClock.Utc));
+            Assert.Null(accessor.GetTicks(new Stamp(null, null), ChartClock.Utc));
+            Assert.Equal(Double.NaN, accessor.GetTime(new Stamp(null, null), ChartClock.Utc));
+            Assert.Equal(Double.NaN, accessor.GetTime(null, ChartClock.Utc));
+        }
+    }
+
+    [Fact]
     public void DuplicateKeysAreRejected()
     {
         // Arrange
@@ -36,4 +63,6 @@ public sealed class ChartAccessorCollectionTests
         // Act & Assert
         Assert.Throws<ArgumentException>(() => accessors.Add("sales", static x => x.Target));
     }
+
+    private sealed record Stamp(DateTime? Date, DateTimeOffset? Time);
 }

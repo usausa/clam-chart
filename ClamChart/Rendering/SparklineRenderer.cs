@@ -370,7 +370,7 @@ internal sealed partial class SparklineRenderer : IDisposable
             {
                 if (Single.IsFinite(across[i]) && (across[i] < value))
                 {
-                    value = across[i];
+                    value = Math.Max(across[i], (float)layout.Plot.Y);
                 }
             }
 

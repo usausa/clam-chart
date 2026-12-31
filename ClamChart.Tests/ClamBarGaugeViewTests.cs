@@ -163,6 +163,34 @@ public sealed class ClamBarGaugeViewTests
     }
 
     [Fact]
+    public void AutoHeightIsMeasuredAgainWhenTheStyleChanges()
+    {
+        // Arrange
+        using var view = Gauge([new ChartEntry("A", 10)]);
+        var before = view.MeasureFor(300);
+        var count = 0;
+        view.MeasureInvalidated += (_, _) => count++;
+
+        // Act
+        view.LegendFontSize = 24;
+        var font = (count, view.MeasureFor(300).Height);
+        view.FontFamily = "serif";
+        var family = count;
+        view.CompactSize = new Size(200, 100);
+        var compact = (count, view.MeasureFor(300).Height);
+        view.MinimalSize = new Size(120, 60);
+        var minimal = count;
+
+        // Assert
+        Assert.Equal(1, font.count);
+        Assert.True(font.Height > before.Height);
+        Assert.Equal(2, family);
+        Assert.Equal(3, compact.count);
+        Assert.True(compact.Height > view.EffectiveStyle.LegendFontSize);
+        Assert.Equal(4, minimal);
+    }
+
+    [Fact]
     public void AutoHeightDecidesTheDensityByTheWidthOnly()
     {
         // Arrange

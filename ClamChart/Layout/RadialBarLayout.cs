@@ -298,10 +298,9 @@ internal sealed class RadialBarLayout
             return;
         }
 
-        var width = Legend.MeasureColumn(legendEntries, area.Height, measurer, style.LegendFontSize, style.LegendMarkerSize);
-        if (area.Width - width - LegendGap < width * 2)
+        var width = Legend.MeasureSide(legendEntries, area.Width, area.Height, LegendGap, measurer, style.LegendFontSize, style.LegendMarkerSize);
+        if (!Legend.IsVisible)
         {
-            Legend.Clear();
             return;
         }
 

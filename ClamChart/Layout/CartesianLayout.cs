@@ -225,8 +225,8 @@ internal sealed class CartesianLayout : IDisposable
         var right = Bounds.Right - GetVerticalExtent(AxisSide.Right, titleLineHeight);
         if (legendVisible && !legendRows)
         {
-            var legendWidth = MeasureLegendColumn(options, plotHeight, measurer, style);
-            if (!Legend.IsVisible || (right - left - legendWidth - LegendGap < legendWidth * 2))
+            var legendWidth = MeasureLegendSide(options, right - left, plotHeight, measurer, style);
+            if (!Legend.IsVisible)
             {
                 Legend.Clear();
             }
@@ -655,11 +655,17 @@ internal sealed class CartesianLayout : IDisposable
             ? Legend.MeasureTable(legendEntries, legendHeaders, legendValues, Bounds.Width, Bounds.Height * LegendTableHeightRatio, measurer, style.LegendFontSize, style.LegendMarkerSize, legendSortColumn, legendSortDescending)
             : Legend.MeasureRows(legendEntries, Bounds.Width, measurer, style.LegendFontSize, style.LegendMarkerSize, options.LegendMaxRows);
 
-    private double MeasureLegendColumn(CartesianLayoutOptions options, double height, IChartTextMeasurer measurer, ChartStyle style)
+    private double MeasureLegendSide(CartesianLayoutOptions options, double width, double height, IChartTextMeasurer measurer, ChartStyle style)
     {
         if (options.LegendMode != ChartLegendMode.Table)
         {
-            return Legend.MeasureColumn(legendEntries, height, measurer, style.LegendFontSize, style.LegendMarkerSize, options.LegendWidth);
+            return Legend.MeasureSide(legendEntries, width, height, LegendGap, measurer, style.LegendFontSize, style.LegendMarkerSize, options.LegendWidth);
+        }
+
+        if (width - options.LegendWidth - LegendGap < options.LegendWidth * LegendLayout.SidePlotRatio)
+        {
+            Legend.Clear();
+            return 0;
         }
 
         Legend.MeasureTable(legendEntries, legendHeaders, legendValues, options.LegendWidth, height, measurer, style.LegendFontSize, style.LegendMarkerSize, legendSortColumn, legendSortDescending);

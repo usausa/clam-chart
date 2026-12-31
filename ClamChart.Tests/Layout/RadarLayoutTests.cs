@@ -319,6 +319,23 @@ public sealed class RadarLayoutTests
         Assert.Equal("0.000001", RadarLayout.FormatValue(1e-6, series, layout.ValueFormatting));
     }
 
+    [Theory]
+    [InlineData(300, true)]
+    [InlineData(60, false)]
+    public void LegendOnTheSideIsHiddenWhenTheRadarWouldBeTooNarrow(double width, bool visible)
+    {
+        // Arrange
+        using var set = new TestSeriesSet();
+        set.AddEntries(ChartSeriesKind.Radar, [("A", 1), ("B", 2), ("C", 3)], title: "First");
+
+        // Act
+        var layout = Layout(set, new RadarLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Right }, width);
+
+        // Assert
+        Assert.Equal(visible, layout.Legend.IsVisible);
+        Assert.Equal(!visible, layout.PlotBounds == layout.Bounds);
+    }
+
     private static RadarLayout Layout(TestSeriesSet set, RadarLayoutOptions? options = null, double width = 200, double height = 200)
     {
         var layout = new RadarLayout();

@@ -250,11 +250,11 @@ public partial class ClamStateTimelineView : ChartViewBase
         {
             foreach (var item in list)
             {
-                if ((start is not null) && (state is not null) && (item is not null))
+                if ((start is not null) && (state is not null) && (item is not null) && (start.GetTicks(item, Clock) is { } ticks))
                 {
                     var text = state.Kind == ChartValueKind.Text ? state.GetText(item) : null;
                     var number = state.Kind == ChartValueKind.Number ? state.GetNumber(item) : Double.NaN;
-                    entries.Add(new StateTimelineEntry(items.Count, row?.GetText(item), start.GetTicks(item, Clock), end?.GetTicks(item, Clock), text, number));
+                    entries.Add(new StateTimelineEntry(items.Count, row?.GetText(item), ticks, end?.GetTicks(item, Clock), text, number));
                 }
 
                 items.Add(item);

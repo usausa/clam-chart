@@ -236,6 +236,19 @@ public sealed class PieLayoutTests
     }
 
     [Fact]
+    public void TheValueGoesUnderTheNameBeforeTheLegendIsHidden()
+    {
+        // Act
+        var layout = Layout([1, 1], new PieLayoutOptions { LegendVisible = true, LegendPosition = ChartLegendPosition.Right, LegendValueMode = ChartLegendValueMode.Percent }, 120);
+
+        // Assert
+        var item = layout.Legend.Items[0];
+        Assert.Equal((item.Text.X, item.Text.Bottom), (item.Value.X, item.Value.Y));
+        Assert.True(layout.PieBounds.Width >= layout.Legend.Bounds.Width * 2);
+        Assert.Equal(layout.Legend.Bounds.X - PieLayout.LegendGap, layout.PieBounds.Right);
+    }
+
+    [Fact]
     public void SlicesWithoutALabelAreLeftOutOfTheLegend()
     {
         // Arrange

@@ -78,7 +78,8 @@ public sealed class ChartAxisStyleTests
         using var view = new TestClamChartView();
         view.AxisLineColor = Colors.Lime;
         view.GridLineColor = Colors.Lime;
-        view.YAxis = new NumericAxis { LineColor = Colors.Blue, GridLineColor = Colors.Red };
+        view.XAxis = new CategoryAxis { LineColor = Colors.Blue };
+        view.YAxis = new NumericAxis { GridLineColor = Colors.Red };
         view.SecondaryYAxis = new NumericAxis { LineColor = Colors.Yellow, TickAlignment = ChartTickAlignment.Independent };
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 20, 70, 30 }, Color = Colors.Black, YAxis = ChartAxisTarget.Secondary });
@@ -93,13 +94,33 @@ public sealed class ChartAxisStyleTests
         Assert.False(Contains(bitmap, Green), "軸の色があるのにビューの色で描かれている");
     }
 
+    [Theory]
+    [InlineData(ChartOrientation.Vertical)]
+    [InlineData(ChartOrientation.Horizontal)]
+    public void TheBaselineIsTheLineOfTheXAxis(ChartOrientation orientation)
+    {
+        // Arrange
+        using var view = new TestClamChartView();
+        view.Orientation = orientation;
+        view.XAxis = new CategoryAxis { LineColor = Colors.Blue };
+        view.YAxis = new NumericAxis { LineColor = Colors.Red };
+        view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
+
+        // Act
+        using var bitmap = view.Paint(360, 240);
+
+        // Assert
+        Assert.True(Contains(bitmap, Blue), "基線が X 軸の色で描かれていない");
+        Assert.False(Contains(bitmap, Red), "基線が Y 軸の色で描かれている");
+    }
+
     [Fact]
     public void TheTicksOfTheSecondaryAxisUseTheAxisLineColorOfTheView()
     {
         // Arrange
         using var view = new TestClamChartView();
         view.AxisLineColor = Colors.Blue;
-        view.YAxis = new NumericAxis { LineColor = Colors.Transparent };
+        view.XAxis = new CategoryAxis { LineColor = Colors.Transparent };
         view.SecondaryYAxis = new NumericAxis { TickAlignment = ChartTickAlignment.Independent };
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 2, 5, 3 }, Color = Colors.Black });
         view.Series.Add(new LineSeries { ItemsSource = new List<double> { 20, 70, 30 }, Color = Colors.Black, YAxis = ChartAxisTarget.Secondary });

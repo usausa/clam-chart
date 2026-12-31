@@ -182,6 +182,22 @@ public sealed class RadialBarLayoutTests
         Assert.Equal(100, layout.OuterRadius, Precision);
     }
 
+    [Theory]
+    [InlineData(300, false, true)]
+    [InlineData(120, true, true)]
+    [InlineData(70, false, false)]
+    public void TheValueGoesUnderTheNameBeforeTheLegendIsHidden(double width, bool under, bool visible)
+    {
+        // Act
+        var layout = Layout([Entry(0, "Move", 50)], new RadialBarLayoutOptions { LegendVisible = true, LegendValueMode = ChartLegendValueMode.Percent }, width, 200);
+
+        // Assert
+        Assert.Equal(visible, layout.Legend.IsVisible);
+        Assert.Equal(!visible, layout.RingBounds == layout.Bounds);
+        Assert.All(layout.Legend.Items, x => Assert.Equal(under, x.Value.Y > x.Text.Y));
+        Assert.True(!visible || (layout.RingBounds.Width >= layout.Legend.Bounds.Width * 2));
+    }
+
     [Fact]
     public void LegendValuesFollowTheMode()
     {

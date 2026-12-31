@@ -16,6 +16,8 @@ internal sealed class LegendLayout
 
     public const double MaxSideWidth = 180;
 
+    public const double SidePlotRatio = 2;
+
     public const double CellPaddingX = 8;
 
     public const double CellPaddingY = 2;
@@ -118,7 +120,7 @@ internal sealed class LegendLayout
         if (OverflowCount > 0)
         {
             PlaceOverflowInRow(availableWidth, measurer, fontSize, rowHeight, lineHeight);
-            height = Math.Max(items.Count > 0 ? items[^1].Bounds.Bottom : 0, OverflowBounds.Y + ((rowHeight + lineHeight) / 2));
+            height = OverflowBounds.Y + ((rowHeight + lineHeight) / 2);
         }
 
         Bounds = new ChartRect(0, 0, availableWidth, height);
@@ -126,7 +128,39 @@ internal sealed class LegendLayout
         return height;
     }
 
-    public double MeasureColumn(IReadOnlyList<LegendEntry> entries, double availableHeight, IChartTextMeasurer measurer, double fontSize, double markerSize, double maxWidth = MaxSideWidth)
+    public double MeasureSide(IReadOnlyList<LegendEntry> entries, double availableWidth, double availableHeight, double gap, IChartTextMeasurer measurer, double fontSize, double markerSize, double maxWidth = MaxSideWidth)
+    {
+        var width = MeasureColumn(entries, availableHeight, measurer, fontSize, markerSize, maxWidth);
+        if (availableWidth - width - gap >= width * SidePlotRatio)
+        {
+            return width;
+        }
+
+        var limit = (availableWidth - gap) / (SidePlotRatio + 1);
+        if (CanFold(entries, limit, measurer, fontSize, markerSize))
+        {
+            return MeasureColumn(entries, availableHeight, measurer, fontSize, markerSize, limit, true);
+        }
+
+        Clear();
+        return 0;
+    }
+
+    private static bool CanFold(IReadOnlyList<LegendEntry> entries, double limit, IChartTextMeasurer measurer, double fontSize, double markerSize)
+    {
+        for (var i = entries.Count - 1; i >= 0; i--)
+        {
+            var entry = entries[i];
+            if (GetMarkerWidth(entry.Marker, markerSize) + MarkerGap + Math.Max(measurer.Measure(entry.Text, fontSize, Double.PositiveInfinity), MeasureValue(entry, measurer, fontSize)) > limit)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public double MeasureColumn(IReadOnlyList<LegendEntry> entries, double availableHeight, IChartTextMeasurer measurer, double fontSize, double markerSize, double maxWidth = MaxSideWidth, bool folds = false)
     {
         Clear();
         var lineHeight = measurer.GetLineHeight(fontSize);
@@ -139,12 +173,13 @@ internal sealed class LegendLayout
         {
             var entry = entries[i];
             var markerWidth = GetMarkerWidth(entry.Marker, markerSize);
-            width = Math.Max(width, markerWidth + MarkerGap + measurer.Measure(entry.Text, fontSize, Double.PositiveInfinity) + MeasureValues(entry, measurer, fontSize));
+            var valueWidth = MeasureValue(entry, measurer, fontSize);
+            width = Math.Max(width, markerWidth + MarkerGap + Math.Max(measurer.Measure(entry.Text, fontSize, Double.PositiveInfinity) + MeasureValues(entry, measurer, fontSize), folds ? valueWidth : 0));
             hasValues |= entry.Value is not null;
-            valueColumn = Math.Max(valueColumn, MeasureValue(entry, measurer, fontSize));
+            valueColumn = Math.Max(valueColumn, valueWidth);
         }
 
-        var valueSpace = hasValues ? ValueGap + valueColumn : 0;
+        var valueSpace = hasValues && !folds ? ValueGap + valueColumn : 0;
         width = Math.Min(width + valueSpace, maxWidth);
         var bottom = 0d;
         for (var i = 0; i < entries.Count; i++)
@@ -155,6 +190,8 @@ internal sealed class LegendLayout
             var textWidth = measurer.Measure(entry.Text, fontSize, textMaxWidth);
             var y = i > 0 ? bottom + RowGap : 0;
             var (right, lines) = AddValues(i, entry, markerWidth + MarkerGap, markerWidth + MarkerGap + textWidth, width, y + ((rowHeight - lineHeight) / 2), lineHeight, measurer, fontSize);
+            var valueWidth = MeasureValue(entry, measurer, fontSize);
+            lines += folds && (valueWidth > 0) ? 1 : 0;
             bottom = y + rowHeight + (lines * lineHeight);
             if (bottom > availableHeight)
             {
@@ -163,7 +200,8 @@ internal sealed class LegendLayout
                 break;
             }
 
-            items.Add(CreateItem(entry.SeriesIndex, 0, y, rowHeight, lineHeight, markerWidth, markerSize, textWidth, textMaxWidth, MeasureValue(entry, measurer, fontSize), hasValues ? width : right, lines));
+            var item = CreateItem(entry.SeriesIndex, 0, y, rowHeight, lineHeight, markerWidth, markerSize, textWidth, textMaxWidth, valueWidth, hasValues ? width : right, lines);
+            items.Add(folds && (valueWidth > 0) ? item with { Value = item.Value with { X = item.Text.X, Y = item.Text.Bottom } } : item);
         }
 
         bottom = items.Count > 0 ? items[^1].Bounds.Bottom : 0;

@@ -193,6 +193,6 @@ public partial class ClamChartView
     {
         var series = attached[seriesIndex];
         var data = series.Snapshot;
-        return new ChartItemEventArgs(series, seriesIndex, index, data.GetItem(index), data.GetXValue(index, Clock), data.Y[index], position);
+        return new ChartItemEventArgs(series, seriesIndex, index, data.GetItem(index), data.GetXValue(index, Clock), GetTrackedValue(seriesIndex, index), position);
     }
 }

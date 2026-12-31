@@ -210,6 +210,48 @@ public sealed class SeriesInterpolationTests
         Assert.Equal(25, inserted.Display.End[2]);
     }
 
+    [Theory]
+    [InlineData(8, 4)]
+    [InlineData(0, 3)]
+    public void ARemovedRangeIsAbsorbedOnlyWhenBothEndsMeet(double start, int count)
+    {
+        // Arrange
+        using var first = new SeriesInterpolation();
+        using var second = new SeriesInterpolation();
+        using var third = new SeriesInterpolation();
+        using var before = Create([0, 0, 1], [0, start, 0], [10, 10, 10]);
+        using var after = Create([0, 1, 2], [0, 0, 0], [10, 10, 10]);
+        before.IsRange = true;
+        after.IsRange = true;
+        first.SetIdentity(before, 1);
+        second.BuildMorph(first, [0, -1, 1], false, after, SeriesCollapse.None);
+        second.Apply(0.5);
+
+        // Act
+        third.BuildMorph(second, [], true, after, SeriesCollapse.None, new MorphView(0.1, 0, 2, 0, 2, 10, false));
+
+        // Assert
+        Assert.Equal(count, third.Display.Count);
+    }
+
+    [Fact]
+    public void ARemovedPointHasNoColorValueWhenThereWereNone()
+    {
+        // Arrange
+        using var previous = new SeriesInterpolation();
+        using var next = new SeriesInterpolation();
+        using var before = Bars([0, 1, 2], [10, 20, 30]);
+        using var after = Bars([0, 1], [10, 30]);
+        after.SetColorValues([1, 2]);
+        previous.SetIdentity(before, 1);
+
+        // Act
+        next.BuildMorph(previous, [0, -1, 1], false, after, SeriesCollapse.Base);
+
+        // Assert
+        Assert.Equal([1d, Double.NaN, 2], next.Display.ColorValue.ToArray());
+    }
+
     private static SeriesGeometry Line(double[] x, double[] y) => Create(x, y, y);
 
     private static SeriesGeometry Bars(double[] x, double[] y) => Create(x, new double[y.Length], y);

@@ -48,6 +48,29 @@ public sealed class ChartValueMappingTests
     }
 
     [Fact]
+    public void ATextValueIsReadTheSameWayInEveryCulture()
+    {
+        // Arrange
+        var culture = CultureInfo.CurrentCulture;
+        var mapping = new ChartValueMapping { Value = "0.5" };
+        ChartValueMapping? result;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+
+            // Act
+            result = ValueMappingResolver.Find([mapping], 0.5);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
+        // Assert
+        Assert.Same(mapping, result);
+    }
+
+    [Fact]
     public void TheFirstOfTheSameValuesIsUsed()
     {
         // Arrange

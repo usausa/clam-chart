@@ -401,7 +401,7 @@ public partial class ClamChartView
     {
         var series = attached[seriesIndex];
         var data = series.Snapshot;
-        return new ChartTrackingInfo(series, seriesIndex, index, data.GetItem(index), data.GetZoneX(index, Clock), data.XKind, data.GetCategory(index), data.Y[index]);
+        return new ChartTrackingInfo(series, seriesIndex, index, data.GetItem(index), data.GetZoneX(index, Clock), data.XKind, data.GetCategory(index), GetTrackedValue(seriesIndex, index));
     }
 
     private void UpdateTrackedItem()

@@ -78,9 +78,10 @@ internal sealed class DataSnapshot : IDisposable
     {
         var xs = X;
         var ys = Y;
+        var lowValues = Low;
         for (var i = 0; i < ys.Length; i++)
         {
-            if (Double.IsFinite(xs[i]) && Double.IsFinite(ys[i]))
+            if (Double.IsFinite(xs[i]) && Double.IsFinite(ys[i]) && (lowValues.IsEmpty || Double.IsFinite(lowValues[i])))
             {
                 return true;
             }
