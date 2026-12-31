@@ -100,7 +100,7 @@
                             </Button>
                         </Grid>
                         <Label Style="{StaticResource SheetTitle}"
-                               Text="しきい値" />
+                               Text="閾値" />
                         <Grid Style="{StaticResource SheetGrid}"
                               ColumnDefinitions="*,*,*">
                             <Button Grid.Column="0"
