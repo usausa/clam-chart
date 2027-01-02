@@ -1,10 +1,10 @@
-# ClamChart - Charts for .NET MAUI Android
+# ClamChart - Charts for .NET MAUI Android and iOS
 
 [![NuGet](https://img.shields.io/nuget/v/ClamChart.svg)](https://www.nuget.org/packages/ClamChart/)
 
 ## 🐚 What is this?
 
-Charts for .NET MAUI Android drawn with SkiaSharp, one canvas per chart, made for dashboards and widgets.  
+Charts for .NET MAUI Android and iOS drawn with SkiaSharp, one canvas per chart, made for dashboards and widgets.  
 Lines, areas, bars, range bars, scatter and bubble plots, pies, radars, heatmaps, state timelines, sparklines, KPI tiles, bar gauges and radial bars bind to view models, animate what changed and stay readable from a full screen down to a list cell.  
 
 | 📈 Lines and trackball | 📊 Stacked bars | 🌡️ Two value axes |

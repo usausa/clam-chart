@@ -11,7 +11,9 @@ public sealed class ChartMenuViewModel : AppViewModelBase
 
     protected override Task OnNotifyBackAsync()
     {
+#if ANDROID
         AndroidHelper.MoveTaskToBack();
+#endif
         return Task.CompletedTask;
     }
 
