@@ -15,10 +15,12 @@ public sealed class ClamChartViewInputTests
         using var bitmap = view.Paint(360, 240);
 
         // Act
+        var accepted = view.AcceptsTouch(BarCenter(view, 0, 1));
         var handled = view.HandleTouch(1, SKTouchAction.Pressed, BarCenter(view, 0, 1), 0);
 
         // Assert
         Assert.Equal(ChartTouchMode.PassThrough, view.EffectiveTouchMode);
+        Assert.False(accepted);
         Assert.False(handled);
     }
 
@@ -76,6 +78,29 @@ public sealed class ClamChartViewInputTests
         // Assert
         Assert.True(onPoint);
         Assert.False(away);
+    }
+
+    [Fact]
+    public void AcceptedTouchesFollowTheTouchMode()
+    {
+        // Arrange
+        using var view = Chart(new LineSeries { ItemsSource = Entries(10, 20, 30) });
+        view.SelectionMode = ChartSelectionMode.Item;
+        using var bitmap = view.Paint(360, 240);
+        var layout = view.ChartLayout;
+        var onPoint = new Point(layout.XAxis.ToPixel(1), layout.YAxis.ToPixel(20));
+        var away = new Point(layout.XAxis.ToPixel(1), layout.PlotBounds.Bottom - 1);
+
+        // Act & Assert
+        Assert.True(view.AcceptsTouch(onPoint));
+        Assert.False(view.AcceptsTouch(away));
+        view.HandleTouch(1, SKTouchAction.Pressed, onPoint, 0);
+        Assert.True(view.AcceptsTouch(away));
+        view.HandleTouch(1, SKTouchAction.Cancelled, default, 0);
+        view.TouchMode = ChartTouchMode.Interactive;
+        Assert.True(view.AcceptsTouch(away));
+        view.IsEnabled = false;
+        Assert.False(view.AcceptsTouch(onPoint));
     }
 
     [Fact]

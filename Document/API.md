@@ -23,7 +23,7 @@ Changes after `Dispose()` are ignored and the public methods throw `ObjectDispos
 | `EmptyText` | `string?` | `null` | ✓ | Text drawn in the center when there is no data; in `ClamChartView` and `ClamRadarChartView`, when the only data is in hidden series, it is drawn over the axes and the legend; `null` draws nothing |
 | `TouchMode` | `ChartTouchMode` | `Auto` | ✓ | How touches are taken (see [Touch](#-touch)) |
 | `IsBusy` | `bool` | `false` | ✓ | Draws a shimmering placeholder in the shape of the chart instead of the data and lets every touch through (see [Loading](#-loading)) |
-| `HapticFeedbackEnabled` | `bool` | `false` | ✓ | A light vibration when a tap selects an element and a tick when the trackball starts or moves to another point (Android) |
+| `HapticFeedbackEnabled` | `bool` | `false` | ✓ | A light vibration when a tap selects an element and a tick when the trackball starts or moves to another point |
 | `AutomationSummaryFormatter` | `Func<ChartViewBase, string?>?` | `null` | ✓ | Description read by screen readers; `null` uses the built-in summary (see [Accessibility](#-accessibility)) |
 | `AnimationEnabled` | `bool` | `true` | ✓ | `false` turns every animation off and always draws the final state |
 | `AnimationDuration` | `int` | `450` | ✓ | Milliseconds of the entrance and update animations; `0` turns every animation off |
@@ -1445,7 +1445,7 @@ Settings for every chart in the application, read when an animation starts.
 |---|---|---|---|
 | `AnimationEnabled` | `bool` | `true` | `false` turns every chart animation off, for kiosks, slow devices and automated screenshots |
 | `AnimationScale` | `double` | `1` | Multiplies every duration |
-| `RespectSystemAnimationScale` | `bool` | `true` | Follows the animator duration scale of Android: `0` turns the animations off and other values multiply the durations; animations are also off while Android disables animators, as in battery saver |
+| `RespectSystemAnimationScale` | `bool` | `true` | Follows the animator duration scale of Android: `0` turns the animations off and other values multiply the durations; animations are also off while Android disables animators, as in battery saver, and while Reduce Motion is on in iOS |
 
 ## 🧩 Data
 

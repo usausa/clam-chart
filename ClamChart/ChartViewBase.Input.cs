@@ -134,6 +134,17 @@ public abstract partial class ChartViewBase
         return args.Handled;
     }
 
+    internal bool AcceptsTouch(Point point)
+    {
+        if (disposed || !IsEnabled || (Width <= 0) || (Height <= 0))
+        {
+            return false;
+        }
+
+        EnsureLayout();
+        return (gesture.State != ChartGestureState.Idle) || IsTouchTarget(point);
+    }
+
     internal bool HandleTouch(long id, SKTouchAction action, Point point, double milliseconds)
     {
         if (disposed || !IsEnabled || (Width <= 0) || (Height <= 0))
@@ -222,6 +233,13 @@ public abstract partial class ChartViewBase
         e.Handled = HandleTouch(e.Id, e.ActionType, point, InputTime);
     }
 
+    private bool IsTouchTarget(Point point) => EffectiveTouchMode switch
+    {
+        ChartTouchMode.PassThrough => false,
+        ChartTouchMode.HitOnly => IsInputTarget(point),
+        _ => true
+    };
+
     private bool Press(long id, Point point, double milliseconds)
     {
         if (gesture.State != ChartGestureState.Idle)
@@ -234,8 +252,7 @@ public abstract partial class ChartViewBase
             return true;
         }
 
-        var mode = EffectiveTouchMode;
-        if ((mode == ChartTouchMode.PassThrough) || ((mode == ChartTouchMode.HitOnly) && !IsInputTarget(point)))
+        if (!IsTouchTarget(point))
         {
             return false;
         }
