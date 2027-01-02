@@ -142,7 +142,7 @@ public abstract partial class ChartViewBase
         }
 
         EnsureLayout();
-        return (gesture.State != ChartGestureState.Idle) || IsTouchTarget(point);
+        return (GestureRecognizers.Count > 0) || (gesture.State != ChartGestureState.Idle) || IsTouchTarget(point);
     }
 
     internal bool HandleTouch(long id, SKTouchAction action, Point point, double milliseconds)

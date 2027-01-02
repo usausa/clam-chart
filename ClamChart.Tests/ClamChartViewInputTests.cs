@@ -104,6 +104,28 @@ public sealed class ClamChartViewInputTests
     }
 
     [Fact]
+    public void TouchesAreAcceptedForTheGestureRecognizersOfTheChart()
+    {
+        // Arrange
+        using var view = Chart(new LineSeries { ItemsSource = Entries(10, 20, 30) });
+        view.TouchMode = ChartTouchMode.PassThrough;
+        using var bitmap = view.Paint(360, 240);
+        var point = new Point(180, 120);
+        var recognizer = new TapGestureRecognizer();
+
+        // Act & Assert
+        Assert.False(view.AcceptsTouch(point));
+        view.GestureRecognizers.Add(recognizer);
+        Assert.True(view.AcceptsTouch(point));
+        Assert.False(view.HandleTouch(1, SKTouchAction.Pressed, point, 0));
+        view.IsEnabled = false;
+        Assert.False(view.AcceptsTouch(point));
+        view.IsEnabled = true;
+        view.GestureRecognizers.Remove(recognizer);
+        Assert.False(view.AcceptsTouch(point));
+    }
+
+    [Fact]
     public void TapOnABarRaisesItemTappedSelectsAndThenRunsTheCommand()
     {
         // Arrange

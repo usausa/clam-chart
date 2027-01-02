@@ -50,5 +50,8 @@ internal sealed class ChartCanvasView : SKCanvasView
 
     // A recognizer that does not cancel the touches only watches them, such as the one that hides the keyboard
     private bool IsParentTap(UIGestureRecognizer recognizer) =>
-        (recognizer is UITapGestureRecognizer or UILongPressGestureRecognizer) && recognizer.CancelsTouchesInView && !ReferenceEquals(recognizer.View, this);
+        (recognizer is UITapGestureRecognizer or UILongPressGestureRecognizer) && recognizer.CancelsTouchesInView && !ReferenceEquals(recognizer.View, this) && !IsContainer(recognizer.View);
+
+    private bool IsContainer(UIView? view) =>
+        owner.TryGetTarget(out var target) && (target.Handler?.ContainerView is { } container) && ReferenceEquals(view, container);
 }
