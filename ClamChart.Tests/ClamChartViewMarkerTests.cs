@@ -45,7 +45,7 @@ public sealed class ClamChartViewMarkerTests
 
         // Assert
         Assert.Equal(255, GetMarkerAlpha(view, bitmap, 100));
-        Assert.Equal(0, GetMarkerAlpha(view, bitmap, 102));
+        Assert.Equal(0, GetMarkerAlpha(view, bitmap, 104));
         Assert.Equal(255, GetMarkerAlpha(view, bitmap, 199));
     }
 

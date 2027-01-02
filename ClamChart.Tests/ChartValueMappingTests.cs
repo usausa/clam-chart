@@ -475,7 +475,7 @@ public sealed class ChartValueMappingTests
         color.ToHsl(out var hue, out var saturation, out _);
         expected.ToHsl(out var other, out _, out _);
         var distance = Math.Abs(hue - other);
-        return (color.Alpha > 20) && (saturation > 50) && (Math.Min(distance, 360 - distance) < 20);
+        return (color.Alpha > 40) && (saturation > 50) && (Math.Min(distance, 360 - distance) < 20);
     }
 
     private static TestClamStatView Stat(double value, params ChartValueMapping[] mappings) =>

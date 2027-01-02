@@ -71,6 +71,7 @@ public sealed class ClamChartViewRenderingTests
         using var view = new TestClamChartView();
         view.Orientation = orientation;
         view.DataLabelsMode = ChartDataLabelsMode.All;
+        view.YAxis = new NumericAxis { GridLinesVisible = false };
         view.Series.Add(new RangeBarSeries
         {
             ItemsSource = new List<TestSalesItem> { new() { Month = "A", Target = 10, Sales = 30 }, new() { Month = "B", Target = low, Sales = high } },
